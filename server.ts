@@ -344,7 +344,8 @@ async function publishAudioToTelegram(params: {
   form.append('title', params.title.slice(0, 120));
   form.append('performer', 'Safe Era HSE Podcast');
   form.append('caption', captionLines.join('\n').slice(0, 1020));
-  form.append('audio', new Blob([wavBuffer], { type: 'audio/wav' }), `${params.episodeId}.wav`);
+  const audioBlob = new Blob([new Uint8Array(wavBuffer)], { type: 'audio/wav' });
+  form.append('audio', audioBlob, `episode_${params.episodeId}.wav`);
 
   const tgRes = await fetch(`https://api.telegram.org/bot${token}/sendAudio`, {
     method: 'POST',
