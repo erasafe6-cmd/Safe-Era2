@@ -25,6 +25,7 @@ import type {
 } from '../types/platform';
 import type { User } from '../lib/firebase';
 import { ItemDetailsReviewsModal } from './ItemDetailsReviewsModal';
+import { CourseStudyPackPanel } from './CourseStudyPackPanel';
 
 interface CatalogSectionProps {
   items: CatalogItem[];
@@ -302,6 +303,14 @@ export function CatalogSection({
               </div>
             ))}
           </div>
+
+          <CourseStudyPackPanel
+            item={activeCourseDetail}
+            user={user}
+            userName={userName}
+            credential={credentialsMap[activeCourseDetail.id]}
+            onSignInPrompt={onSignInPrompt}
+          />
         </div>
       )}
 
@@ -537,6 +546,7 @@ export function CatalogSection({
           isAdmin={isAdmin}
           hasListened={Boolean(listeningLogsMap[detailsModalItem.id])}
           hasEntitlement={Boolean(entitlementsMap[detailsModalItem.id])}
+          credential={credentialsMap[detailsModalItem.id]}
           reviews={reviewsByItem[detailsModalItem.id] || []}
           onClose={() => setDetailsModalItem(null)}
           onSignInPrompt={onSignInPrompt}

@@ -139,3 +139,53 @@ export interface CourseReview {
   createdAt?: unknown;
   updatedAt?: unknown;
 }
+
+export type CardVisualType =
+  | 'hierarchy'
+  | 'ptw'
+  | 'loto'
+  | 'heights'
+  | 'fire'
+  | 'ppe'
+  | 'confined'
+  | 'chemical'
+  | 'inspection'
+  | 'emergency';
+
+export interface StudyPackClause {
+  clauseCode: string;
+  clauseTitle: string;
+  requirementSummary: string;
+  fieldApplication: string;
+}
+
+export interface StudyPackChapter {
+  chapterNumber: number;
+  title: string;
+  standardReference: string;
+  technicalExplanation: string;
+  engineeringControls: string[];
+  inspectionChecklist: string[];
+}
+
+export interface StudyPackCard {
+  cardNumber: number;
+  partLabel: string;
+  title: string;
+  standardRef: string;
+  visualIconType: CardVisualType;
+  keyRule: string;
+  bulletPoints: string[];
+}
+
+export interface CourseStudyPack {
+  courseId: string;
+  courseTitle: string;
+  internationalStandard: string;
+  executiveSummary: string;
+  learningObjectives: string[];
+  standardClauses: StudyPackClause[];
+  chapters: StudyPackChapter[];
+  flashcards: StudyPackCard[];
+  generatedAt: string;
+}

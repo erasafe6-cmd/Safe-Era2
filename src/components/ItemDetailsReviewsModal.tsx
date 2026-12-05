@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { deleteDoc, doc, setDoc, updateDoc } from 'firebase/firestore';
 import type { CatalogItem } from '../data/seedCatalog';
-import type { CourseReview } from '../types/platform';
+import type { CourseReview, IssuedCredential } from '../types/platform';
 import {
   db,
   handleFirestoreError,
@@ -19,6 +19,7 @@ import {
   serverTimestamp,
   type User,
 } from '../lib/firebase';
+import { CourseStudyPackPanel } from './CourseStudyPackPanel';
 
 interface ItemDetailsReviewsModalProps {
   item: CatalogItem;
@@ -27,6 +28,7 @@ interface ItemDetailsReviewsModalProps {
   isAdmin: boolean;
   hasListened: boolean;
   hasEntitlement: boolean;
+  credential?: IssuedCredential;
   reviews: CourseReview[];
   onClose: () => void;
   onSignInPrompt: () => void;
@@ -41,6 +43,7 @@ export function ItemDetailsReviewsModal({
   isAdmin,
   hasListened,
   hasEntitlement,
+  credential,
   reviews,
   onClose,
   onSignInPrompt,
@@ -232,6 +235,14 @@ export function ItemDetailsReviewsModal({
               </div>
             )}
           </div>
+
+          <CourseStudyPackPanel
+            item={item}
+            user={user}
+            userName={userName}
+            credential={credential}
+            onSignInPrompt={onSignInPrompt}
+          />
 
           {/* Ratings Summary & Distribution */}
           <div className="border-t border-slate-200 pt-6 grid md:grid-cols-12 gap-6 items-center">

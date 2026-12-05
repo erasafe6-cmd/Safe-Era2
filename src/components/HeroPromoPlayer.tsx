@@ -10,6 +10,9 @@ import {
   VolumeX,
 } from 'lucide-react';
 import type { User } from '../lib/firebase';
+import scene1ImgUrl from '../assets/images/construction_site_hazards_1796465988790.jpg';
+import scene2ImgUrl from '../assets/images/safety_podcast_mobile_1796465988287.jpg';
+import scene3ImgUrl from '../assets/images/site_ppe_inspection_1796465989152.jpg';
 
 interface HeroPromoPlayerProps {
   user: User | null;
@@ -32,36 +35,36 @@ const PROMO_SCENES: PromoScene[] = [
     id: 1,
     startSec: 0,
     endSec: 15,
-    labelAr: '١. مخاطر المواقع',
-    badgeAr: 'المشهد ١ · مواقع الإنشاءات والمصانع والمستودعات',
+    labelAr: '١. مواقع الإنشاءات',
+    badgeAr: 'المشهد ١ · مواقع الإنشاءات والمصانع ومخاطر العمل',
     narrationAr:
-      'كل يوم، آلاف العمال والموظفين بيواجهوا مخاطر في الشغل كان ممكن تتمنع بسهولة لو عندهم المعلومة الصح.',
+      'في كل يومٍ، يواجه آلافُ العاملينَ في مواقع الإنشاءات والمصانع مخاطرَ جسيمةً كان من الممكن تفاديها بالمعرفةِ الصحيحةِ في الوقت المناسب.',
   },
   {
     id: 2,
     startSec: 15,
     endSec: 30,
     labelAr: '٢. البودكاست العملي',
-    badgeAr: 'المشهد ٢ · بودكاست التوعية في كل مكان',
+    badgeAr: 'المشهد ٢ · تعلّم السلامة في كل مكان وزمان',
     narrationAr:
-      'منصة Safe Era بتخلي تعلم السلامة المهنية بسيط وعملي ومعاك في كل مكان، وانت في المواصلات، في البيت، أو في بريك الشغل.',
+      'تُيسّر منصة Safe Era تعلّمَ السلامةِ والصحةِ المهنية بأسلوبٍ عمليٍّ ومبسّط، ليكونَ متاحاً لكَ في كل مكان؛ أثناء التنقل، أو في المنزل، أو خلال فترات الراحة.',
   },
   {
     id: 3,
     startSec: 30,
     endSec: 48,
-    labelAr: '٣. المنصة والشهادات',
-    badgeAr: 'المشهد ٣ · كورسات · اختبارات · شهادات OSHA و ISO 45001 و NFPA',
+    labelAr: '٣. التفتيش والشهادات',
+    badgeAr: 'المشهد ٣ · التفتيش الميداني ومهمات الوقاية ومسارات الاعتماد',
     narrationAr:
-      'من حلقات التوعية السريعة لحد الشهادات المهنية في OSHA و ISO 45001 و NFPA، Safe Era بتساعدك تبني كفاءة سلامة حقيقية في موقعك.',
+      'من حلقات البودكاست التوعوية السريعة، إلى الدورات والشهادات المهنية المعتمدة وفق معايير OSHA و ISO 45001 و NFPA، تبني معكَ منصة Safe Era كفاءةً حقيقية في مواقع العمل.',
   },
   {
     id: 4,
     startSec: 48,
     endSec: 60,
-    labelAr: '٤. Safe Era',
+    labelAr: '٤. شعار Safe Era',
     badgeAr: 'SAFE ERA · معاً نحو غدٍ أكثر أماناً',
-    narrationAr: 'سيف إيرا — مع بعض لبكرة أكثر أماناً.',
+    narrationAr: 'سيف إيرا.. معاً نحو غدٍ أكثرَ أماناً.',
   },
 ];
 
@@ -79,10 +82,59 @@ function formatClock(sec: number): string {
   return `${mm}:${ss}`;
 }
 
+function drawKenBurnsPhoto(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement | null,
+  w: number,
+  h: number,
+  progress: number,
+  panSign: number,
+  alpha = 1,
+) {
+  if (!img || !img.complete || img.naturalWidth === 0) return;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  const zoom = 1.02 + progress * 0.1;
+  const imgRatio = img.naturalWidth / img.naturalHeight;
+  const canvasRatio = w / h;
+
+  let baseW = w;
+  let baseH = h;
+  if (imgRatio > canvasRatio) {
+    baseH = h;
+    baseW = h * imgRatio;
+  } else {
+    baseW = w;
+    baseH = w / imgRatio;
+  }
+
+  const drawW = baseW * zoom;
+  const drawH = baseH * zoom;
+  const panX = (w - drawW) / 2 + panSign * (progress - 0.5) * 38;
+  const panY = (h - drawH) / 2;
+
+  ctx.drawImage(img, panX, panY, drawW, drawH);
+
+  // Documentary color grade vignette
+  const vignette = ctx.createLinearGradient(0, 0, 0, h);
+  vignette.addColorStop(0, 'rgba(7, 11, 18, 0.55)');
+  vignette.addColorStop(0.35, 'rgba(7, 11, 18, 0.08)');
+  vignette.addColorStop(0.7, 'rgba(7, 11, 18, 0.18)');
+  vignette.addColorStop(1, 'rgba(7, 11, 18, 0.78)');
+  ctx.fillStyle = vignette;
+  ctx.fillRect(0, 0, w, h);
+  ctx.restore();
+}
+
 export function HeroPromoPlayer({ user, onSignInPrompt }: HeroPromoPlayerProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const logoRef = useRef<HTMLImageElement | null>(null);
+  const sceneImagesRef = useRef<Record<number, HTMLImageElement | null>>({
+    1: null,
+    2: null,
+    3: null,
+  });
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const [isPlaying, setIsPlaying] = useState(false);
@@ -92,18 +144,34 @@ export function HeroPromoPlayer({ user, onSignInPrompt }: HeroPromoPlayerProps) 
   const [audioUrls, setAudioUrls] = useState<Record<number, string>>({});
   const [generatingVoice, setGeneratingVoice] = useState(false);
   const [voiceError, setVoiceError] = useState<string | null>(null);
+  const [imagesLoadedTick, setImagesLoadedTick] = useState(0);
 
   const lastSpokenSceneRef = useRef<number | null>(null);
-
   const activeScene = getSceneAt(currentTime);
 
-  // Load persisted promo narration index + official logo image
+  // Load AI-generated construction site imagery, official logo, and voiceover status
   useEffect(() => {
-    const img = new Image();
-    img.src = '/assets/aistudio/logo_b3db4c48.png';
-    img.onload = () => {
-      logoRef.current = img;
+    const loadImg = (src: string, onDone: (img: HTMLImageElement) => void) => {
+      const img = new Image();
+      img.src = src;
+      img.onload = () => {
+        onDone(img);
+        setImagesLoadedTick((n) => n + 1);
+      };
     };
+
+    loadImg('/assets/aistudio/logo_b3db4c48.png', (img) => {
+      logoRef.current = img;
+    });
+    loadImg(scene1ImgUrl, (img) => {
+      sceneImagesRef.current[1] = img;
+    });
+    loadImg(scene2ImgUrl, (img) => {
+      sceneImagesRef.current[2] = img;
+    });
+    loadImg(scene3ImgUrl, (img) => {
+      sceneImagesRef.current[3] = img;
+    });
 
     fetch('/api/promo/status')
       .then((r) => r.json())
@@ -138,7 +206,7 @@ export function HeroPromoPlayer({ user, onSignInPrompt }: HeroPromoPlayerProps) 
     return () => cancelAnimationFrame(rafId);
   }, [isPlaying]);
 
-  // Sync Arabic voiceover playback with active scene
+  // Sync Classical Arabic male voiceover playback
   useEffect(() => {
     if (!isPlaying || muted) {
       if (audioRef.current) {
@@ -161,8 +229,9 @@ export function HeroPromoPlayer({ user, onSignInPrompt }: HeroPromoPlayerProps) 
     } else if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(activeScene.narrationAr);
-      utter.lang = 'ar-EG';
-      utter.rate = 0.98;
+      utter.lang = 'ar-SA';
+      utter.pitch = 0.85;
+      utter.rate = 0.94;
       window.speechSynthesis.speak(utter);
     }
   }, [isPlaying, muted, activeScene.id, activeScene.narrationAr, audioUrls]);
@@ -184,7 +253,7 @@ export function HeroPromoPlayer({ user, onSignInPrompt }: HeroPromoPlayerProps) 
     return () => document.removeEventListener('fullscreenchange', onFsChange);
   }, []);
 
-  // Draw current Arabic frame onto HTML5 Canvas
+  // Draw photorealistic AI construction scenes + motion overlays onto 16:9 Canvas
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -196,242 +265,137 @@ export function HeroPromoPlayer({ user, onSignInPrompt }: HeroPromoPlayerProps) 
     const t = currentTime;
 
     ctx.clearRect(0, 0, w, h);
-
-    const bgGrad = ctx.createLinearGradient(0, 0, w, h);
-    bgGrad.addColorStop(0, '#09111E');
-    bgGrad.addColorStop(0.55, '#0F1C33');
-    bgGrad.addColorStop(1, '#071219');
-    ctx.fillStyle = bgGrad;
+    ctx.fillStyle = '#070B12';
     ctx.fillRect(0, 0, w, h);
 
-    ctx.strokeStyle = 'rgba(197, 155, 56, 0.06)';
-    ctx.lineWidth = 1;
-    for (let x = 0; x < w; x += 64) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, h);
-      ctx.stroke();
-    }
-    for (let y = 0; y < h; y += 64) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(w, y);
-      ctx.stroke();
-    }
-
     if (t < 15) {
-      // SCENE 1: Construction site, factory, warehouse & hazard scan (Arabic)
-      const local = t / 15;
-      const pan = (local - 0.5) * 40;
+      // Scene 1: AI-generated Construction Site Hazards Photo + Ken Burns + Callouts
+      const progress = t / 15;
+      drawKenBurnsPhoto(ctx, sceneImagesRef.current[1], w, h, progress, 1, 1);
 
-      const glow = ctx.createRadialGradient(w * 0.5 + pan, h * 0.55, 40, w * 0.5, h * 0.55, 520);
-      glow.addColorStop(0, 'rgba(197, 155, 56, 0.22)');
-      glow.addColorStop(1, 'rgba(9, 17, 30, 0)');
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, w, h);
-
-      ctx.fillStyle = '#162338';
-      ctx.fillRect(80 - pan * 0.4, 340, 320, 220);
-      for (let i = 0; i < 4; i++) {
-        const rx = 80 - pan * 0.4 + i * 80;
-        ctx.beginPath();
-        ctx.moveTo(rx, 340);
-        ctx.lineTo(rx + 55, 290);
-        ctx.lineTo(rx + 80, 340);
-        ctx.closePath();
-        ctx.fill();
-      }
-      ctx.fillStyle = '#111C2E';
-      ctx.fillRect(760 - pan * 0.3, 310, 420, 250);
-      ctx.strokeStyle = 'rgba(197, 155, 56, 0.28)';
-      ctx.strokeRect(760 - pan * 0.3, 310, 420, 250);
-
-      const craneX = 520 + pan * 0.6;
-      ctx.strokeStyle = '#C59B38';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(craneX, 560);
-      ctx.lineTo(craneX, 130);
-      ctx.lineTo(craneX + 260, 145);
-      ctx.moveTo(craneX - 90, 145);
-      ctx.lineTo(craneX + 260, 145);
-      ctx.stroke();
-
-      const loadX = craneX + 190 + Math.sin(t * 1.4) * 10;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(loadX, 145);
-      ctx.lineTo(loadX, 245);
-      ctx.stroke();
-      ctx.fillStyle = '#C59B38';
-      ctx.fillRect(loadX - 28, 245, 56, 36);
-
-      const hazards = [
-        { x: loadX, y: 263, label: 'أحمال معلقة · منطقة خطر' },
-        { x: 240 - pan * 0.4, y: 380, label: 'منطقة تشغيل ماكينات' },
-        { x: 960 - pan * 0.3, y: 375, label: 'ممرات الرافعات والشوكة' },
+      const tags = [
+        { x: 250, y: 200, label: 'مراقبة الأوناش والأحمال المعلقة' },
+        { x: 760, y: 310, label: 'تحليل مخاطر العمل على المرتفعات' },
+        { x: 1000, y: 210, label: 'سلامة المعدات الثقيلة والمسارات' },
       ];
-      hazards.forEach((hz, idx) => {
-        const pulse = 18 + Math.sin(t * 4 + idx) * 6;
-        ctx.strokeStyle = 'rgba(245, 158, 11, 0.85)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(hz.x, hz.y, pulse, 0, Math.PI * 2);
-        ctx.stroke();
-
-        ctx.fillStyle = 'rgba(11, 17, 32, 0.9)';
-        ctx.fillRect(hz.x - 105, hz.y - 54, 210, 28);
-        ctx.strokeStyle = 'rgba(245, 158, 11, 0.55)';
-        ctx.strokeRect(hz.x - 105, hz.y - 54, 210, 28);
-        ctx.fillStyle = '#FCD34D';
-        ctx.font = '700 13px "IBM Plex Sans Arabic", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(hz.label, hz.x, hz.y - 35);
-      });
-
-      ctx.fillStyle = '#0A121F';
-      ctx.fillRect(0, 555, w, 165);
-    } else if (t < 30) {
-      // SCENE 2: Mobile podcasts while commuting, at home, during break (Arabic)
-      const local = (t - 15) / 15;
-
-      const studioGlow = ctx.createRadialGradient(w * 0.5, h * 0.45, 30, w * 0.5, h * 0.45, 420);
-      studioGlow.addColorStop(0, 'rgba(6, 78, 59, 0.42)');
-      studioGlow.addColorStop(1, 'rgba(9, 17, 30, 0)');
-      ctx.fillStyle = studioGlow;
-      ctx.fillRect(0, 0, w, h);
-
-      const contexts = [
-        { x: 155, y: 205, title: 'وانت في الطريق', sub: 'في المواصلات' },
-        { x: 155, y: 375, title: 'وانت في البيت', sub: 'مذاكرة مرنة' },
-        { x: 895, y: 290, title: 'في بريك الشغل', sub: 'توعية سريعة' },
-      ];
-      contexts.forEach((c, i) => {
-        const floatY = Math.sin(t * 2 + i * 1.3) * 6;
-        ctx.fillStyle = 'rgba(17, 28, 46, 0.92)';
-        ctx.strokeStyle = 'rgba(197, 155, 56, 0.45)';
+      tags.forEach((tag, idx) => {
+        const show = Math.max(0, Math.min(1, progress * 3 - idx * 0.35));
+        if (show <= 0.05) return;
+        ctx.save();
+        ctx.globalAlpha = show;
+        ctx.fillStyle = 'rgba(11, 17, 32, 0.84)';
+        ctx.strokeStyle = '#C59B38';
         ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.roundRect(c.x, c.y + floatY, 230, 88, 14);
+        ctx.roundRect(tag.x - 135, tag.y - 20, 270, 36, 8);
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = '#F8FAFC';
-        ctx.font = '700 18px "IBM Plex Sans Arabic", sans-serif';
+        ctx.fillStyle = '#FDE68A';
+        ctx.font = '700 13px "IBM Plex Sans Arabic", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(c.title, c.x + 115, c.y + 38 + floatY);
-        ctx.fillStyle = '#C59B38';
-        ctx.font = '600 13px "IBM Plex Sans Arabic", sans-serif';
-        ctx.fillText(c.sub, c.x + 115, c.y + 64 + floatY);
+        ctx.fillText(tag.label, tag.x, tag.y + 3);
+        ctx.restore();
       });
+    } else if (t < 30) {
+      // Scene 2: AI-generated Safety Engineer Listening to Podcast + Cross-dissolve
+      const progress = (t - 15) / 15;
+      if (t < 15.8) {
+        const blend = (t - 15) / 0.8;
+        drawKenBurnsPhoto(ctx, sceneImagesRef.current[1], w, h, 1, 1, 1 - blend);
+        drawKenBurnsPhoto(ctx, sceneImagesRef.current[2], w, h, progress, -1, blend);
+      } else {
+        drawKenBurnsPhoto(ctx, sceneImagesRef.current[2], w, h, progress, -1, 1);
+      }
 
-      const phoneX = w / 2 - 150;
-      const phoneY = 120;
-      ctx.fillStyle = '#070B12';
+      // Live Safe Era Podcast audio bar floating card on left
+      ctx.save();
+      ctx.fillStyle = 'rgba(11, 17, 32, 0.88)';
       ctx.strokeStyle = '#C59B38';
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.roundRect(phoneX, phoneY, 300, 440, 28);
+      ctx.roundRect(36, 95, 360, 128, 14);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#0F1C33';
-      ctx.beginPath();
-      ctx.roundRect(phoneX + 14, phoneY + 26, 272, 388, 18);
-      ctx.fill();
-
-      ctx.fillStyle = '#C59B38';
-      ctx.font = '700 13px "IBM Plex Mono", monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText('SAFE ERA PODCAST', w / 2, phoneY + 75);
-
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = '700 19px "IBM Plex Sans Arabic", sans-serif';
-      ctx.fillText('بودكاست السلامة المهنية', w / 2, phoneY + 112);
-
-      for (let i = -10; i <= 10; i++) {
-        const bx = w / 2 + i * 10;
-        const bh = 18 + Math.abs(Math.sin(t * 7 + i * 0.65)) * 68;
-        ctx.fillStyle = Math.abs(i) < 4 ? '#C59B38' : '#10B981';
-        ctx.beginPath();
-        ctx.roundRect(bx - 3, phoneY + 220 - bh / 2, 6, bh, 3);
-        ctx.fill();
-      }
-
-      ctx.fillStyle = 'rgba(255,255,255,0.14)';
-      ctx.fillRect(phoneX + 36, phoneY + 320, 228, 6);
-      ctx.fillStyle = '#C59B38';
-      ctx.fillRect(phoneX + 36, phoneY + 320, 228 * Math.min(1, local * 0.9 + 0.1), 6);
+      ctx.fillStyle = '#E5C158';
+      ctx.font = '700 13px "IBM Plex Sans Arabic", sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText('بودكاست Safe Era للسلامة المهنية', 376, 126);
 
       ctx.fillStyle = '#CBD5E1';
-      ctx.font = '600 13px "IBM Plex Sans Arabic", sans-serif';
-      ctx.fillText('اسمع وجرّب الاختبار مجاناً في أي وقت', w / 2, phoneY + 362);
-    } else if (t < 48) {
-      // SCENE 3: Platform screens & standards (Arabic)
-      const local = (t - 30) / 18;
-      const cards = [
-        { title: 'كورسات سلامة تفاعلية', sub: 'تدريب عملي تطبيقي', tag: 'OSHA · ISO 45001 · NFPA' },
-        { title: 'بودكاست توعية سريع', sub: 'حلقات صوتية من أرض الموقع', tag: 'مجاني ومدفوع' },
-        { title: 'اختبارات وتصحيح فوري', sub: 'اعرف غلطتك وصلّحها بسهولة', tag: 'تقييم مجاني ١٠٠٪' },
-        { title: 'اعتماد ثلاثي متكامل', sub: 'شهادة + كارنيه + استيكر خوذة', tag: 'تحقق فوري QR' },
-        { title: 'تفتيش ومهمات الوقاية', sub: 'فحص الموقع وحماية العاملين', tag: 'JSA / HIRA' },
-        { title: 'طوارئ ومحاضرات الموقع', sub: 'خطة سلامة وطوارئ جاهزة', tag: 'اجتماعات ذكاء اصطناعي' },
-      ];
+      ctx.font = '500 12px "IBM Plex Sans Arabic", sans-serif';
+      ctx.fillText('استماع عملي أثناء التنقل والعمل وفي المنزل', 376, 150);
 
-      ctx.fillStyle = '#C59B38';
-      ctx.font = '700 18px "IBM Plex Sans Arabic", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('منظومة Safe Era المتكاملة للتدريب والاعتماد المهني', w / 2, 95);
-
-      const cols = 3;
-      const cardW = 340;
-      const cardH = 165;
-      const startX = (w - (cols * cardW + 2 * 28)) / 2;
-      const startY = 135;
-
-      cards.forEach((card, idx) => {
-        const col = idx % 3;
-        const row = Math.floor(idx / 3);
-        const cx = startX + col * (cardW + 28);
-        const cy = startY + row * (cardH + 26);
-        const reveal = Math.max(0, Math.min(1, local * 3 - idx * 0.25));
-        const offset = (1 - reveal) * 18;
-
-        ctx.save();
-        ctx.globalAlpha = Math.max(0.25, reveal);
-        ctx.fillStyle = '#111D32';
-        ctx.strokeStyle = reveal > 0.85 ? '#C59B38' : 'rgba(197, 155, 56, 0.35)';
-        ctx.lineWidth = 2;
+      for (let i = 0; i < 24; i++) {
+        const bx = 56 + i * 13;
+        const bh = 8 + Math.abs(Math.sin(t * 7 + i * 0.55)) * 28;
+        ctx.fillStyle = i % 3 === 0 ? '#C59B38' : '#10B981';
         ctx.beginPath();
-        ctx.roundRect(cx, cy + offset, cardW, cardH, 16);
+        ctx.roundRect(bx, 186 - bh / 2, 7, bh, 3);
+        ctx.fill();
+      }
+      ctx.restore();
+    } else if (t < 48) {
+      // Scene 3: AI-generated Site PPE Inspection & Toolbox Talk + Platform Cards
+      const progress = (t - 30) / 18;
+      if (t < 30.8) {
+        const blend = (t - 30) / 0.8;
+        drawKenBurnsPhoto(ctx, sceneImagesRef.current[2], w, h, 1, -1, 1 - blend);
+        drawKenBurnsPhoto(ctx, sceneImagesRef.current[3], w, h, progress, 1, blend);
+      } else {
+        drawKenBurnsPhoto(ctx, sceneImagesRef.current[3], w, h, progress, 1, 1);
+      }
+
+      const modules = [
+        { title: 'دورات مهنية تفاعلية', tag: 'OSHA · ISO 45001 · NFPA' },
+        { title: 'اختبارات مجانية وتصحيح فوري', tag: 'تقييم الكفاءة الميدانية' },
+        { title: 'شهادة + كارنيه + استيكر خوذة', tag: 'اعتماد ثلاثي موثق QR' },
+      ];
+      modules.forEach((mod, idx) => {
+        const reveal = Math.max(0, Math.min(1, progress * 3 - idx * 0.25));
+        if (reveal <= 0.05) return;
+        const x = w - 340;
+        const y = 94 + idx * 82;
+        ctx.save();
+        ctx.globalAlpha = reveal;
+        ctx.fillStyle = 'rgba(11, 17, 32, 0.88)';
+        ctx.strokeStyle = '#C59B38';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(x, y, 310, 68, 12);
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = '#064E3B';
-        ctx.fillRect(cx + cardW - 118, cy + 24 + offset, 96, 6);
-
-        ctx.fillStyle = '#C59B38';
-        ctx.font = '700 13px "IBM Plex Sans Arabic", sans-serif';
-        ctx.textAlign = 'right';
-        ctx.fillText(card.tag, cx + cardW - 22, cy + 56 + offset);
-
         ctx.fillStyle = '#FFFFFF';
-        ctx.font = '700 19px "IBM Plex Sans Arabic", sans-serif';
-        ctx.fillText(card.title, cx + cardW - 22, cy + 92 + offset);
+        ctx.font = '700 15px "IBM Plex Sans Arabic", sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(mod.title, x + 292, y + 29);
 
-        ctx.fillStyle = '#CBD5E1';
-        ctx.font = '600 14px "IBM Plex Sans Arabic", sans-serif';
-        ctx.fillText(card.sub, cx + cardW - 22, cy + 126 + offset);
+        ctx.fillStyle = '#E5C158';
+        ctx.font = '600 12px "IBM Plex Sans Arabic", sans-serif';
+        ctx.fillText(mod.tag, x + 292, y + 52);
         ctx.restore();
       });
     } else {
-      // SCENE 4: Ending Logo Reveal (Navy & Gold Identity + Arabic Tagline)
+      // Scene 4: Navy & Gold Official Safe Era Logo Reveal
       const local = (t - 48) / 12;
       const fade = Math.min(1, local * 2.2);
 
+      if (t < 48.8) {
+        const blend = (t - 48) / 0.8;
+        drawKenBurnsPhoto(ctx, sceneImagesRef.current[3], w, h, 1, 1, 1 - blend);
+      }
+
+      const bgGrad = ctx.createLinearGradient(0, 0, w, h);
+      bgGrad.addColorStop(0, `rgba(9, 17, 30, ${fade})`);
+      bgGrad.addColorStop(1, `rgba(7, 11, 18, ${fade})`);
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, w, h);
+
       const aura = ctx.createRadialGradient(w / 2, h * 0.39, 10, w / 2, h * 0.39, 340);
       aura.addColorStop(0, `rgba(197, 155, 56, ${0.3 * fade})`);
-      aura.addColorStop(0.6, `rgba(6, 78, 59, ${0.15 * fade})`);
+      aura.addColorStop(0.6, `rgba(6, 78, 59, ${0.18 * fade})`);
       aura.addColorStop(1, 'rgba(9, 17, 30, 0)');
       ctx.fillStyle = aura;
       ctx.fillRect(0, 0, w, h);
@@ -463,19 +427,19 @@ export function HeroPromoPlayer({ user, onSignInPrompt }: HeroPromoPlayerProps) 
       ctx.restore();
     }
 
-    // Top-right Arabic cinema scene badge
-    ctx.fillStyle = 'rgba(7, 11, 18, 0.82)';
+    // Top-right Classical Arabic scene indicator badge
+    ctx.fillStyle = 'rgba(7, 11, 18, 0.84)';
     ctx.beginPath();
-    ctx.roundRect(w - 500, 22, 476, 34, 8);
+    ctx.roundRect(w - 510, 22, 486, 34, 8);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(197, 155, 56, 0.45)';
+    ctx.strokeStyle = 'rgba(197, 155, 56, 0.5)';
     ctx.lineWidth = 1;
     ctx.stroke();
     ctx.fillStyle = '#E5C158';
     ctx.font = '600 13px "IBM Plex Sans Arabic", sans-serif';
     ctx.textAlign = 'right';
     ctx.fillText(activeScene.badgeAr, w - 36, 44);
-  }, [currentTime, activeScene.badgeAr]);
+  }, [currentTime, activeScene.badgeAr, imagesLoadedTick]);
 
   async function handleGeneratePermanentVoiceover() {
     if (!user) {
@@ -545,11 +509,11 @@ export function HeroPromoPlayer({ user, onSignInPrompt }: HeroPromoPlayerProps) 
   return (
     <div
       ref={containerRef}
-      className="bg-[#0B1120] rounded-2xl border border-[#C59B38]/40 overflow-hidden shadow-lg flex flex-col justify-between"
+      className="bg-[#0B1120] rounded-2xl border border-[#C59B38]/45 overflow-hidden shadow-lg flex flex-col justify-between"
     >
       <audio ref={audioRef} className="hidden" />
 
-      {/* 16:9 Cinematic Canvas Viewport */}
+      {/* 16:9 Photorealistic AI Construction Scenes Viewport */}
       <div className="relative aspect-video bg-[#070B12] w-full group">
         <canvas
           ref={canvasRef}
@@ -559,7 +523,6 @@ export function HeroPromoPlayer({ user, onSignInPrompt }: HeroPromoPlayerProps) 
           className="w-full h-full object-cover cursor-pointer block"
         />
 
-        {/* Big Play Overlay when paused at start */}
         {!isPlaying && currentTime === 0 && (
           <button
             type="button"
@@ -571,20 +534,20 @@ export function HeroPromoPlayer({ user, onSignInPrompt }: HeroPromoPlayerProps) 
               <Play className="w-7 h-7 fill-current ml-0.5" />
             </span>
             <span className="px-4 py-1.5 rounded-lg bg-[#0B1120]/90 border border-[#C59B38]/50 text-white text-xs font-semibold">
-              شاهد الفيلم التعريفي لمنصة Safe Era (٦٠ ثانية)
+              شاهد الفيلم الوثائقي التعريفي لمنصة Safe Era (٦٠ ثانية)
             </span>
           </button>
         )}
 
-        {/* Egyptian Colloquial Arabic Subtitles Overlay */}
-        <div className="pointer-events-none absolute inset-x-3 bottom-3 bg-[#070B12]/85 backdrop-blur-xs border border-slate-700/70 rounded-xl px-4 py-2.5 text-center">
+        {/* Modern Standard Arabic Documentary Subtitles */}
+        <div className="pointer-events-none absolute inset-x-3 bottom-3 bg-[#070B12]/88 backdrop-blur-xs border border-slate-700/70 rounded-xl px-4 py-2.5 text-center">
           <div className="text-xs sm:text-sm font-semibold text-white leading-snug">
             {activeScene.narrationAr}
           </div>
         </div>
       </div>
 
-      {/* Controls & 4-Scene Timeline */}
+      {/* Player Controls & 4-Scene Timeline */}
       <div className="p-3.5 bg-[#0F172A] border-t border-slate-800 space-y-2.5 text-white">
         <div className="flex items-center gap-3">
           <button
@@ -650,7 +613,6 @@ export function HeroPromoPlayer({ user, onSignInPrompt }: HeroPromoPlayerProps) 
           </button>
         </div>
 
-        {/* 4 Scene Selector Tabs + Permanent Arabic AI Voiceover Button */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
           <div className="flex flex-wrap items-center gap-1.5">
             {PROMO_SCENES.map((scene) => {
@@ -682,10 +644,10 @@ export function HeroPromoPlayer({ user, onSignInPrompt }: HeroPromoPlayerProps) 
               {generatingVoice ? (
                 <>
                   <Loader2 className="w-3 h-3 animate-spin" />
-                  <span>جارٍ حفظ الصوت بالعامية...</span>
+                  <span>جارٍ حفظ الصوت الوثائقي بالفصحى...</span>
                 </>
               ) : (
-                <span>حفظ التعليق الصوتي بالعامية المصرية</span>
+                <span>حفظ التعليق الصوتي الرجولي بالفصحى</span>
               )}
             </button>
           )}

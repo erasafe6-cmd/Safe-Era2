@@ -663,6 +663,7 @@ export default function App() {
         <div className="border-t border-slate-200 bg-white no-print">
           <CredentialsWallet
             user={user}
+            userName={displayName}
             items={catalogItems}
             credentials={credentials}
             attempts={attempts}

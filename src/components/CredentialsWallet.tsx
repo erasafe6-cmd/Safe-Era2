@@ -1,10 +1,13 @@
-import { Award, BadgeCheck, FileText, RefreshCw, ShieldCheck } from 'lucide-react';
+import { useState } from 'react';
+import { Award, BadgeCheck, BookOpenCheck, FileText, RefreshCw, ShieldCheck, X } from 'lucide-react';
 import type { CatalogItem } from '../data/seedCatalog';
 import type { IssuedCredential, QuizAttempt, SafetyDocument } from '../types/platform';
 import type { User } from '../lib/firebase';
+import { CourseStudyPackPanel } from './CourseStudyPackPanel';
 
 interface CredentialsWalletProps {
   user: User | null;
+  userName: string;
   items: CatalogItem[];
   credentials: IssuedCredential[];
   attempts: QuizAttempt[];
@@ -16,6 +19,7 @@ interface CredentialsWalletProps {
 
 export function CredentialsWallet({
   user,
+  userName,
   items,
   credentials,
   attempts,
@@ -24,6 +28,10 @@ export function CredentialsWallet({
   onOpenCredential,
   onResumeQuiz,
 }: CredentialsWalletProps) {
+  const [studyTarget, setStudyTarget] = useState<{
+    item: CatalogItem;
+    cred: IssuedCredential;
+  } | null>(null);
   const pendingMistakeAttempts = attempts.filter(
     (a) => !a.passed && a.wrongQuestionIds.length > 0,
   );
@@ -88,16 +96,33 @@ export function CredentialsWallet({
                       </div>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => onOpenCredential(cred)}
-                      className="w-full px-4 py-2.5 rounded-lg bg-[#064E3B] text-white text-xs font-semibold hover:bg-[#047857] flex items-center justify-center gap-2"
-                    >
-                      <Award className="w-4 h-4" />
-                      <BadgeCheck className="w-4 h-4" />
-                      <ShieldCheck className="w-4 h-4" />
-                      <span>فتح وتحميل الحزمة الثلاثية</span>
-                    </button>
+                    <div className="space-y-2">
+                      <button
+                        type="button"
+                        onClick={() => onOpenCredential(cred)}
+                        className="w-full px-4 py-2.5 rounded-lg bg-[#064E3B] text-white text-xs font-semibold hover:bg-[#047857] flex items-center justify-center gap-2"
+                      >
+                        <Award className="w-4 h-4" />
+                        <BadgeCheck className="w-4 h-4" />
+                        <ShieldCheck className="w-4 h-4" />
+                        <span>فتح وتحميل الحزمة الثلاثية</span>
+                      </button>
+
+                      {(() => {
+                        const matched = items.find((it) => it.id === cred.itemId);
+                        if (!matched) return null;
+                        return (
+                          <button
+                            type="button"
+                            onClick={() => setStudyTarget({ item: matched, cred })}
+                            className="w-full px-4 py-2 rounded-lg bg-[#0F172A] text-[#E5C158] border border-[#C59B38]/50 text-xs font-semibold hover:bg-slate-800 flex items-center justify-center gap-1.5"
+                          >
+                            <BookOpenCheck className="w-4 h-4" />
+                            <span>المادة العلمية (PDF) والبطاقات المصورة</span>
+                          </button>
+                        );
+                      })()}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -182,6 +207,40 @@ export function CredentialsWallet({
                 ))}
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {studyTarget && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-xl">
+            <div className="p-5 border-b border-slate-200 bg-[#F6F7F8] flex items-center justify-between gap-4">
+              <div>
+                <div className="text-xs font-semibold text-[#064E3B]">
+                  الحزمة العلمية المفتوحة بالشهادة المعتمدة ({studyTarget.cred.serialNumber})
+                </div>
+                <h3 className="text-lg font-bold text-slate-900 mt-0.5">
+                  {studyTarget.item.title}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setStudyTarget(null)}
+                aria-label="إغلاق"
+                className="p-2 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-white"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-5 sm:p-6 overflow-y-auto">
+              <CourseStudyPackPanel
+                item={studyTarget.item}
+                user={user}
+                userName={userName}
+                credential={studyTarget.cred}
+                onSignInPrompt={onSignInPrompt}
+              />
+            </div>
           </div>
         </div>
       )}

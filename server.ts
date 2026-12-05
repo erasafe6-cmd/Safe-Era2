@@ -13,7 +13,9 @@ const __dirname = path.dirname(__filename);
 const ADMIN_EMAIL = 'erasafe6@gmail.com';
 const PORT = 3000;
 const AUDIO_DIR = path.resolve(__dirname, 'data', 'audio');
+const STUDY_PACKS_DIR = path.resolve(__dirname, 'data', 'study-packs');
 fs.mkdirSync(AUDIO_DIR, { recursive: true });
+fs.mkdirSync(STUDY_PACKS_DIR, { recursive: true });
 
 const firebaseConfigPath = path.resolve(__dirname, 'firebase-applet-config.json');
 const firebaseConfig = fs.existsSync(firebaseConfigPath)
@@ -330,7 +332,7 @@ async function startServer() {
   // Serve persisted permanent podcast & promo audio files securely
   app.get('/media/audio/:filename', (req, res) => {
     const filename = String(req.params.filename || '');
-    if (!/^(episode_[a-zA-Z0-9_-]{1,64}|promo_ar_scene_[1-4])\.wav$/.test(filename)) {
+    if (!/^(episode_[a-zA-Z0-9_-]{1,64}|promo_fusha_scene_[1-4])\.wav$/.test(filename)) {
       res.status(400).json({ error: 'اسم الملف غير صالح.' });
       return;
     }
@@ -348,7 +350,7 @@ async function startServer() {
   app.get('/api/promo/status', (_req, res) => {
     const audioUrls: Record<number, string> = {};
     for (let i = 1; i <= 4; i++) {
-      const filename = `promo_ar_scene_${i}.wav`;
+      const filename = `promo_fusha_scene_${i}.wav`;
       const fullPath = path.resolve(AUDIO_DIR, filename);
       if (fs.existsSync(fullPath)) {
         audioUrls[i] = `/media/audio/${filename}`;
@@ -361,37 +363,37 @@ async function startServer() {
     });
   });
 
-  // Generate permanent Egyptian colloquial Arabic promo voiceover clips once (saved on server disk)
+  // Generate permanent Classical Arabic (Fusha) male documentary voiceover clips once
   app.post('/api/promo/generate-narration', verifyFirebaseUser, async (_req: AuthenticatedRequest, res) => {
     try {
       const { ttsAi } = getAiClients();
       const promoScripts: Array<{ id: number; text: string; style: string }> = [
         {
           id: 1,
-          text: 'كل يوم، آلاف العمال والموظفين بيواجهوا مخاطر في الشغل كان ممكن تتمنع بسهولة لو عندهم المعلومة الصح.',
-          style: 'Warm, serious Egyptian Arabic documentary narrator voiceover in natural Egyptian dialect',
+          text: 'في كل يومٍ، يواجه آلافُ العاملينَ في مواقع الإنشاءات والمصانع مخاطرَ جسيمةً كان من الممكن تفاديها بالمعرفةِ الصحيحةِ في الوقت المناسب.',
+          style: 'Deep, authoritative, serious male Modern Standard Arabic (Fusha) documentary narrator voiceover, clear classical pronunciation',
         },
         {
           id: 2,
-          text: 'منصة Safe Era بتخلي تعلم السلامة المهنية بسيط وعملي ومعاك في كل مكان، وانت في المواصلات، في البيت، أو في استراحة الشغل.',
-          style: 'Warm, reassuring Egyptian Arabic presenter voiceover in natural Egyptian dialect',
+          text: 'تُيسّر منصة Safe Era تعلّمَ السلامةِ والصحةِ المهنية بأسلوبٍ عمليٍّ ومبسّط، ليكونَ متاحاً لكَ في كل مكان؛ أثناء التنقل، أو في المنزل، أو خلال فترات الراحة في موقع العمل.',
+          style: 'Deep, warm, dignified male Modern Standard Arabic (Fusha) documentary narrator voiceover',
         },
         {
           id: 3,
-          text: 'من حلقات التوعية السريعة لحد الشهادات المهنية في OSHA و ISO 45001 و NFPA، Safe Era بتساعدك تبني كفاءة سلامة حقيقية في موقعك.',
-          style: 'Confident, inspiring Egyptian Arabic corporate safety training narrator voiceover',
+          text: 'من حلقات البودكاست التوعوية السريعة، إلى الدورات والشهادات المهنية المعتمدة وفق معايير أوشا و أيزو أربعين وخمسين ألف وواحد و NFPA، تبني معكَ منصة Safe Era كفاءةً حقيقيةً في مواقع العمل.',
+          style: 'Confident, resonant male Modern Standard Arabic (Fusha) executive documentary narrator voiceover',
         },
         {
           id: 4,
-          text: 'سيف إيرا، مع بعض لبكرة أكثر أماناً.',
-          style: 'Authoritative, warm Egyptian Arabic cinematic brand sign-off narrator',
+          text: 'سيف إيرا.. معاً نحو غدٍ أكثرَ أماناً.',
+          style: 'Deep, authoritative male Modern Standard Arabic (Fusha) documentary brand sign-off narrator',
         },
       ];
 
       const audioUrls: Record<number, string> = {};
 
       for (const scene of promoScripts) {
-        const filename = `promo_ar_scene_${scene.id}.wav`;
+        const filename = `promo_fusha_scene_${scene.id}.wav`;
         const fullPath = path.resolve(AUDIO_DIR, filename);
         if (!fullPath.startsWith(AUDIO_DIR + path.sep)) {
           throw new Error('Invalid promo audio path.');
@@ -414,7 +416,7 @@ async function startServer() {
               responseModalities: ['AUDIO'],
               speechConfig: {
                 voiceConfig: {
-                  prebuiltVoiceConfig: { voiceName: 'Charon' },
+                  prebuiltVoiceConfig: { voiceName: 'Fenrir' },
                 },
               },
             },
@@ -433,6 +435,220 @@ async function startServer() {
       console.error('Promo narration error:', error);
       res.status(500).json({
         error: error instanceof Error ? error.message : 'تعذر توليد التعليق الصوتي للفيديو الترويجي.',
+      });
+    }
+  });
+
+  // Retrieve cached permanent study pack (PDF guide structure + up to 10 illustrated cards) for a course
+  app.get('/api/course/study-pack/:courseId', (req, res) => {
+    try {
+      const safeId = sanitizeSafeId(String(req.params.courseId || ''));
+      const fullPath = path.resolve(STUDY_PACKS_DIR, `course_${safeId}.json`);
+      if (!fullPath.startsWith(STUDY_PACKS_DIR + path.sep) || !fs.existsSync(fullPath)) {
+        res.json({ exists: false, studyPack: null });
+        return;
+      }
+      const raw = fs.readFileSync(fullPath, 'utf-8');
+      res.json({ exists: true, studyPack: JSON.parse(raw) });
+    } catch {
+      res.json({ exists: false, studyPack: null });
+    }
+  });
+
+  // Auto-generate & permanently save course scientific material + up to 10 illustrated cards grounded in the course's international standard
+  app.post('/api/course/generate-study-pack', verifyFirebaseUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { courseId, title, standardRef, description, modules, script } = req.body || {};
+      const safeId = sanitizeSafeId(String(courseId || ''));
+      const fullPath = path.resolve(STUDY_PACKS_DIR, `course_${safeId}.json`);
+      if (!fullPath.startsWith(STUDY_PACKS_DIR + path.sep)) {
+        throw new Error('مسار ملف المادة العلمية غير صالح.');
+      }
+
+      if (fs.existsSync(fullPath)) {
+        const cached = JSON.parse(fs.readFileSync(fullPath, 'utf-8'));
+        res.json({ ok: true, studyPack: cached, generatedNow: false });
+        return;
+      }
+
+      const seeded = SEED_CATALOG.find((i) => i.id === safeId);
+      const resolvedTitle = String(seeded?.title || title || '').trim();
+      const resolvedStd = String(seeded?.standardRef || standardRef || 'OSHA · ISO 45001').trim();
+      const resolvedDesc = String(seeded?.description || description || '').trim();
+      const resolvedScript = String(seeded?.script || script || '').trim();
+      const resolvedModules = seeded?.modules || (Array.isArray(modules) ? modules : []);
+
+      if (!resolvedTitle) {
+        res.status(400).json({ error: 'بيانات الكورس مطلوبة لتوليد المادة العلمية.' });
+        return;
+      }
+
+      const { ai } = getAiClients();
+      const modulesText =
+        resolvedModules.length > 0
+          ? resolvedModules
+              .map(
+                (m: { title?: string; duration?: string; topics?: string[] }, idx: number) =>
+                  `${idx + 1}. ${m.title || ''} (${m.duration || ''}): ${(m.topics || []).join('، ')}`,
+              )
+              .join('\n')
+          : 'تغطية شاملة للمحاور التطبيقية وفق النص المرجعي.';
+
+      const prompt = `
+أنت خبير استشاري أول ومؤلف مناهج دولية معتمد في السلامة والصحة المهنية لمنصة Safe Era.
+المطلوب تأليف:
+1) ملف المادة العلمية المرجعية الكاملة للكورس باللغة العربية الفصحى العلمية الرصينة مع إدراج المصطلحات القياسية الإنجليزية الدقيقة.
+2) مجموعة بطاقات بصرية تعليمية مصورة (من 8 إلى 10 بطاقات بالضبط) تغطي كافة أجزاء الكورس ومحاوره العملية.
+
+بيانات الكورس:
+- العنوان: ${resolvedTitle}
+- المواصفة الدولية المرجعية الأساسية: ${resolvedStd}
+- الوصف: ${resolvedDesc}
+- المحاور والوحدات:
+${modulesText}
+- النص الإضافي: ${resolvedScript.slice(0, 1500)}
+
+التزم بأن يكون مرجعك العلمي الأساسي والدقيق هو المواصفة الدولية المذكورة (${resolvedStd})، واذكر رقم البند/القسم القياسي الفعلي في المواصفة داخل بنود المادة العلمية والبطاقات المصورة.
+`;
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: prompt,
+        config: {
+          systemInstruction:
+            'التزم بالصرامة العلمية والأكاديمية المستندة حرفياً للمواصفات القياسية الدولية (OSHA, ISO 45001, NFPA, GHS). أنتج 8 إلى 10 بطاقات تعليمية واضحة ومحددة.',
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              internationalStandard: { type: Type.STRING },
+              executiveSummary: { type: Type.STRING },
+              learningObjectives: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING },
+              },
+              standardClauses: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    clauseCode: { type: Type.STRING },
+                    clauseTitle: { type: Type.STRING },
+                    requirementSummary: { type: Type.STRING },
+                    fieldApplication: { type: Type.STRING },
+                  },
+                  required: ['clauseCode', 'clauseTitle', 'requirementSummary', 'fieldApplication'],
+                },
+              },
+              chapters: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    chapterNumber: { type: Type.INTEGER },
+                    title: { type: Type.STRING },
+                    standardReference: { type: Type.STRING },
+                    technicalExplanation: { type: Type.STRING },
+                    engineeringControls: {
+                      type: Type.ARRAY,
+                      items: { type: Type.STRING },
+                    },
+                    inspectionChecklist: {
+                      type: Type.ARRAY,
+                      items: { type: Type.STRING },
+                    },
+                  },
+                  required: [
+                    'chapterNumber',
+                    'title',
+                    'standardReference',
+                    'technicalExplanation',
+                    'engineeringControls',
+                    'inspectionChecklist',
+                  ],
+                },
+              },
+              flashcards: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    cardNumber: { type: Type.INTEGER },
+                    partLabel: { type: Type.STRING },
+                    title: { type: Type.STRING },
+                    standardRef: { type: Type.STRING },
+                    visualIconType: {
+                      type: Type.STRING,
+                      enum: [
+                        'hierarchy',
+                        'ptw',
+                        'loto',
+                        'heights',
+                        'fire',
+                        'ppe',
+                        'confined',
+                        'chemical',
+                        'inspection',
+                        'emergency',
+                      ],
+                    },
+                    keyRule: { type: Type.STRING },
+                    bulletPoints: {
+                      type: Type.ARRAY,
+                      items: { type: Type.STRING },
+                    },
+                  },
+                  required: [
+                    'cardNumber',
+                    'partLabel',
+                    'title',
+                    'standardRef',
+                    'visualIconType',
+                    'keyRule',
+                    'bulletPoints',
+                  ],
+                },
+              },
+            },
+            required: [
+              'internationalStandard',
+              'executiveSummary',
+              'learningObjectives',
+              'standardClauses',
+              'chapters',
+              'flashcards',
+            ],
+          },
+        },
+      });
+
+      const parsed = JSON.parse((response.text ?? '{}').trim()) as Record<string, unknown>;
+      const rawCards = Array.isArray(parsed.flashcards) ? parsed.flashcards : [];
+      const clampedCards = rawCards.slice(0, 10);
+
+      const studyPack = {
+        courseId: safeId,
+        courseTitle: resolvedTitle,
+        internationalStandard: String(parsed.internationalStandard || resolvedStd),
+        executiveSummary: String(parsed.executiveSummary || resolvedDesc),
+        learningObjectives: Array.isArray(parsed.learningObjectives)
+          ? parsed.learningObjectives
+          : [],
+        standardClauses: Array.isArray(parsed.standardClauses) ? parsed.standardClauses : [],
+        chapters: Array.isArray(parsed.chapters) ? parsed.chapters : [],
+        flashcards: clampedCards,
+        generatedAt: new Date().toISOString(),
+      };
+
+      await fs.promises.writeFile(fullPath, JSON.stringify(studyPack, null, 2), 'utf-8');
+      res.json({ ok: true, studyPack, generatedNow: true });
+    } catch (error) {
+      console.error('Study pack generation error:', error);
+      res.status(500).json({
+        error:
+          error instanceof Error
+            ? error.message
+            : 'تعذر توليد المادة العلمية والبطاقات المصورة للكورس.',
       });
     }
   });
