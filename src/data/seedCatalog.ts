@@ -77,29 +77,13 @@ export interface CatalogItem {
 export const PAYMENT_CHANNELS = {
   instapay: {
     label: 'إنستا باي (InstaPay)',
-    handle: 'safeera.hse@instapay',
-    phone: '01098452310',
-    accountName: 'Safe Era Training & HSE',
+    phone: '01000756390',
+    accountName: 'Safe Era',
   },
   vodafone_cash: {
-    label: 'فودافون كاش (Vodafone Cash)',
-    phone: '01098452310',
-    accountName: 'Safe Era HSE',
-  },
-  orange_cash: {
-    label: 'أورنج كاش (Orange Cash)',
-    phone: '01274108890',
-    accountName: 'Safe Era HSE',
-  },
-  etisalat_cash: {
-    label: 'اتصالات كاش (Etisalat Cash)',
-    phone: '01153209941',
-    accountName: 'Safe Era HSE',
-  },
-  we_pay: {
-    label: 'وي باي (WE Pay)',
-    phone: '01554801123',
-    accountName: 'Safe Era HSE',
+    label: 'فودافون كاش / المحفظة (كاش)',
+    phone: '01055352223',
+    accountName: 'Safe Era',
   },
 } as const;
 

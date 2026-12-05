@@ -59,6 +59,7 @@ import { WhyChooseSection } from './components/WhyChooseSection';
 import { PlatformStatsSection } from './components/PlatformStatsSection';
 import { MeetFounderSection } from './components/MeetFounderSection';
 import { CatalogSection } from './components/CatalogSection';
+import { StandardsLibrarySection } from './components/StandardsLibrarySection';
 import { GeneratorsHub } from './components/GeneratorsHub';
 import { AiMeetingRoom } from './components/AiMeetingRoom';
 import { CredentialsWallet } from './components/CredentialsWallet';
@@ -632,12 +633,18 @@ export default function App() {
           </a>
 
           {/* Zone 2: Concise single-line nav links */}
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
+          <nav className="hidden md:flex items-center gap-5 text-sm font-medium text-slate-600">
             <a
               href="#catalog"
               className="hover:text-[#064E3B] transition-colors whitespace-nowrap shrink-0"
             >
               البودكاست والكورسات
+            </a>
+            <a
+              href="#standards"
+              className="hover:text-[#064E3B] transition-colors whitespace-nowrap shrink-0"
+            >
+              المواصفات العلمية
             </a>
             <a
               href="#generators"
@@ -649,7 +656,7 @@ export default function App() {
               href="#ai-meeting"
               className="hover:text-[#064E3B] transition-colors whitespace-nowrap shrink-0"
             >
-              اجتماع الذكاء الاصطناعي
+              المساعد الذكي
             </a>
             <a
               href="#founder"
@@ -744,14 +751,21 @@ export default function App() {
       <section id="top" className="border-b border-slate-200 bg-white no-print">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 lg:py-16 space-y-10">
           <div className="grid lg:grid-cols-12 gap-8 items-stretch">
-            <div className="lg:col-span-7 flex flex-col justify-center space-y-6">
-              <div className="text-xs font-semibold text-[#064E3B]">
-                أول بودكاست ومنصة متخصصة للسلامة والصحة المهنية في مصر والوطن العربي
+            <div className="lg:col-span-7 flex flex-col justify-center space-y-5">
+              <div className="text-xs sm:text-sm font-semibold text-[#064E3B] leading-relaxed">
+                أول منصة تعلم متكاملة للسلامة والصحة المهنية تجمع بين البودكاست والتدريب والذكاء الاصطناعي في الوطن العربي
               </div>
 
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-slate-900 leading-[1.2]">
                 منصة Safe Era لتأهيل واعتماد كوادر السلامة والصحة المهنية
               </h1>
+
+              <div className="flex items-center flex-wrap lg:flex-nowrap gap-x-4 gap-y-1.5 text-xs sm:text-sm font-semibold text-slate-800 whitespace-nowrap overflow-x-auto pb-1">
+                <span className="inline-flex items-center gap-1.5 shrink-0">🟢 6 دورات مجانية</span>
+                <span className="inline-flex items-center gap-1.5 shrink-0">🟢 50+ موضوع توعوي</span>
+                <span className="inline-flex items-center gap-1.5 shrink-0 ltr-inline">🟢 OSHA Learning Path</span>
+                <span className="inline-flex items-center gap-1.5 shrink-0 ltr-inline">🟢 ISO 45001 Resources</span>
+              </div>
 
               <p className="text-base text-slate-600 leading-relaxed max-w-2xl">
                 استمع للبودكاست المهني واختبر معرفتك مجاناً، وصحّح أي نقطة تخطئ فيها لاحقاً،
@@ -770,7 +784,7 @@ export default function App() {
                   href="#ai-meeting"
                   className="px-5 py-3 rounded-lg border border-slate-300 text-slate-800 text-sm font-semibold hover:bg-slate-50 transition-colors whitespace-nowrap"
                 >
-                  ابدأ اجتماع توليد خطة طوارئ
+                  جرب مساعد السلامة الذكي
                 </a>
               </div>
             </div>
@@ -873,6 +887,13 @@ export default function App() {
               setPaymentItem(item);
             }}
             onOpenCredential={(cred) => setActiveCredential(cred)}
+          />
+        </div>
+
+        <div className="border-t border-slate-200 bg-[#F6F7F8]">
+          <StandardsLibrarySection
+            user={user}
+            onSignInPrompt={() => void handleSignIn()}
           />
         </div>
 

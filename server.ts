@@ -6,6 +6,11 @@ import { fileURLToPath } from 'url';
 import { GoogleGenAI, Type } from '@google/genai';
 import { createServer as createViteServer } from 'vite';
 import { SEED_CATALOG } from './src/data/seedCatalog.ts';
+import {
+  STANDARD_CATEGORIES,
+  type StandardCategoryId,
+  type StandardClause,
+} from './src/data/standardsLibrary.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -15,8 +20,11 @@ const ADMIN_EMAILS = new Set(['erasafe6@gmail.com', OWNER_EMAIL]);
 const PORT = 3000;
 const AUDIO_DIR = path.resolve(__dirname, 'data', 'audio');
 const STUDY_PACKS_DIR = path.resolve(__dirname, 'data', 'study-packs');
+const STANDARDS_DIR = path.resolve(__dirname, 'data', 'standards');
+const CUSTOM_CLAUSES_FILE = path.resolve(STANDARDS_DIR, 'custom_clauses.json');
 fs.mkdirSync(AUDIO_DIR, { recursive: true });
 fs.mkdirSync(STUDY_PACKS_DIR, { recursive: true });
+fs.mkdirSync(STANDARDS_DIR, { recursive: true });
 
 const firebaseConfigPath = path.resolve(__dirname, 'firebase-applet-config.json');
 const firebaseConfig = fs.existsSync(firebaseConfigPath)
@@ -127,10 +135,39 @@ async function verifyFirebaseUser(
 
 function sanitizeSafeId(id: string): string {
   const trimmed = String(id || '').trim();
-  if (!/^[a-zA-Z0-9_-]{1,64}$/.test(trimmed)) {
-    throw new Error('معرّف الحلقة غير صالح.');
+  if (!/^[a-zA-Z0-9_-]{1,80}$/.test(trimmed)) {
+    throw new Error('معرّف البند أو الحلقة غير صالح.');
   }
   return trimmed;
+}
+
+function loadCustomStandardClauses(): StandardClause[] {
+  try {
+    if (!fs.existsSync(CUSTOM_CLAUSES_FILE)) return [];
+    const raw = fs.readFileSync(CUSTOM_CLAUSES_FILE, 'utf-8');
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as StandardClause[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+async function saveCustomStandardClauses(clauses: StandardClause[]): Promise<void> {
+  await fs.promises.writeFile(CUSTOM_CLAUSES_FILE, JSON.stringify(clauses, null, 2), 'utf-8');
+}
+
+function getStandardAudioPath(clauseId: string): { filename: string; fullPath: string; publicUrl: string } {
+  const safeId = sanitizeSafeId(clauseId);
+  const filename = `std_${safeId}.wav`;
+  const fullPath = path.resolve(AUDIO_DIR, filename);
+  if (!fullPath.startsWith(AUDIO_DIR + path.sep)) {
+    throw new Error('Invalid standard audio file path');
+  }
+  return {
+    filename,
+    fullPath,
+    publicUrl: `/media/audio/${filename}`,
+  };
 }
 
 function getAudioFilePath(episodeId: string): { filename: string; fullPath: string; publicUrl: string } {
@@ -338,10 +375,10 @@ async function startServer() {
   const app = express();
   app.use(express.json({ limit: '15mb' }));
 
-  // Serve persisted permanent podcast & promo audio files securely
+  // Serve persisted permanent podcast, promo & standards audio files securely
   app.get('/media/audio/:filename', (req, res) => {
     const filename = String(req.params.filename || '');
-    if (!/^(episode_[a-zA-Z0-9_-]{1,64}|promo_fusha_scene_[1-4])\.wav$/.test(filename)) {
+    if (!/^(episode_[a-zA-Z0-9_-]{1,80}|std_[a-zA-Z0-9_-]{1,80}|promo_fusha_scene_[1-4])\.wav$/.test(filename)) {
       res.status(400).json({ error: 'اسم الملف غير صالح.' });
       return;
     }
@@ -1159,6 +1196,180 @@ ${transcript || 'طلب عام لبناء خطة قياسية لمنشأة مت�
       console.error('Generate plan error:', error);
       res.status(500).json({
         error: error instanceof Error ? error.message : 'تعذر توليد وثيقة الخطة.',
+      });
+    }
+  });
+
+  // List persisted AI-researched standard clauses and generated standard audio URLs
+  app.get('/api/standards/list', (_req, res) => {
+    try {
+      const customClauses = loadCustomStandardClauses();
+      const audioMap: Record<string, string> = {};
+      if (fs.existsSync(AUDIO_DIR)) {
+        for (const file of fs.readdirSync(AUDIO_DIR)) {
+          if (file.startsWith('std_') && file.endsWith('.wav')) {
+            const clauseId = file.slice('std_'.length, -'.wav'.length);
+            audioMap[clauseId] = `/media/audio/${file}`;
+          }
+        }
+      }
+      res.json({ customClauses, audioMap });
+    } catch (err) {
+      console.error('Standards list error:', err);
+      res.status(500).json({ error: 'تعذر تحميل بيانات مكتبة المواصفات العالمية.' });
+    }
+  });
+
+  // AI Smart Clause Researcher: translate & dual-explain any OSHA / ISO / NFPA / ISO 20001 clause in Classical Arabic
+  app.post('/api/standards/explain-clause', verifyFirebaseUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { standardId, queryText } = req.body || {};
+      const validStandard = STANDARD_CATEGORIES.find((c) => c.id === standardId);
+      if (!validStandard) {
+        res.status(400).json({ error: 'المواصفة المختارة غير صالحة.' });
+        return;
+      }
+      const cleanQuery = String(queryText || '').trim().slice(0, 400);
+      if (cleanQuery.length < 2) {
+        res.status(400).json({ error: 'يرجى كتابة رقم البند أو اسم الموضوع المطلوب بحثه في المواصفة.' });
+        return;
+      }
+
+      const { ai } = getAiClients();
+      const prompt = `
+المواصفة العالمية المطلوبة: ${validStandard.shortCode} (${validStandard.titleAr})
+البند أو الموضوع المطلوب بحثه: "${cleanQuery}"
+
+بصفتك خبيراً وأكاديمياً في السلامة والصحة المهنية والبحث العلمي ومعايير ${validStandard.issuingBody}:
+١) قدم ترجمة عربية فصيحة دقيقة ورصينة لنص/مقتضى البند المطلوب في مواصفة ${validStandard.shortCode}.
+٢) قدم "الشرح المبسط (simpleExplanation)" بلغة عربية فصحى سهلة وواضحة جداً يفهمها غير المتخصصين ومن هم خارج مجال السلامة مع مثال واقعي قريب من الحياة اليومية.
+٣) قدم "التطبيق الفني والهندسي (technicalExplanation)" موجهاً للمتخصصين ومهندسي السلامة ومدققي الأنظمة متضمناً الأبعاد القياسية أو الهندسية أو الإجرائية المعتمدة في المواصفة.
+٤) أضف "fieldChecklist": مصفوفة من ٤ نقاط فحص وتحقق ميداني عملية.
+٥) أضف "audioScript": نصاً تعليمياً متكاملاً باللغة العربية الفصحى السليمة يصلح للقراءة الصوتية المباشرة (يبدأ بذكر رقم البند واسم المواصفة ثم يعرض الشرح المبسط يليه التطبيق الفني بوضوح ودون رموز أو أقواس زائدة).
+`;
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: prompt,
+        config: {
+          systemInstruction:
+            'أنت باحث علمي ومستشار سلامة مهنية معتمد في منصة Safe Era. أخرج جميع الحقول باللغة العربية الفصحى الدقيقة دون عامية، مع الحفاظ على الرموز القياسية العالمية للأكواد فقط عند اللزوم.',
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              clauseCode: { type: Type.STRING },
+              titleAr: { type: Type.STRING },
+              audienceTag: { type: Type.STRING },
+              arabicTranslation: { type: Type.STRING },
+              simpleExplanation: { type: Type.STRING },
+              technicalExplanation: { type: Type.STRING },
+              fieldChecklist: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING },
+              },
+              audioScript: { type: Type.STRING },
+            },
+            required: [
+              'clauseCode',
+              'titleAr',
+              'audienceTag',
+              'arabicTranslation',
+              'simpleExplanation',
+              'technicalExplanation',
+              'fieldChecklist',
+              'audioScript',
+            ],
+          },
+        },
+      });
+
+      const parsed = JSON.parse((response.text ?? '{}').trim()) as Partial<StandardClause>;
+      const clause: StandardClause = {
+        id: `ai-${validStandard.id}-${Date.now().toString(36)}`,
+        standardId: validStandard.id as StandardCategoryId,
+        clauseCode: String(parsed.clauseCode || cleanQuery).slice(0, 60),
+        titleAr: String(parsed.titleAr || cleanQuery).slice(0, 160),
+        audienceTag: String(parsed.audienceTag || validStandard.shortCode).slice(0, 80),
+        arabicTranslation: String(parsed.arabicTranslation || ''),
+        simpleExplanation: String(parsed.simpleExplanation || ''),
+        technicalExplanation: String(parsed.technicalExplanation || ''),
+        fieldChecklist: Array.isArray(parsed.fieldChecklist)
+          ? parsed.fieldChecklist.map((x) => String(x)).slice(0, 5)
+          : [],
+        audioScript: String(parsed.audioScript || ''),
+        isAiGenerated: true,
+        createdAt: new Date().toISOString(),
+      };
+
+      const existing = loadCustomStandardClauses();
+      const updated = [clause, ...existing].slice(0, 120);
+      await saveCustomStandardClauses(updated);
+
+      res.json({ ok: true, clause });
+    } catch (error) {
+      console.error('Standard clause explain error:', error);
+      res.status(500).json({
+        error: error instanceof Error ? error.message : 'تعذر تحليل وترجمة البند المطلوب.',
+      });
+    }
+  });
+
+  // Generate and cache permanent Classical Arabic (Fusha) audio explanation for any standard clause
+  app.post('/api/standards/clause-audio', verifyFirebaseUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { clauseId, titleAr, audioScript } = req.body || {};
+      if (!clauseId || !audioScript) {
+        res.status(400).json({ error: 'بيانات البند مطلوبة لتوليد الشرح الصوتي.' });
+        return;
+      }
+      const { fullPath, publicUrl } = getStandardAudioPath(String(clauseId));
+      if (fs.existsSync(fullPath)) {
+        res.json({ ok: true, audioUrl: publicUrl, cached: true });
+        return;
+      }
+
+      const { ttsAi } = getAiClients();
+      const cleanNarration = `${String(titleAr || '')}.\n${String(audioScript)}`.slice(0, 4200);
+      const response = await ttsAi.models.generateContent({
+        model: 'gemini-3.8-flash-lite-tts',
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              {
+                text: cleanNarration,
+                speechMetadata: {
+                  style:
+                    'Clear, authoritative, academic male Modern Standard Arabic (Fusha) lecturer explaining safety standards smoothly for both beginners and specialists',
+                },
+              },
+            ],
+          },
+        ],
+        config: {
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: 'Charon' },
+            },
+          },
+        },
+      });
+
+      const base64Audio = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+      if (!base64Audio) {
+        throw new Error('لم يتم إرجاع الملف الصوتي للشرح من خدمة النطق.');
+      }
+
+      const wavBuffer = Buffer.from(base64Audio, 'base64');
+      await fs.promises.writeFile(fullPath, wavBuffer);
+
+      res.json({ ok: true, audioUrl: publicUrl, cached: false });
+    } catch (error) {
+      console.error('Standard clause audio error:', error);
+      res.status(500).json({
+        error: error instanceof Error ? error.message : 'تعذر توليد الشرح الصوتي للبند.',
       });
     }
   });

@@ -232,7 +232,7 @@ export function PaymentModal({
           <label className="block text-xs font-semibold text-slate-700 mb-2">
             اختر قناة التحويل المناسبة
           </label>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2.5">
             {(Object.keys(PAYMENT_CHANNELS) as PaymentMethodKey[]).map((key) => {
               const info = PAYMENT_CHANNELS[key];
               const isSelected = method === key;
@@ -265,28 +265,12 @@ export function PaymentModal({
             <span className="text-slate-600">اسم الحساب المستلم:</span>
             <span className="font-semibold text-slate-900">{activeChannel.accountName}</span>
           </div>
-          {'handle' in activeChannel && (
-            <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="text-slate-600">عنوان InstaPay (IPA):</span>
-              <div className="flex items-center gap-2">
-                <span className="font-mono-num font-bold text-[#064E3B] ltr-inline">
-                  {activeChannel.handle}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => copyValue(activeChannel.handle, 'ipa')}
-                  className="p-1 rounded hover:bg-slate-200 text-slate-600"
-                  title="نسخ عنوان إنستا باي"
-                >
-                  {copiedKey === 'ipa' ? <Check className="w-3.5 h-3.5 text-[#047857]" /> : <Copy className="w-3.5 h-3.5" />}
-                </button>
-              </div>
-            </div>
-          )}
           <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="text-slate-600">رقم المحفظة / التحويل:</span>
+            <span className="text-slate-600">
+              {method === 'instapay' ? 'رقم InstaPay المعتمد:' : 'رقم الكاش المعتمد:'}
+            </span>
             <div className="flex items-center gap-2">
-              <span className="font-mono-num font-bold text-slate-900 ltr-inline">
+              <span className="font-mono-num font-bold text-[#064E3B] ltr-inline text-sm">
                 {activeChannel.phone}
               </span>
               <button

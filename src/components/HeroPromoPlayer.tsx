@@ -534,7 +534,7 @@ export function HeroPromoPlayer({ user, onSignInPrompt }: HeroPromoPlayerProps) 
               <Play className="w-7 h-7 fill-current ml-0.5" />
             </span>
             <span className="px-4 py-1.5 rounded-lg bg-[#0B1120]/90 border border-[#C59B38]/50 text-white text-xs font-semibold">
-              شاهد الفيلم الوثائقي التعريفي لمنصة Safe Era (٦٠ ثانية)
+              🎬 اكتشف لماذا ستكون Safe Era مستقبل تعليم السلامة المهنية
             </span>
           </button>
         )}
