@@ -21,10 +21,12 @@ const PORT = 3000;
 const AUDIO_DIR = path.resolve(__dirname, 'data', 'audio');
 const STUDY_PACKS_DIR = path.resolve(__dirname, 'data', 'study-packs');
 const STANDARDS_DIR = path.resolve(__dirname, 'data', 'standards');
+const IMAGES_DIR = path.resolve(__dirname, 'data', 'images');
 const CUSTOM_CLAUSES_FILE = path.resolve(STANDARDS_DIR, 'custom_clauses.json');
 fs.mkdirSync(AUDIO_DIR, { recursive: true });
 fs.mkdirSync(STUDY_PACKS_DIR, { recursive: true });
 fs.mkdirSync(STANDARDS_DIR, { recursive: true });
+fs.mkdirSync(IMAGES_DIR, { recursive: true });
 
 const firebaseConfigPath = path.resolve(__dirname, 'firebase-applet-config.json');
 const firebaseConfig = fs.existsSync(firebaseConfigPath)
@@ -281,7 +283,7 @@ async function generateAndPersistEpisodeAudio(
             {
               text: cleanScript,
               speechMetadata: {
-                style: 'Clear, professional Arabic educational podcast presenter',
+                style: 'Warm, natural, conversational professional occupational safety radio presenter voice, fluent Modern Standard Arabic, calm and engaging human tone',
               },
             },
           ],
@@ -388,6 +390,23 @@ async function startServer() {
       return;
     }
     res.setHeader('Content-Type', 'audio/wav');
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    fs.createReadStream(targetPath).pipe(res);
+  });
+
+  // Serve persisted AI catalog banners securely
+  app.get('/media/images/:filename', (req, res) => {
+    const filename = String(req.params.filename || '');
+    if (!/^banner_[a-zA-Z0-9_-]{1,80}\.jpg$/.test(filename)) {
+      res.status(400).json({ error: 'اسم الملف غير صالح.' });
+      return;
+    }
+    const targetPath = path.resolve(IMAGES_DIR, filename);
+    if (!targetPath.startsWith(IMAGES_DIR + path.sep) || !fs.existsSync(targetPath)) {
+      res.status(404).json({ error: 'الصورة غير موجودة.' });
+      return;
+    }
+    res.setHeader('Content-Type', 'image/jpeg');
     res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
     fs.createReadStream(targetPath).pipe(res);
   });
@@ -1370,6 +1389,64 @@ ${transcript || 'طلب عام لبناء خطة قياسية لمنشأة مت�
       console.error('Standard clause audio error:', error);
       res.status(500).json({
         error: error instanceof Error ? error.message : 'تعذر توليد الشرح الصوتي للبند.',
+      });
+    }
+  });
+
+  // AI Course & Podcast Banner Generator using gemini-3.1-flash-lite-image
+  app.post('/api/catalog/generate-banner', verifyFirebaseUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { itemId, title, subtitle, standardRef } = req.body || {};
+      const cleanId = String(itemId || '').trim().replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60);
+      if (!cleanId) {
+        res.status(400).json({ error: 'معرّف العنصر غير صالح.' });
+        return;
+      }
+
+      const filename = `banner_${cleanId}.jpg`;
+      const fullPath = path.resolve(IMAGES_DIR, filename);
+      const publicUrl = `/media/images/${filename}`;
+
+      if (fs.existsSync(fullPath)) {
+        res.json({ ok: true, bannerUrl: publicUrl, cached: true });
+        return;
+      }
+
+      const { ai } = getAiClients();
+      const imagePrompt = `Photorealistic industrial occupational safety engineering site photograph representing "${String(title || 'HSE Course')}" (${String(subtitle || '')}). Featuring professional personal protective equipment, hard hats, safety harnesses, modern industrial facility or construction compliance according to ${String(standardRef || 'OSHA ISO')}, cinematic natural lighting, 8k resolution, editorial style.`;
+
+      const imageRes = await ai.models.generateContent({
+        model: 'gemini-3.1-flash-lite-image',
+        contents: {
+          parts: [{ text: imagePrompt }],
+        },
+        config: {
+          imageConfig: {
+            aspectRatio: '16:9',
+          },
+        },
+      });
+
+      let base64Image: string | undefined;
+      for (const part of imageRes.candidates?.[0]?.content?.parts ?? []) {
+        if (part.inlineData?.data) {
+          base64Image = part.inlineData.data;
+          break;
+        }
+      }
+
+      if (!base64Image) {
+        throw new Error('تعذر توليد البانر التوضيحي بالذكاء الاصطناعي.');
+      }
+
+      const imageBuffer = Buffer.from(base64Image, 'base64');
+      await fs.promises.writeFile(fullPath, imageBuffer);
+
+      res.json({ ok: true, bannerUrl: publicUrl, cached: false });
+    } catch (error) {
+      console.error('Catalog banner generation error:', error);
+      res.status(500).json({
+        error: error instanceof Error ? error.message : 'تعذر توليد البانر التوضيحي.',
       });
     }
   });

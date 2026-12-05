@@ -33,6 +33,7 @@ import type { User } from '../lib/firebase';
 import { ItemDetailsReviewsModal } from './ItemDetailsReviewsModal';
 import { CourseStudyPackPanel } from './CourseStudyPackPanel';
 import { PodcastAiBot } from './PodcastAiBot';
+import { CatalogItemBanner } from './CatalogItemBanner';
 
 interface CatalogSectionProps {
   items: CatalogItem[];
@@ -357,7 +358,13 @@ export function CatalogSection({
                 key={item.id}
                 className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col justify-between gap-5"
               >
-                <div className="space-y-3">
+                <div className="space-y-3.5">
+                  <CatalogItemBanner
+                    item={item}
+                    user={user}
+                    onSignInPrompt={onSignInPrompt}
+                  />
+
                   {/* Unboxed Zero-Pill Metadata */}
                   <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
                     <span>{item.durationLabel}</span>
