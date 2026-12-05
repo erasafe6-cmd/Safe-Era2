@@ -1,0 +1,395 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Startup connection check document
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // --- Reusable Hardened Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'erasafe6@gmail.com';
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'role', 'specialty', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.role in ['member', 'admin']
+        && (!('specialty' in data) || (data.specialty is string && data.specialty.size() <= 120))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCatalogItem(data) {
+      return data.keys().hasAll(['id', 'category', 'title', 'priceEgp', 'credentialFeeEgp', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'category', 'title', 'subtitle', 'instructor', 'durationLabel',
+          'levelLabel', 'standardRef', 'credentialCode', 'specialtyTitle',
+          'priceEgp', 'credentialFeeEgp', 'description', 'script',
+          'audioGenerated', 'audioUrl', 'telegramMessageId', 'telegramPublishedAt',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 64 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.category in ['free_podcast', 'paid_podcast', 'advanced_course']
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 200
+        && (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 300))
+        && (!('instructor' in data) || (data.instructor is string && data.instructor.size() <= 140))
+        && (!('durationLabel' in data) || (data.durationLabel is string && data.durationLabel.size() <= 80))
+        && (!('levelLabel' in data) || (data.levelLabel is string && data.levelLabel.size() <= 60))
+        && (!('standardRef' in data) || (data.standardRef is string && data.standardRef.size() <= 120))
+        && (!('credentialCode' in data) || (data.credentialCode is string && data.credentialCode.size() <= 40))
+        && (!('specialtyTitle' in data) || (data.specialtyTitle is string && data.specialtyTitle.size() <= 140))
+        && data.priceEgp is number && data.priceEgp >= 0 && data.priceEgp <= 100000
+        && data.credentialFeeEgp is number && data.credentialFeeEgp >= 0 && data.credentialFeeEgp <= 100000
+        && (!('description' in data) || (data.description is string && data.description.size() <= 2000))
+        && (!('script' in data) || (data.script is string && data.script.size() <= 6000))
+        && (!('audioGenerated' in data) || data.audioGenerated is bool)
+        && (!('audioUrl' in data) || (data.audioUrl is string && data.audioUrl.size() <= 300))
+        && (!('telegramMessageId' in data) || data.telegramMessageId == null || data.telegramMessageId is number)
+        && (!('telegramPublishedAt' in data) || data.telegramPublishedAt == null || (data.telegramPublishedAt is string && data.telegramPublishedAt.size() <= 64))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidQuizAttempt(data) {
+      return data.keys().hasAll(['userId', 'itemId', 'selectedAnswers', 'wrongQuestionIds', 'score', 'totalQuestions', 'passed', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'itemId', 'selectedAnswers', 'wrongQuestionIds', 'score', 'totalQuestions', 'passed', 'createdAt', 'updatedAt'])
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.itemId is string && data.itemId.size() >= 1 && data.itemId.size() <= 64 && data.itemId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.selectedAnswers is map
+        && data.wrongQuestionIds is list && data.wrongQuestionIds.size() <= 30
+        && (data.wrongQuestionIds.size() == 0 || data.wrongQuestionIds[0] is string)
+        && data.score is number && data.score >= 0 && data.score <= 100
+        && data.totalQuestions is number && data.totalQuestions >= 1 && data.totalQuestions <= 50
+        && data.passed is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPaymentRequest(data) {
+      return data.keys().hasAll(['userId', 'userName', 'itemId', 'itemTitle', 'amountEgp', 'paymentMethod', 'senderAccount', 'referenceNumber', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'userName', 'userEmail', 'itemId', 'itemTitle', 'amountEgp', 'paymentMethod', 'senderAccount', 'referenceNumber', 'notes', 'status', 'reviewedBy', 'createdAt', 'updatedAt'])
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 120
+        && (!('userEmail' in data) || (data.userEmail is string && data.userEmail.size() <= 160))
+        && data.itemId is string && data.itemId.size() >= 1 && data.itemId.size() <= 64 && data.itemId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.itemTitle is string && data.itemTitle.size() >= 1 && data.itemTitle.size() <= 200
+        && data.amountEgp is number && data.amountEgp > 0 && data.amountEgp <= 100000
+        && data.paymentMethod in ['instapay', 'vodafone_cash', 'orange_cash', 'etisalat_cash', 'we_pay']
+        && data.senderAccount is string && data.senderAccount.size() >= 3 && data.senderAccount.size() <= 120
+        && data.referenceNumber is string && data.referenceNumber.size() >= 3 && data.referenceNumber.size() <= 120
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 500))
+        && data.status in ['pending', 'approved', 'rejected']
+        && (!('reviewedBy' in data) || (data.reviewedBy is string && data.reviewedBy.size() <= 160))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEntitlement(data) {
+      return data.keys().hasAll(['userId', 'itemId', 'paymentRequestId', 'grantedBy', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'itemId', 'paymentRequestId', 'grantedBy', 'createdAt'])
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.itemId is string && data.itemId.size() >= 1 && data.itemId.size() <= 64 && data.itemId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.paymentRequestId is string && data.paymentRequestId.size() >= 1 && data.paymentRequestId.size() <= 128
+        && data.grantedBy is string && data.grantedBy.size() >= 1 && data.grantedBy.size() <= 160
+        && data.createdAt is timestamp;
+    }
+
+    function isValidIssuedCredential(data) {
+      return data.keys().hasAll(['userId', 'userName', 'itemId', 'itemTitle', 'category', 'credentialCode', 'specialtyTitle', 'serialNumber', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'userName', 'itemId', 'itemTitle', 'category', 'credentialCode', 'specialtyTitle', 'serialNumber', 'createdAt'])
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 120
+        && data.itemId is string && data.itemId.size() >= 1 && data.itemId.size() <= 64 && data.itemId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.itemTitle is string && data.itemTitle.size() >= 1 && data.itemTitle.size() <= 200
+        && data.category in ['free_podcast', 'paid_podcast', 'advanced_course']
+        && data.credentialCode is string && data.credentialCode.size() >= 2 && data.credentialCode.size() <= 40
+        && data.specialtyTitle is string && data.specialtyTitle.size() >= 2 && data.specialtyTitle.size() <= 140
+        && data.serialNumber is string && data.serialNumber.size() >= 4 && data.serialNumber.size() <= 60
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSafetyDocument(data) {
+      return data.keys().hasAll(['userId', 'docType', 'title', 'payload', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'docType', 'title', 'payload', 'createdAt', 'updatedAt'])
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.docType in ['jsa', 'ppe', 'incident', 'safety_plan', 'emergency_plan']
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 220
+        && data.payload is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['userId', 'title', 'body', 'type', 'read', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'title', 'body', 'type', 'read', 'createdAt'])
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 500
+        && data.type in ['podcast', 'telegram', 'payment', 'credential', 'system']
+        && data.read is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidListeningLog(data) {
+      return data.keys().hasAll(['userId', 'itemId', 'playedAt'])
+        && data.keys().hasOnly(['userId', 'itemId', 'playedAt'])
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.itemId is string && data.itemId.size() >= 1 && data.itemId.size() <= 64 && data.itemId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.playedAt is timestamp;
+    }
+
+    function isValidCourseReview(data) {
+      return data.keys().hasAll(['userId', 'userName', 'itemId', 'itemTitle', 'category', 'rating', 'comment', 'edited', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'userName', 'itemId', 'itemTitle', 'category', 'rating', 'comment', 'edited', 'createdAt', 'updatedAt'])
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 120
+        && data.itemId is string && data.itemId.size() >= 1 && data.itemId.size() <= 64 && data.itemId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.itemTitle is string && data.itemTitle.size() >= 1 && data.itemTitle.size() <= 200
+        && data.category in ['free_podcast', 'paid_podcast', 'advanced_course']
+        && data.rating is int && data.rating >= 1 && data.rating <= 5
+        && data.comment is string && data.comment.size() >= 3 && data.comment.size() <= 800
+        && data.edited is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUser(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (incoming().role == 'member' || isAdmin());
+      allow update: if isValidId(userId)
+        && isValidUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().email == existing().email
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'specialty', 'updatedAt']))
+          || isAdmin()
+        );
+    }
+
+    match /catalogItems/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(itemId)
+        && isValidCatalogItem(incoming())
+        && incoming().id == itemId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(itemId)
+        && isValidCatalogItem(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(itemId);
+    }
+
+    match /quizAttempts/{attemptId} {
+      allow get: if isVerifiedUser() && isValidId(attemptId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(attemptId)
+        && isValidQuizAttempt(incoming())
+        && incoming().userId == request.auth.uid
+        && attemptId == request.auth.uid + '_' + incoming().itemId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(attemptId)
+        && isValidQuizAttempt(incoming())
+        && existing().userId == request.auth.uid
+        && existing().passed == false
+        && incoming().userId == existing().userId
+        && incoming().itemId == existing().itemId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'selectedAnswers', 'wrongQuestionIds', 'score', 'totalQuestions', 'passed', 'updatedAt'
+        ]);
+    }
+
+    match /paymentRequests/{requestId} {
+      allow get: if isVerifiedUser() && isValidId(requestId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(requestId)
+        && isValidPaymentRequest(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(requestId)
+        && isValidPaymentRequest(incoming())
+        && incoming().userId == existing().userId
+        && incoming().itemId == existing().itemId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewedBy', 'updatedAt']);
+    }
+
+    match /entitlements/{entitlementId} {
+      allow get: if isVerifiedUser() && isValidId(entitlementId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAdmin()
+        && isValidId(entitlementId)
+        && isValidEntitlement(incoming())
+        && entitlementId == incoming().userId + '_' + incoming().itemId
+        && incoming().createdAt == request.time;
+      allow delete: if isAdmin() && isValidId(entitlementId);
+    }
+
+    match /issuedCredentials/{credentialId} {
+      allow get: if isVerifiedUser() && isValidId(credentialId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(credentialId)
+        && isValidIssuedCredential(incoming())
+        && incoming().createdAt == request.time
+        && (
+          isAdmin()
+          || (
+            incoming().userId == request.auth.uid
+            && credentialId == request.auth.uid + '_' + incoming().itemId
+            && get(/databases/$(database)/documents/quizAttempts/$(request.auth.uid + '_' + incoming().itemId)).data.passed == true
+            && exists(/databases/$(database)/documents/entitlements/$(request.auth.uid + '_' + incoming().itemId))
+          )
+        );
+    }
+
+    match /safetyDocuments/{docId} {
+      allow get: if isVerifiedUser() && isValidId(docId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(docId)
+        && isValidSafetyDocument(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(docId)
+        && isValidSafetyDocument(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().docType == existing().docType
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'payload', 'updatedAt']);
+      allow delete: if isVerifiedUser() && isValidId(docId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /notifications/{notifId} {
+      allow get: if isVerifiedUser() && isValidId(notifId) && (existing().userId == request.auth.uid || existing().userId == 'all' || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.userId == request.auth.uid || resource.data.userId == 'all' || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(notifId)
+        && isValidNotification(incoming())
+        && incoming().createdAt == request.time
+        && (isAdmin() || (incoming().userId == request.auth.uid && incoming().read == false));
+      allow update: if isVerifiedUser()
+        && isValidId(notifId)
+        && isValidNotification(incoming())
+        && incoming().userId == existing().userId
+        && incoming().title == existing().title
+        && incoming().body == existing().body
+        && incoming().type == existing().type
+        && incoming().createdAt == existing().createdAt
+        && (
+          isAdmin()
+          || (existing().userId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['read']))
+        );
+    }
+
+    match /listeningLogs/{logId} {
+      allow get: if isVerifiedUser() && isValidId(logId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(logId)
+        && isValidListeningLog(incoming())
+        && incoming().userId == request.auth.uid
+        && logId == request.auth.uid + '_' + incoming().itemId
+        && incoming().playedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(logId)
+        && isValidListeningLog(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().itemId == existing().itemId
+        && incoming().playedAt == request.time;
+    }
+
+    match /courseReviews/{reviewId} {
+      allow get: if isValidId(reviewId);
+      allow list: if true;
+      allow create: if isVerifiedUser()
+        && isValidId(reviewId)
+        && isValidCourseReview(incoming())
+        && incoming().userId == request.auth.uid
+        && reviewId == request.auth.uid + '_' + incoming().itemId
+        && incoming().edited == false
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          exists(/databases/$(database)/documents/listeningLogs/$(request.auth.uid + '_' + incoming().itemId))
+          || exists(/databases/$(database)/documents/entitlements/$(request.auth.uid + '_' + incoming().itemId))
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(reviewId)
+        && isValidCourseReview(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().itemId == existing().itemId
+        && incoming().createdAt == existing().createdAt
+        && incoming().edited == true
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'comment', 'edited', 'updatedAt']);
+      allow delete: if isVerifiedUser() && isValidId(reviewId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+  }
+}

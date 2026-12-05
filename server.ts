@@ -1,0 +1,899 @@
+import 'dotenv/config';
+import express, { type Request, type Response, type NextFunction } from 'express';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { GoogleGenAI, Type } from '@google/genai';
+import { createServer as createViteServer } from 'vite';
+import { SEED_CATALOG } from './src/data/seedCatalog.ts';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const ADMIN_EMAIL = 'erasafe6@gmail.com';
+const PORT = 3000;
+const AUDIO_DIR = path.resolve(__dirname, 'data', 'audio');
+fs.mkdirSync(AUDIO_DIR, { recursive: true });
+
+const firebaseConfigPath = path.resolve(__dirname, 'firebase-applet-config.json');
+const firebaseConfig = fs.existsSync(firebaseConfigPath)
+  ? JSON.parse(fs.readFileSync(firebaseConfigPath, 'utf-8'))
+  : { apiKey: '' };
+
+function getAiClients() {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    throw new Error('GEMINI_API_KEY is not configured in server environment secrets.');
+  }
+  const ai = new GoogleGenAI({
+    apiKey,
+    httpOptions: {
+      headers: {
+        'User-Agent': 'aistudio-build',
+      },
+    },
+  });
+  const ttsAi = new GoogleGenAI({
+    apiKey,
+    apiVersion: 'v1beta',
+    httpOptions: {
+      headers: {
+        'User-Agent': 'aistudio-build',
+      },
+    },
+  });
+  return { ai, ttsAi };
+}
+
+interface VerifiedUser {
+  uid: string;
+  email: string;
+  emailVerified: boolean;
+  displayName: string;
+}
+
+interface AuthenticatedRequest extends Request {
+  verifiedUser?: VerifiedUser;
+}
+
+async function verifyFirebaseUser(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction,
+) {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      res.status(401).json({ error: 'يرجى تسجيل الدخول أولاً لتنفيذ هذا الإجراء.' });
+      return;
+    }
+    const idToken = authHeader.slice('Bearer '.length).trim();
+    if (!idToken || idToken.length > 8192) {
+      res.status(401).json({ error: 'رمز الجلسة غير صالح.' });
+      return;
+    }
+    if (!firebaseConfig.apiKey) {
+      res.status(500).json({ error: 'إعدادات المصادقة غير مكتملة على الخادم.' });
+      return;
+    }
+    const lookupRes = await fetch(
+      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(firebaseConfig.apiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken }),
+      },
+    );
+    if (!lookupRes.ok) {
+      res.status(401).json({ error: 'انتهت صلاحية الجلسة أو تعذر التحقق من الهوية.' });
+      return;
+    }
+    const lookupData = (await lookupRes.json()) as {
+      users?: Array<{
+        localId?: string;
+        email?: string;
+        emailVerified?: boolean;
+        displayName?: string;
+      }>;
+    };
+    const fbUser = lookupData.users?.[0];
+    if (!fbUser?.localId || !fbUser?.email) {
+      res.status(401).json({ error: 'لم يتم العثور على بيانات الحساب.' });
+      return;
+    }
+    req.verifiedUser = {
+      uid: fbUser.localId,
+      email: fbUser.email,
+      emailVerified: Boolean(fbUser.emailVerified),
+      displayName: fbUser.displayName || fbUser.email.split('@')[0],
+    };
+    next();
+  } catch (err) {
+    console.error('Auth verification error:', err);
+    res.status(401).json({ error: 'تعذر التحقق من صلاحية الحساب.' });
+  }
+}
+
+function sanitizeSafeId(id: string): string {
+  const trimmed = String(id || '').trim();
+  if (!/^[a-zA-Z0-9_-]{1,64}$/.test(trimmed)) {
+    throw new Error('معرّف الحلقة غير صالح.');
+  }
+  return trimmed;
+}
+
+function getAudioFilePath(episodeId: string): { filename: string; fullPath: string; publicUrl: string } {
+  const safeId = sanitizeSafeId(episodeId);
+  const filename = `episode_${safeId}.wav`;
+  const fullPath = path.resolve(AUDIO_DIR, filename);
+  if (!fullPath.startsWith(AUDIO_DIR + path.sep)) {
+    throw new Error('Invalid audio file path');
+  }
+  return {
+    filename,
+    fullPath,
+    publicUrl: `/media/audio/${filename}`,
+  };
+}
+
+function parseDialogueParts(script: string) {
+  const lines = script
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const hasDialogue =
+    lines.some((l) => l.startsWith('المذيع:')) && lines.some((l) => l.startsWith('الضيف:'));
+  if (!hasDialogue) {
+    return null;
+  }
+  const hostText = lines
+    .filter((l) => l.startsWith('المذيع:'))
+    .map((l) => l.replace(/^المذيع:\s*/, ''))
+    .join(' ');
+  const guestText = lines
+    .filter((l) => l.startsWith('الضيف:'))
+    .map((l) => l.replace(/^الضيف:\s*/, ''))
+    .join(' ');
+  if (!hostText || !guestText) return null;
+  return { hostText, guestText };
+}
+
+async function generateAndPersistEpisodeAudio(
+  episodeId: string,
+  title: string,
+  scriptText: string,
+): Promise<{ audioUrl: string; fullPath: string; generatedNow: boolean }> {
+  const { fullPath, publicUrl } = getAudioFilePath(episodeId);
+  if (fs.existsSync(fullPath)) {
+    return { audioUrl: publicUrl, fullPath, generatedNow: false };
+  }
+
+  const { ttsAi } = getAiClients();
+  const cleanScript = `${title}.\n${scriptText}`.slice(0, 4500);
+  const dialogue = parseDialogueParts(scriptText);
+
+  let base64Audio: string | undefined;
+
+  if (dialogue) {
+    try {
+      const response = await ttsAi.models.generateContent({
+        model: 'gemini-3.8-flash-tts',
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              {
+                text: `Host: ${dialogue.hostText}`,
+                speechMetadata: {
+                  speaker: 'Host',
+                  style: 'Warm, authoritative Arabic occupational safety podcast host',
+                },
+              },
+              {
+                text: `Guest: ${dialogue.guestText}`,
+                speechMetadata: {
+                  speaker: 'Guest',
+                  style: 'Calm, experienced Arabic HSE engineering specialist',
+                },
+              },
+            ],
+          },
+        ],
+        config: {
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            multiSpeakerVoiceConfig: {
+              speakerVoiceConfigs: [
+                {
+                  speaker: 'Host',
+                  voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Kore' } },
+                },
+                {
+                  speaker: 'Guest',
+                  voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Charon' } },
+                },
+              ],
+            },
+          },
+        },
+      });
+      base64Audio = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+    } catch (multiErr) {
+      console.warn('Multi-speaker TTS fallback to single speaker:', multiErr);
+    }
+  }
+
+  if (!base64Audio) {
+    const response = await ttsAi.models.generateContent({
+      model: 'gemini-3.8-flash-lite-tts',
+      contents: [
+        {
+          role: 'user',
+          parts: [
+            {
+              text: cleanScript,
+              speechMetadata: {
+                style: 'Clear, professional Arabic educational podcast presenter',
+              },
+            },
+          ],
+        },
+      ],
+      config: {
+        responseModalities: ['AUDIO'],
+        speechConfig: {
+          voiceConfig: {
+            prebuiltVoiceConfig: { voiceName: 'Charon' },
+          },
+        },
+      },
+    });
+    base64Audio = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+  }
+
+  if (!base64Audio) {
+    throw new Error('لم يتم إرجاع بيانات صوتية من خدمة Gemini TTS.');
+  }
+
+  const wavBuffer = Buffer.from(base64Audio, 'base64');
+  await fs.promises.writeFile(fullPath, wavBuffer);
+  return { audioUrl: publicUrl, fullPath, generatedNow: true };
+}
+
+async function publishAudioToTelegram(params: {
+  episodeId: string;
+  title: string;
+  description: string;
+  categoryLabel: string;
+  fullPath: string;
+}) {
+  const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
+  const channelId = process.env.TELEGRAM_CHANNEL_ID?.trim();
+  if (!token || !channelId) {
+    return {
+      ok: false as const,
+      configured: false,
+      error:
+        'لم يتم ضبط TELEGRAM_BOT_TOKEN أو TELEGRAM_CHANNEL_ID في إعدادات الأسرار (Secrets) بعد.',
+    };
+  }
+
+  const wavBuffer = await fs.promises.readFile(params.fullPath);
+  const appUrl = process.env.APP_URL?.trim() || '';
+  const captionLines = [
+    `🎙️ Safe Era | ${params.categoryLabel}`,
+    `📌 ${params.title}`,
+    '',
+    params.description.slice(0, 320),
+    '',
+    appUrl ? `🔗 استمع واختبر واحصل على الشهادة المعتمدة: ${appUrl}` : '🔗 منصة Safe Era للسلامة والصحة المهنية',
+  ];
+
+  const form = new FormData();
+  form.append('chat_id', channelId);
+  form.append('title', params.title.slice(0, 120));
+  form.append('performer', 'Safe Era HSE Podcast');
+  form.append('caption', captionLines.join('\n').slice(0, 1020));
+  form.append('audio', new Blob([wavBuffer], { type: 'audio/wav' }), `${params.episodeId}.wav`);
+
+  const tgRes = await fetch(`https://api.telegram.org/bot${token}/sendAudio`, {
+    method: 'POST',
+    body: form,
+  });
+
+  const tgJson = (await tgRes.json()) as {
+    ok?: boolean;
+    description?: string;
+    result?: { message_id?: number };
+  };
+
+  if (!tgRes.ok || !tgJson.ok) {
+    return {
+      ok: false as const,
+      configured: true,
+      error: tgJson.description || 'تعذر إرسال الحلقة إلى قناة تليغرام.',
+    };
+  }
+
+  return {
+    ok: true as const,
+    configured: true,
+    telegramMessageId: tgJson.result?.message_id ?? null,
+    publishedAt: new Date().toISOString(),
+  };
+}
+
+async function startServer() {
+  const app = express();
+  app.use(express.json({ limit: '15mb' }));
+
+  // Serve persisted permanent podcast & promo audio files securely
+  app.get('/media/audio/:filename', (req, res) => {
+    const filename = String(req.params.filename || '');
+    if (!/^(episode_[a-zA-Z0-9_-]{1,64}|promo_ar_scene_[1-4])\.wav$/.test(filename)) {
+      res.status(400).json({ error: 'اسم الملف غير صالح.' });
+      return;
+    }
+    const targetPath = path.resolve(AUDIO_DIR, filename);
+    if (!targetPath.startsWith(AUDIO_DIR + path.sep) || !fs.existsSync(targetPath)) {
+      res.status(404).json({ error: 'الملف الصوتي غير موجود.' });
+      return;
+    }
+    res.setHeader('Content-Type', 'audio/wav');
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    fs.createReadStream(targetPath).pipe(res);
+  });
+
+  // Check promo video narration status
+  app.get('/api/promo/status', (_req, res) => {
+    const audioUrls: Record<number, string> = {};
+    for (let i = 1; i <= 4; i++) {
+      const filename = `promo_ar_scene_${i}.wav`;
+      const fullPath = path.resolve(AUDIO_DIR, filename);
+      if (fs.existsSync(fullPath)) {
+        audioUrls[i] = `/media/audio/${filename}`;
+      }
+    }
+    res.json({
+      totalScenes: 4,
+      readyCount: Object.keys(audioUrls).length,
+      audioUrls,
+    });
+  });
+
+  // Generate permanent Egyptian colloquial Arabic promo voiceover clips once (saved on server disk)
+  app.post('/api/promo/generate-narration', verifyFirebaseUser, async (_req: AuthenticatedRequest, res) => {
+    try {
+      const { ttsAi } = getAiClients();
+      const promoScripts: Array<{ id: number; text: string; style: string }> = [
+        {
+          id: 1,
+          text: 'كل يوم، آلاف العمال والموظفين بيواجهوا مخاطر في الشغل كان ممكن تتمنع بسهولة لو عندهم المعلومة الصح.',
+          style: 'Warm, serious Egyptian Arabic documentary narrator voiceover in natural Egyptian dialect',
+        },
+        {
+          id: 2,
+          text: 'منصة Safe Era بتخلي تعلم السلامة المهنية بسيط وعملي ومعاك في كل مكان، وانت في المواصلات، في البيت، أو في استراحة الشغل.',
+          style: 'Warm, reassuring Egyptian Arabic presenter voiceover in natural Egyptian dialect',
+        },
+        {
+          id: 3,
+          text: 'من حلقات التوعية السريعة لحد الشهادات المهنية في OSHA و ISO 45001 و NFPA، Safe Era بتساعدك تبني كفاءة سلامة حقيقية في موقعك.',
+          style: 'Confident, inspiring Egyptian Arabic corporate safety training narrator voiceover',
+        },
+        {
+          id: 4,
+          text: 'سيف إيرا، مع بعض لبكرة أكثر أماناً.',
+          style: 'Authoritative, warm Egyptian Arabic cinematic brand sign-off narrator',
+        },
+      ];
+
+      const audioUrls: Record<number, string> = {};
+
+      for (const scene of promoScripts) {
+        const filename = `promo_ar_scene_${scene.id}.wav`;
+        const fullPath = path.resolve(AUDIO_DIR, filename);
+        if (!fullPath.startsWith(AUDIO_DIR + path.sep)) {
+          throw new Error('Invalid promo audio path.');
+        }
+        if (!fs.existsSync(fullPath)) {
+          const response = await ttsAi.models.generateContent({
+            model: 'gemini-3.8-flash-lite-tts',
+            contents: [
+              {
+                role: 'user',
+                parts: [
+                  {
+                    text: scene.text,
+                    speechMetadata: { style: scene.style },
+                  },
+                ],
+              },
+            ],
+            config: {
+              responseModalities: ['AUDIO'],
+              speechConfig: {
+                voiceConfig: {
+                  prebuiltVoiceConfig: { voiceName: 'Charon' },
+                },
+              },
+            },
+          });
+          const base64Audio = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+          if (!base64Audio) {
+            throw new Error(`تعذر توليد التعليق الصوتي للمشهد ${scene.id}.`);
+          }
+          await fs.promises.writeFile(fullPath, Buffer.from(base64Audio, 'base64'));
+        }
+        audioUrls[scene.id] = `/media/audio/${filename}`;
+      }
+
+      res.json({ ok: true, audioUrls });
+    } catch (error) {
+      console.error('Promo narration error:', error);
+      res.status(500).json({
+        error: error instanceof Error ? error.message : 'تعذر توليد التعليق الصوتي للفيديو الترويجي.',
+      });
+    }
+  });
+
+  // Check which seeded episodes already have persisted permanent audio
+  app.get('/api/podcast/audio-index', (_req, res) => {
+    try {
+      const files = fs.readdirSync(AUDIO_DIR);
+      const map: Record<string, string> = {};
+      for (const file of files) {
+        const match = /^episode_([a-zA-Z0-9_-]+)\.wav$/.exec(file);
+        if (match) {
+          map[match[1]] = `/media/audio/${file}`;
+        }
+      }
+      res.json({ audioMap: map });
+    } catch {
+      res.json({ audioMap: {} });
+    }
+  });
+
+  // Telegram configuration status (never leaks token)
+  app.get('/api/telegram/status', (_req, res) => {
+    const hasToken = Boolean(process.env.TELEGRAM_BOT_TOKEN?.trim());
+    const channelId = process.env.TELEGRAM_CHANNEL_ID?.trim() || '';
+    res.json({
+      configured: hasToken && Boolean(channelId),
+      channelPreview: channelId ? `${channelId.slice(0, 4)}***` : null,
+    });
+  });
+
+  // Generate permanent podcast audio (first time only, saved permanently on disk)
+  app.post('/api/podcast/generate-audio', verifyFirebaseUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { episodeId, title, script, description, categoryLabel, autoPublishTelegram } = req.body || {};
+      const safeId = sanitizeSafeId(episodeId);
+      const seeded = SEED_CATALOG.find((item) => item.id === safeId);
+      const isAdmin =
+        req.verifiedUser?.email === ADMIN_EMAIL && req.verifiedUser?.emailVerified;
+
+      // Non-admin users can trigger first-time permanent generation only for canonical seeded episodes
+      if (!seeded && !isAdmin) {
+        res.status(403).json({ error: 'توليد الصوت للحلقات الجديدة متاح لإدارة المنصة فقط.' });
+        return;
+      }
+
+      const resolvedTitle = seeded ? seeded.title : String(title || '').trim();
+      const resolvedScript = seeded ? seeded.script : String(script || '').trim();
+      const resolvedDesc = seeded ? seeded.description : String(description || '').trim();
+      const resolvedCat =
+        categoryLabel ||
+        (seeded?.category === 'paid_podcast'
+          ? 'البودكاست المدفوع'
+          : seeded?.category === 'advanced_course'
+            ? 'الكورسات المهنية المتقدمة'
+            : 'البودكاست المجاني');
+
+      if (!resolvedTitle || !resolvedScript) {
+        res.status(400).json({ error: 'عنوان الحلقة والنص الصوتي مطلوبان.' });
+        return;
+      }
+
+      const audioResult = await generateAndPersistEpisodeAudio(safeId, resolvedTitle, resolvedScript);
+
+      let telegramResult: Record<string, unknown> | null = null;
+      if (autoPublishTelegram && isAdmin) {
+        telegramResult = await publishAudioToTelegram({
+          episodeId: safeId,
+          title: resolvedTitle,
+          description: resolvedDesc,
+          categoryLabel: resolvedCat,
+          fullPath: audioResult.fullPath,
+        });
+      }
+
+      res.json({
+        ok: true,
+        episodeId: safeId,
+        audioUrl: audioResult.audioUrl,
+        generatedNow: audioResult.generatedNow,
+        telegram: telegramResult,
+      });
+    } catch (error) {
+      console.error('Audio generation error:', error);
+      res.status(500).json({
+        error: error instanceof Error ? error.message : 'تعذر توليد الملف الصوتي.',
+      });
+    }
+  });
+
+  // Publish single episode audio directly to Telegram channel (admin only)
+  app.post('/api/telegram/publish-episode', verifyFirebaseUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const isAdmin =
+        req.verifiedUser?.email === ADMIN_EMAIL && req.verifiedUser?.emailVerified;
+      if (!isAdmin) {
+        res.status(403).json({ error: 'النشر إلى قناة تليغرام متاح لإدارة المنصة فقط.' });
+        return;
+      }
+
+      const { episodeId, title, script, description, categoryLabel } = req.body || {};
+      const safeId = sanitizeSafeId(episodeId);
+      const seeded = SEED_CATALOG.find((item) => item.id === safeId);
+
+      const resolvedTitle = String(title || seeded?.title || '').trim();
+      const resolvedScript = String(script || seeded?.script || '').trim();
+      const resolvedDesc = String(description || seeded?.description || '').trim();
+      const resolvedCat = String(categoryLabel || 'البودكاست المهني').trim();
+
+      if (!resolvedTitle || !resolvedScript) {
+        res.status(400).json({ error: 'بيانات الحلقة غير مكتملة للنشر.' });
+        return;
+      }
+
+      const audioResult = await generateAndPersistEpisodeAudio(safeId, resolvedTitle, resolvedScript);
+      const tgResult = await publishAudioToTelegram({
+        episodeId: safeId,
+        title: resolvedTitle,
+        description: resolvedDesc,
+        categoryLabel: resolvedCat,
+        fullPath: audioResult.fullPath,
+      });
+
+      if (!tgResult.ok) {
+        res.status(tgResult.configured ? 502 : 400).json({
+          ok: false,
+          configured: tgResult.configured,
+          audioUrl: audioResult.audioUrl,
+          generatedNow: audioResult.generatedNow,
+          error: tgResult.error,
+        });
+        return;
+      }
+
+      res.json({
+        ok: true,
+        audioUrl: audioResult.audioUrl,
+        generatedNow: audioResult.generatedNow,
+        telegramMessageId: tgResult.telegramMessageId,
+        publishedAt: tgResult.publishedAt,
+      });
+    } catch (error) {
+      console.error('Telegram publish error:', error);
+      res.status(500).json({
+        error: error instanceof Error ? error.message : 'تعذر النشر على قناة تليغرام.',
+      });
+    }
+  });
+
+  // HSE Generators (JSA / HIRA Risk Analysis, PPE Matrix, Incident Investigation)
+  app.post('/api/ai/generator', verifyFirebaseUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { generatorType, activity, siteType, equipment, workforceCount, extraNotes } = req.body || {};
+      if (!activity || typeof activity !== 'string' || activity.trim().length < 3) {
+        res.status(400).json({ error: 'يرجى إدخال وصف النشاط أو العملية بوضوح.' });
+        return;
+      }
+
+      const { ai } = getAiClients();
+      const mode = String(generatorType || 'jsa');
+
+      const prompt = `
+أنت خبير استشاري أول في السلامة والصحة المهنية (HSE) وفق معايير OSHA و ISO 45001 وقانون العمل المصري.
+المطلوب إعداد مخرج هندسي احترافي باللغة العربية مع إدراج المصطلحات العالمية الإنجليزية الدقيقة.
+نوع المولد: ${mode === 'ppe' ? 'مصفوفة مهمات الوقاية الشخصية PPE Matrix' : mode === 'incident' ? 'نموذج تحليل حادث/حادث وشيك Root Cause' : 'تحليل أمان الوظيفة وتقييم المخاطر JSA & HIRA'}
+النشاط / المهمة: ${activity.trim().slice(0, 500)}
+نوع الموقع / المنشأة: ${String(siteType || 'منشأة صناعية / موقع عمل').slice(0, 200)}
+المعدات والمواد المستخدمة: ${String(equipment || 'معدات قياسية').slice(0, 300)}
+عدد العمالة: ${String(workforceCount || '5-15').slice(0, 50)}
+ملاحظات إضافية: ${String(extraNotes || 'لا يوجد').slice(0, 400)}
+
+قدم 5 إلى 6 صفوف تحليلية واقعية ودقيقة مع درجات تقييم واقعية (الاحتمالية من 1 إلى 5، والشدة من 1 إلى 5).
+`;
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: prompt,
+        config: {
+          systemInstruction:
+            'التزم بالصرامة الهندسية والواقعية في السلامة والصحة المهنية دون مبالغة. اكتب بوضوح مهني عربي.',
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              documentTitle: { type: Type.STRING },
+              standardReference: { type: Type.STRING },
+              summary: { type: Type.STRING },
+              requiredPermits: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING },
+              },
+              rows: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    stepOrZone: { type: Type.STRING },
+                    hazard: { type: Type.STRING },
+                    potentialConsequence: { type: Type.STRING },
+                    initialLikelihood: { type: Type.INTEGER },
+                    initialSeverity: { type: Type.INTEGER },
+                    controlMeasures: { type: Type.STRING },
+                    requiredPpe: { type: Type.STRING },
+                    residualLikelihood: { type: Type.INTEGER },
+                    residualSeverity: { type: Type.INTEGER },
+                  },
+                  required: [
+                    'stepOrZone',
+                    'hazard',
+                    'potentialConsequence',
+                    'initialLikelihood',
+                    'initialSeverity',
+                    'controlMeasures',
+                    'requiredPpe',
+                    'residualLikelihood',
+                    'residualSeverity',
+                  ],
+                },
+              },
+            },
+            required: ['documentTitle', 'standardReference', 'summary', 'requiredPermits', 'rows'],
+          },
+        },
+      });
+
+      const parsed = JSON.parse((response.text ?? '{}').trim());
+      res.json({ ok: true, result: parsed });
+    } catch (error) {
+      console.error('HSE generator error:', error);
+      res.status(500).json({
+        error: error instanceof Error ? error.message : 'تعذر توليد تحليل المخاطر.',
+      });
+    }
+  });
+
+  // AI Meeting Turn (Interactive text + optional spoken voice response)
+  app.post('/api/ai/meeting-turn', verifyFirebaseUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { planType, history, userMessage, speakReply } = req.body || {};
+      if (!userMessage || typeof userMessage !== 'string' || !userMessage.trim()) {
+        res.status(400).json({ error: 'يرجى كتابة أو تسجيل رسالتك للمستشار الذكي.' });
+        return;
+      }
+
+      const { ai, ttsAi } = getAiClients();
+      const targetPlanLabel =
+        planType === 'emergency_plan'
+          ? 'خطة طوارئ وإخلاء متكاملة (Emergency Response & Evacuation Plan)'
+          : 'خطة سلامة وصحة مهنية شاملة للمنشأة/المشروع (HSE Management Plan)';
+
+      const conversationHistory = Array.isArray(history)
+        ? history
+            .slice(-12)
+            .map((m: { role?: string; text?: string }) =>
+              `${m.role === 'user' ? 'المشترك' : 'مستشار Safe Era'}: ${String(m.text || '').slice(0, 800)}`,
+            )
+            .join('\n')
+        : '';
+
+      const prompt = `سجل الاجتماع السابق:\n${conversationHistory || 'بداية الاجتماع.'}\n\nرسالة المشترك الحالية: ${userMessage.trim().slice(0, 1200)}`;
+
+      const textRes = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: prompt,
+        config: {
+          systemInstruction: `أنت مستشار أول سلامة وصحة مهنية تعقد جلسة اجتماع تفاعلية مهنية في منصة Safe Era لمساعدة المشترك على بناء: ${targetPlanLabel}.
+اسأل أسئلة مركزة وواضحة (سؤالين إلى ثلاثة في كل رد على الأكثر) لجمع المعطيات الأساسية (طبيعة النشاط، عدد العمالة، المواد/المعدات الخطرة، المخارج أو العيادات، أدوار الطوارئ)، وقدّم توصية فورية مختصرة مع كل رد.
+إذا أصبحت المعطيات كافية، أخبر المشترك أنه يمكنه الضغط على زر "اعتماد وتوليد الخطة النهائية" أو متابعة إضافة تفاصيل أخرى.
+اجعل ردك منظماً ومباشراً ومناسباً للقراءة والنطق الصوتي (بدون رموز ماركداون معقدة).`,
+        },
+      });
+
+      const replyText = (textRes.text || '').trim();
+      let audioBase64: string | null = null;
+
+      if (speakReply && replyText) {
+        try {
+          const ttsRes = await ttsAi.models.generateContent({
+            model: 'gemini-3.8-flash-lite-tts',
+            contents: [
+              {
+                role: 'user',
+                parts: [
+                  {
+                    text: replyText.slice(0, 1800),
+                    speechMetadata: {
+                      style: 'Clear, helpful Arabic safety consultant in a meeting',
+                    },
+                  },
+                ],
+              },
+            ],
+            config: {
+              responseModalities: ['AUDIO'],
+              speechConfig: {
+                voiceConfig: {
+                  prebuiltVoiceConfig: { voiceName: 'Charon' },
+                },
+              },
+            },
+          });
+          audioBase64 = ttsRes.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data ?? null;
+        } catch (ttsErr) {
+          console.warn('Meeting voice reply error:', ttsErr);
+        }
+      }
+
+      res.json({ ok: true, replyText, audioBase64 });
+    } catch (error) {
+      console.error('AI meeting turn error:', error);
+      res.status(500).json({
+        error: error instanceof Error ? error.message : 'تعذر معالجة جلسة الاجتماع.',
+      });
+    }
+  });
+
+  // Transcribe user microphone audio in AI Meeting
+  app.post('/api/ai/transcribe', verifyFirebaseUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { audioBase64, mimeType } = req.body || {};
+      if (!audioBase64 || typeof audioBase64 !== 'string') {
+        res.status(400).json({ error: 'بيانات الصوت غير متوفرة.' });
+        return;
+      }
+
+      const allowedMimes = ['audio/webm', 'audio/mp4', 'audio/wav', 'audio/ogg', 'audio/mpeg'];
+      const safeMime = allowedMimes.includes(String(mimeType).split(';')[0])
+        ? String(mimeType).split(';')[0]
+        : 'audio/webm';
+
+      const { ai } = getAiClients();
+      const response = await ai.models.generateContent({
+        model: 'gemini-3.5-transcribe',
+        contents: {
+          parts: [
+            {
+              inlineData: {
+                mimeType: safeMime,
+                data: audioBase64,
+              },
+            },
+            {
+              text: 'قم بتفريغ هذا التسجيل الصوتي باللغة العربية (مع الحفاظ على أي مصطلحات سلامة إنجليزية مثل OSHA أو ISO 45001) وأعد النص المفرغ فقط دون مقدمات.',
+            },
+          ],
+        },
+      });
+
+      res.json({ ok: true, transcript: (response.text || '').trim() });
+    } catch (error) {
+      console.error('Transcription error:', error);
+      res.status(500).json({
+        error: error instanceof Error ? error.message : 'تعذر تفريغ الصوت.',
+      });
+    }
+  });
+
+  // Synthesize final structured Safety Plan or Emergency Plan from AI Meeting
+  app.post('/api/ai/generate-plan', verifyFirebaseUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { planType, facilityName, history } = req.body || {};
+      const { ai } = getAiClients();
+
+      const transcript = Array.isArray(history)
+        ? history
+            .map((m: { role?: string; text?: string }) =>
+              `${m.role === 'user' ? 'المشترك' : 'المستشار'}: ${String(m.text || '')}`,
+            )
+            .join('\n')
+        : '';
+
+      const isEmergency = planType === 'emergency_plan';
+      const prompt = `
+استناداً إلى محضر جلسة الاجتماع التالية في منصة Safe Era:
+المنشأة / المشروع: ${String(facilityName || 'المنشأة محل الدراسة').slice(0, 200)}
+نوع الوثيقة المطلوبة: ${isEmergency ? 'خطة الطوارئ والإخلاء (Emergency Response Plan)' : 'خطة السلامة والصحة المهنية (HSE Management Plan)'}
+
+محضر الاجتماع:
+${transcript || 'طلب عام لبناء خطة قياسية لمنشأة متوسطة.'}
+
+أنتج وثيقة خطة احترافية كاملة ومفصلة وجاهزة للاعتماد والتنفيذ الميداني.
+`;
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: prompt,
+        config: {
+          systemInstruction:
+            'أصدر وثيقة خطة سلامة أو طوارئ مهنية متكاملة باللغة العربية تتوافق مع ISO 45001 و NFPA و OSHA وقانون العمل.',
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              planTitle: { type: Type.STRING },
+              facilitySummary: { type: Type.STRING },
+              applicableStandards: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING },
+              },
+              sections: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    heading: { type: Type.STRING },
+                    objective: { type: Type.STRING },
+                    actionItems: {
+                      type: Type.ARRAY,
+                      items: { type: Type.STRING },
+                    },
+                    responsibleRole: { type: Type.STRING },
+                  },
+                  required: ['heading', 'objective', 'actionItems', 'responsibleRole'],
+                },
+              },
+              emergencyContactsChecklist: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING },
+              },
+            },
+            required: [
+              'planTitle',
+              'facilitySummary',
+              'applicableStandards',
+              'sections',
+              'emergencyContactsChecklist',
+            ],
+          },
+        },
+      });
+
+      const plan = JSON.parse((response.text ?? '{}').trim());
+      res.json({ ok: true, plan });
+    } catch (error) {
+      console.error('Generate plan error:', error);
+      res.status(500).json({
+        error: error instanceof Error ? error.message : 'تعذر توليد وثيقة الخطة.',
+      });
+    }
+  });
+
+  if (process.env.NODE_ENV === 'production') {
+    const distDir = path.resolve(__dirname, 'dist');
+    app.use(express.static(distDir));
+    app.get('*', (_req, res) => {
+      res.sendFile(path.join(distDir, 'index.html'));
+    });
+  } else {
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  }
+
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Safe Era server running on http://0.0.0.0:${PORT}`);
+  });
+}
+
+startServer().catch((err) => {
+  console.error('Failed to start Safe Era server:', err);
+  process.exit(1);
+});

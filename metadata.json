@@ -1,0 +1,6 @@
+{
+  "name": "Safe Era — منصة السلامة والصحة المهنية",
+  "description": "أول بودكاست ومنصة متخصصة في السلامة والصحة المهنية في مصر والوطن العربي، مع كورسات متقدمة ومولدات تحليل المخاطر واجتماعات الذكاء الاصطناعي والشهادات المعتمدة.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

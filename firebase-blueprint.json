@@ -1,0 +1,215 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered Safe Era subscriber profile and role record",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "role": { "type": "string", "enum": ["member", "admin"] },
+        "specialty": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "CatalogItem": {
+      "title": "CatalogItem",
+      "description": "Podcast episode or advanced HSE course managed by admin",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "enum": ["free_podcast", "paid_podcast", "advanced_course"] },
+        "title": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "subtitle": { "type": "string", "maxLength": 300 },
+        "instructor": { "type": "string", "maxLength": 140 },
+        "durationLabel": { "type": "string", "maxLength": 80 },
+        "levelLabel": { "type": "string", "maxLength": 60 },
+        "standardRef": { "type": "string", "maxLength": 120 },
+        "credentialCode": { "type": "string", "maxLength": 40 },
+        "specialtyTitle": { "type": "string", "maxLength": 140 },
+        "priceEgp": { "type": "number" },
+        "credentialFeeEgp": { "type": "number" },
+        "description": { "type": "string", "maxLength": 2000 },
+        "script": { "type": "string", "maxLength": 6000 },
+        "audioGenerated": { "type": "boolean" },
+        "audioUrl": { "type": "string", "maxLength": 300 },
+        "telegramMessageId": { "type": "number" },
+        "telegramPublishedAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "category", "title", "priceEgp", "credentialFeeEgp", "createdAt", "updatedAt"]
+    },
+    "QuizAttempt": {
+      "title": "QuizAttempt",
+      "description": "Subscriber quiz progress tracking wrong questions for later correction",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "itemId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "selectedAnswers": { "type": "object" },
+        "wrongQuestionIds": { "type": "array" },
+        "score": { "type": "number" },
+        "totalQuestions": { "type": "number" },
+        "passed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "itemId", "selectedAnswers", "wrongQuestionIds", "score", "totalQuestions", "passed", "createdAt", "updatedAt"]
+    },
+    "PaymentRequest": {
+      "title": "PaymentRequest",
+      "description": "InstaPay or Egyptian Mobile Cash wallet payment verification request",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "userEmail": { "type": "string", "maxLength": 160 },
+        "itemId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "itemTitle": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "amountEgp": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["instapay", "vodafone_cash", "orange_cash", "etisalat_cash", "we_pay"] },
+        "senderAccount": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "referenceNumber": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "reviewedBy": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "itemId", "itemTitle", "amountEgp", "paymentMethod", "senderAccount", "referenceNumber", "status", "createdAt", "updatedAt"]
+    },
+    "Entitlement": {
+      "title": "Entitlement",
+      "description": "Admin-granted unlock confirming verified payment for an item or its credential bundle",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "itemId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "paymentRequestId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "grantedBy": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "itemId", "paymentRequestId", "grantedBy", "createdAt"]
+    },
+    "IssuedCredential": {
+      "title": "IssuedCredential",
+      "description": "Unified Certificate, Accreditation ID Card, and Helmet Sticker issuance record",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "itemId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "itemTitle": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "category": { "type": "string", "enum": ["free_podcast", "paid_podcast", "advanced_course"] },
+        "credentialCode": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "specialtyTitle": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "serialNumber": { "type": "string", "minLength": 4, "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "itemId", "itemTitle", "category", "credentialCode", "specialtyTitle", "serialNumber", "createdAt"]
+    },
+    "SafetyDocument": {
+      "title": "SafetyDocument",
+      "description": "Saved Risk Analysis, PPE Matrix, Incident Report, Safety Plan, or Emergency Plan",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "docType": { "type": "string", "enum": ["jsa", "ppe", "incident", "safety_plan", "emergency_plan"] },
+        "title": { "type": "string", "minLength": 2, "maxLength": 220 },
+        "payload": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "docType", "title", "payload", "createdAt", "updatedAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Real-time notification sent to a user or broadcast to all members",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "type": { "type": "string", "enum": ["podcast", "telegram", "payment", "credential", "system"] },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "body", "type", "read", "createdAt"]
+    },
+    "ListeningLog": {
+      "title": "ListeningLog",
+      "description": "Records that a verified subscriber played a podcast episode to unlock reviewing",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "itemId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "playedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "itemId", "playedAt"]
+    },
+    "CourseReview": {
+      "title": "CourseReview",
+      "description": "One editable star rating and text review per subscriber per course or podcast episode",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "itemId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "itemTitle": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "category": { "type": "string", "enum": ["free_podcast", "paid_podcast", "advanced_course"] },
+        "rating": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "comment": { "type": "string", "minLength": 3, "maxLength": 800 },
+        "edited": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "itemId", "itemTitle", "category", "rating", "comment", "edited", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles protected by owner/admin access control"
+    },
+    "/catalogItems/{itemId}": {
+      "schema": { "$ref": "#/entities/CatalogItem" },
+      "description": "Custom courses/episodes and persisted audio/Telegram metadata"
+    },
+    "/quizAttempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/QuizAttempt" },
+      "description": "Per-user quiz progress and wrong question list (${userId}_${itemId})"
+    },
+    "/paymentRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/PaymentRequest" },
+      "description": "InstaPay and Cash wallet transfer verification requests"
+    },
+    "/entitlements/{entitlementId}": {
+      "schema": { "$ref": "#/entities/Entitlement" },
+      "description": "Admin-issued payment entitlements (${userId}_${itemId})"
+    },
+    "/issuedCredentials/{credentialId}": {
+      "schema": { "$ref": "#/entities/IssuedCredential" },
+      "description": "Issued unified Certificate + ID Card + Helmet Sticker records (${userId}_${itemId})"
+    },
+    "/safetyDocuments/{docId}": {
+      "schema": { "$ref": "#/entities/SafetyDocument" },
+      "description": "User-saved HSE risk analyses and AI-generated safety/emergency plans"
+    },
+    "/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "Instant notifications for users and platform broadcasts"
+    },
+    "/listeningLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ListeningLog" },
+      "description": "Listening logs verifying episode playback (${userId}_${itemId})"
+    },
+    "/courseReviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/CourseReview" },
+      "description": "Subscriber star ratings and text reviews (${userId}_${itemId})"
+    }
+  }
+}

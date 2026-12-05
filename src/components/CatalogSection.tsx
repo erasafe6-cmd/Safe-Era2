@@ -1,0 +1,549 @@
+import { useState } from 'react';
+import {
+  Award,
+  BookOpen,
+  CheckCircle2,
+  ClipboardCheck,
+  CreditCard,
+  Headphones,
+  Loader2,
+  Lock,
+  MessageSquare,
+  Play,
+  Search,
+  Star,
+  Volume2,
+} from 'lucide-react';
+import type { CatalogCategory, CatalogItem } from '../data/seedCatalog';
+import type {
+  CourseReview,
+  Entitlement,
+  IssuedCredential,
+  ListeningLog,
+  PaymentRequest,
+  QuizAttempt,
+} from '../types/platform';
+import type { User } from '../lib/firebase';
+import { ItemDetailsReviewsModal } from './ItemDetailsReviewsModal';
+
+interface CatalogSectionProps {
+  items: CatalogItem[];
+  audioMap: Record<string, string>;
+  user: User | null;
+  userName: string;
+  isAdmin: boolean;
+  attemptsMap: Record<string, QuizAttempt>;
+  entitlementsMap: Record<string, Entitlement>;
+  paymentsByItem: Record<string, PaymentRequest>;
+  credentialsMap: Record<string, IssuedCredential>;
+  listeningLogsMap: Record<string, ListeningLog>;
+  reviewsByItem: Record<string, CourseReview[]>;
+  onSignInPrompt: () => void;
+  onAudioPersisted: (itemId: string, audioUrl: string) => void;
+  onRecordListening: (itemId: string) => void;
+  onOpenQuiz: (item: CatalogItem) => void;
+  onOpenPayment: (item: CatalogItem) => void;
+  onOpenCredential: (credential: IssuedCredential) => void;
+}
+
+const SECTION_TABS: Array<{ id: CatalogCategory; label: string; subtitle: string }> = [
+  {
+    id: 'free_podcast',
+    label: 'البودكاست المجاني',
+    subtitle: 'أول بودكاست عربي في السلامة المهنية · الاستماع والاختبار مجانيان، والشهادة والكارنيه برسوم اعتماد رمزية',
+  },
+  {
+    id: 'paid_podcast',
+    label: 'البودكاست المدفوع',
+    subtitle: 'حلقات تخصصية معمقة · الاستماع والاختبار مجانيان للجميع، وإصدار الشهادة والكارنيه واستيكر الخوذة مرتبط بالدفع',
+  },
+  {
+    id: 'advanced_course',
+    label: 'الكورسات المهنية المتقدمة',
+    subtitle: 'دبلومات وبرامج تطبيقية متكاملة وفق OSHA و ISO 45001 و NFPA شاملة حزمة الاعتماد الثلاثية',
+  },
+];
+
+export function CatalogSection({
+  items,
+  audioMap,
+  user,
+  userName,
+  isAdmin,
+  attemptsMap,
+  entitlementsMap,
+  paymentsByItem,
+  credentialsMap,
+  listeningLogsMap,
+  reviewsByItem,
+  onSignInPrompt,
+  onAudioPersisted,
+  onRecordListening,
+  onOpenQuiz,
+  onOpenPayment,
+  onOpenCredential,
+}: CatalogSectionProps) {
+  const [activeCategory, setActiveCategory] = useState<CatalogCategory>('free_podcast');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [activeEpisode, setActiveEpisode] = useState<CatalogItem | null>(null);
+  const [activeCourseDetail, setActiveCourseDetail] = useState<CatalogItem | null>(null);
+  const [detailsModalItem, setDetailsModalItem] = useState<CatalogItem | null>(null);
+  const [generatingAudioId, setGeneratingAudioId] = useState<string | null>(null);
+  const [audioError, setAudioError] = useState<string | null>(null);
+  const [playbackRate, setPlaybackRate] = useState<number>(1);
+  const [showTranscript, setShowTranscript] = useState(false);
+
+  const activeTabInfo = SECTION_TABS.find((t) => t.id === activeCategory)!;
+  const filteredItems = items.filter((item) => {
+    if (item.category !== activeCategory) return false;
+    if (!searchTerm.trim()) return true;
+    const q = searchTerm.trim().toLowerCase();
+    return (
+      item.title.toLowerCase().includes(q) ||
+      item.description.toLowerCase().includes(q) ||
+      item.standardRef.toLowerCase().includes(q)
+    );
+  });
+
+  async function handlePlayEpisode(item: CatalogItem) {
+    setAudioError(null);
+    const savedUrl = audioMap[item.id] || item.audioUrl;
+    if (savedUrl) {
+      setActiveEpisode({ ...item, audioUrl: savedUrl });
+      if (user) onRecordListening(item.id);
+      return;
+    }
+
+    if (!user) {
+      onSignInPrompt();
+      return;
+    }
+
+    setGeneratingAudioId(item.id);
+    try {
+      const idToken = await user.getIdToken();
+      const res = await fetch('/api/podcast/generate-audio', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({ episodeId: item.id }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        audioUrl?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.audioUrl) {
+        throw new Error(data.error || 'تعذر توليد الصوت لهذه الحلقة.');
+      }
+      onAudioPersisted(item.id, data.audioUrl);
+      setActiveEpisode({ ...item, audioUrl: data.audioUrl });
+      onRecordListening(item.id);
+    } catch (err) {
+      setAudioError(
+        err instanceof Error ? err.message : 'تعذر تحميل الصوت الدائم للحلقة.',
+      );
+    } finally {
+      setGeneratingAudioId(null);
+    }
+  }
+
+  return (
+    <section id="catalog" className="max-w-6xl mx-auto px-4 sm:px-6 py-12 space-y-8">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div className="space-y-1.5">
+          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
+            البودكاست والكورسات المتخصصة
+          </h2>
+          <p className="text-sm text-slate-600 max-w-2xl">{activeTabInfo.subtitle}</p>
+        </div>
+
+        <div className="relative w-full md:w-72">
+          <Search className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="ابحث بالاسم أو المعيار (OSHA, LOTO)..."
+            className="w-full pr-9 pl-3 py-2 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:border-[#064E3B]"
+          />
+        </div>
+      </div>
+
+      {/* 3-Section Segmented Tabs */}
+      <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-[#EEF1F4] rounded-xl border border-slate-200 w-fit">
+        {SECTION_TABS.map((tab) => {
+          const isActive = tab.id === activeCategory;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => {
+                setActiveCategory(tab.id);
+                setActiveCourseDetail(null);
+              }}
+              className={`px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                isActive
+                  ? 'bg-[#064E3B] text-white shadow-xs'
+                  : 'text-slate-700 hover:text-slate-900 hover:bg-white/70'
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {audioError && (
+        <div className="p-4 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
+          {audioError}
+        </div>
+      )}
+
+      {/* Persistent Audio Player Bar */}
+      {activeEpisode && (
+        <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-lg bg-[#064E3B] text-white flex items-center justify-center shrink-0">
+                <Volume2 className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="text-xs text-[#064E3B] font-semibold">
+                  ملف صوتي دائم محفوظ على المنصة
+                </div>
+                <div className="text-sm font-bold text-slate-900">{activeEpisode.title}</div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {[1, 1.25, 1.5].map((rate) => (
+                <button
+                  key={rate}
+                  type="button"
+                  onClick={() => {
+                    setPlaybackRate(rate);
+                    const el = document.getElementById('safe-era-audio-player') as HTMLAudioElement | null;
+                    if (el) el.playbackRate = rate;
+                  }}
+                  className={`px-2.5 py-1 rounded text-xs font-mono-num font-semibold border ${
+                    playbackRate === rate
+                      ? 'border-[#064E3B] bg-[#064E3B]/10 text-[#064E3B]'
+                      : 'border-slate-200 text-slate-600'
+                  }`}
+                >
+                  {rate}x
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => setShowTranscript((prev) => !prev)}
+                className="px-3 py-1 rounded text-xs font-semibold border border-slate-300 text-slate-700 hover:bg-slate-50"
+              >
+                {showTranscript ? 'إخفاء النص' : 'نص الحلقة'}
+              </button>
+            </div>
+          </div>
+
+          <audio
+            id="safe-era-audio-player"
+            key={activeEpisode.audioUrl}
+            controls
+            autoPlay
+            src={activeEpisode.audioUrl}
+            onPlay={(e) => {
+              e.currentTarget.playbackRate = playbackRate;
+              if (user) onRecordListening(activeEpisode.id);
+            }}
+            className="w-full"
+          />
+
+          {showTranscript && (
+            <div className="p-4 rounded-lg bg-[#F6F7F8] border border-slate-200 text-sm text-slate-700 leading-relaxed whitespace-pre-line">
+              {activeEpisode.script}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Course Detail Drawer */}
+      {activeCourseDetail && (
+        <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+          <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-slate-200">
+            <div>
+              <div className="text-xs text-slate-500">
+                منهج الكورس المتقدم · <span className="ltr-inline">{activeCourseDetail.standardRef}</span>
+              </div>
+              <h3 className="text-xl font-bold text-slate-900 mt-1">
+                {activeCourseDetail.title}
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveCourseDetail(null)}
+              className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              إغلاق المنهج
+            </button>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-4">
+            {(activeCourseDetail.modules || []).map((mod, idx) => (
+              <div key={idx} className="p-4 rounded-lg bg-[#F6F7F8] border border-slate-200 space-y-2">
+                <div className="text-xs text-[#064E3B] font-semibold">{mod.duration}</div>
+                <div className="text-sm font-bold text-slate-900">{mod.title}</div>
+                <ul className="space-y-1 text-xs text-slate-600">
+                  {mod.topics.map((t, i) => (
+                    <li key={i}>• {t}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Catalog Grid */}
+      {filteredItems.length === 0 ? (
+        <div className="bg-white border border-slate-200 rounded-xl p-10 text-center text-sm text-slate-600">
+          لا توجد برامج مطابقة لبحثك حالياً.
+        </div>
+      ) : (
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filteredItems.map((item) => {
+            const hasSavedAudio = Boolean(audioMap[item.id] || item.audioUrl);
+            const attempt = attemptsMap[item.id];
+            const entitlement = entitlementsMap[item.id];
+            const pendingPayment = paymentsByItem[item.id];
+            const credential = credentialsMap[item.id];
+            const isCourse = item.category === 'advanced_course';
+            const courseLocked = isCourse && !entitlement;
+            const wrongCount = attempt?.wrongQuestionIds?.length || 0;
+            const itemReviews = reviewsByItem[item.id] || [];
+            const avgRating =
+              itemReviews.length > 0
+                ? (
+                    itemReviews.reduce((acc, r) => acc + r.rating, 0) / itemReviews.length
+                  ).toFixed(1)
+                : null;
+
+            return (
+              <article
+                key={item.id}
+                className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col justify-between gap-5"
+              >
+                <div className="space-y-3">
+                  {/* Unboxed Zero-Pill Metadata */}
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+                    <span>{item.durationLabel}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{item.levelLabel}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="ltr-inline font-mono-num">{item.standardRef}</span>
+                  </div>
+
+                  <h3 className="text-lg font-bold text-slate-900 leading-snug">
+                    {item.title}
+                  </h3>
+
+                  <p className="text-sm text-slate-600 leading-relaxed line-clamp-3">
+                    {item.description}
+                  </p>
+
+                  <div className="text-xs text-slate-500 pt-1">
+                    تقديم: <span className="font-semibold text-slate-800">{item.instructor}</span>
+                    {hasSavedAudio && (
+                      <>
+                        <span className="mx-1.5" aria-hidden="true">·</span>
+                        <span className="text-[#064E3B] font-semibold">صوت محفوظ دائماً</span>
+                      </>
+                    )}
+                    {item.telegramMessageId && (
+                      <>
+                        <span className="mx-1.5" aria-hidden="true">·</span>
+                        <span className="text-slate-700 font-medium">منشور على تليغرام</span>
+                      </>
+                    )}
+                  </div>
+
+                  {/* Rating Summary Row */}
+                  <div className="flex items-center justify-between gap-2 pt-1 text-xs">
+                    <div className="flex items-center gap-1.5 text-slate-700">
+                      <Star
+                        className={`w-3.5 h-3.5 ${
+                          avgRating ? 'text-[#C59B38] fill-[#C59B38]' : 'text-slate-300'
+                        }`}
+                      />
+                      {avgRating ? (
+                        <span className="font-mono-num font-semibold">
+                          {avgRating} ({itemReviews.length} تقييم)
+                        </span>
+                      ) : (
+                        <span className="text-slate-500">بدون تقييمات بعد</span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setDetailsModalItem(item)}
+                      className="text-[#064E3B] font-semibold hover:underline flex items-center gap-1"
+                    >
+                      <MessageSquare className="w-3.5 h-3.5" />
+                      <span>التفاصيل والتقييمات</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Progress / Fee Row */}
+                <div className="pt-4 border-t border-slate-100 space-y-3">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-slate-600">
+                      {isCourse ? 'رسوم الاشتراك والاعتماد:' : 'رسوم الشهادة والكارنيه والاستيكر:'}
+                    </span>
+                    <span className="font-mono-num font-bold text-slate-900">
+                      {isCourse ? item.priceEgp : item.credentialFeeEgp} ج.م
+                    </span>
+                  </div>
+
+                  {/* Quiz/Credential Live Status */}
+                  {attempt && !attempt.passed && (
+                    <div className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                      لديك <span className="font-mono-num font-bold">{wrongCount}</span> نقطة خطأ
+                      محفوظة للتصحيح
+                    </div>
+                  )}
+
+                  {attempt?.passed && !credential && !entitlement && (
+                    <div className="text-xs text-[#064E3B] bg-[#064E3B]/5 border border-[#064E3B]/20 rounded-lg px-3 py-2 flex items-center gap-1.5">
+                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      <span>تم اجتياز الاختبار — بانتظار سداد رسوم الاعتماد</span>
+                    </div>
+                  )}
+
+                  {pendingPayment?.status === 'pending' && !entitlement && (
+                    <div className="text-xs text-slate-700 bg-slate-100 border border-slate-200 rounded-lg px-3 py-2">
+                      طلب الدفع ({pendingPayment.referenceNumber}) قيد المراجعة
+                    </div>
+                  )}
+
+                  {/* Action Buttons */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {!isCourse ? (
+                      <button
+                        type="button"
+                        disabled={generatingAudioId === item.id}
+                        onClick={() => void handlePlayEpisode(item)}
+                        className="flex-1 px-3.5 py-2.5 rounded-lg bg-[#064E3B] text-white text-xs font-semibold hover:bg-[#047857] disabled:opacity-60 transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap"
+                      >
+                        {generatingAudioId === item.id ? (
+                          <>
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            <span>جارٍ توليد الصوت الأول...</span>
+                          </>
+                        ) : (
+                          <>
+                            {hasSavedAudio ? (
+                              <Play className="w-4 h-4" />
+                            ) : (
+                              <Headphones className="w-4 h-4" />
+                            )}
+                            <span>{hasSavedAudio ? 'استمع الآن مجاناً' : 'توليد واستماع مجاني'}</span>
+                          </>
+                        )}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setActiveCourseDetail(item)}
+                        className="flex-1 px-3.5 py-2.5 rounded-lg border border-slate-300 text-slate-800 text-xs font-semibold hover:bg-slate-50 transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap"
+                      >
+                        <BookOpen className="w-4 h-4" />
+                        <span>عرض المنهج</span>
+                      </button>
+                    )}
+
+                    {/* Quiz Button: Free on all Podcasts; unlocked on Paid Courses */}
+                    {(!isCourse || !courseLocked) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!user) {
+                            onSignInPrompt();
+                            return;
+                          }
+                          onOpenQuiz(item);
+                        }}
+                        className="px-3.5 py-2.5 rounded-lg border border-[#064E3B] text-[#064E3B] text-xs font-semibold hover:bg-[#064E3B]/5 transition-colors flex items-center gap-1.5 whitespace-nowrap"
+                      >
+                        <ClipboardCheck className="w-4 h-4" />
+                        <span>
+                          {attempt && !attempt.passed
+                            ? 'تصحيح الأخطاء'
+                            : attempt?.passed
+                              ? 'نتيجة الاختبار'
+                              : 'ابدأ الاختبار مجاناً'}
+                        </span>
+                      </button>
+                    )}
+
+                    {/* Credential or Payment Action */}
+                    {credential ? (
+                      <button
+                        type="button"
+                        onClick={() => onOpenCredential(credential)}
+                        className="w-full px-4 py-2.5 rounded-lg bg-[#14171A] text-[#D4AF37] text-xs font-semibold hover:bg-slate-800 transition-colors flex items-center justify-center gap-1.5"
+                      >
+                        <Award className="w-4 h-4" />
+                        <span>تحميل الشهادة + الكارنيه + استيكر الخوذة</span>
+                      </button>
+                    ) : !entitlement ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!user) {
+                            onSignInPrompt();
+                            return;
+                          }
+                          onOpenPayment(item);
+                        }}
+                        className="w-full px-4 py-2 rounded-lg bg-[#EEF1F4] text-slate-900 text-xs font-semibold hover:bg-slate-200 transition-colors flex items-center justify-center gap-1.5"
+                      >
+                        {courseLocked ? (
+                          <Lock className="w-3.5 h-3.5 text-slate-600" />
+                        ) : (
+                          <CreditCard className="w-3.5 h-3.5 text-[#064E3B]" />
+                        )}
+                        <span>
+                          {isCourse
+                            ? 'اشترك عبر كاش / إنستا باي'
+                            : 'تفعيل الشهادة والكارنيه (كاش / إنستا باي)'}
+                        </span>
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {detailsModalItem && (
+        <ItemDetailsReviewsModal
+          item={detailsModalItem}
+          user={user}
+          userName={userName}
+          isAdmin={isAdmin}
+          hasListened={Boolean(listeningLogsMap[detailsModalItem.id])}
+          hasEntitlement={Boolean(entitlementsMap[detailsModalItem.id])}
+          reviews={reviewsByItem[detailsModalItem.id] || []}
+          onClose={() => setDetailsModalItem(null)}
+          onSignInPrompt={onSignInPrompt}
+          onPlayEpisode={(it) => void handlePlayEpisode(it)}
+          onOpenPayment={onOpenPayment}
+        />
+      )}
+    </section>
+  );
+}

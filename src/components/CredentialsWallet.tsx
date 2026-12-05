@@ -1,0 +1,190 @@
+import { Award, BadgeCheck, FileText, RefreshCw, ShieldCheck } from 'lucide-react';
+import type { CatalogItem } from '../data/seedCatalog';
+import type { IssuedCredential, QuizAttempt, SafetyDocument } from '../types/platform';
+import type { User } from '../lib/firebase';
+
+interface CredentialsWalletProps {
+  user: User | null;
+  items: CatalogItem[];
+  credentials: IssuedCredential[];
+  attempts: QuizAttempt[];
+  safetyDocs: SafetyDocument[];
+  onSignInPrompt: () => void;
+  onOpenCredential: (cred: IssuedCredential) => void;
+  onResumeQuiz: (item: CatalogItem) => void;
+}
+
+export function CredentialsWallet({
+  user,
+  items,
+  credentials,
+  attempts,
+  safetyDocs,
+  onSignInPrompt,
+  onOpenCredential,
+  onResumeQuiz,
+}: CredentialsWalletProps) {
+  const pendingMistakeAttempts = attempts.filter(
+    (a) => !a.passed && a.wrongQuestionIds.length > 0,
+  );
+
+  return (
+    <section id="wallet" className="max-w-6xl mx-auto px-4 sm:px-6 py-12 space-y-8">
+      <div className="space-y-1.5">
+        <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
+          محفظة الاعتمادات والشهادات والخطط
+        </h2>
+        <p className="text-sm text-slate-600 max-w-2xl">
+          تُحفظ هنا جميع الشهادات المعتمدة وكارنيهات Safe Era واستيكرات الخوذة الصادرة لك،
+          إضافة إلى الاختبارات التي تحتاج لتصحيح نقاطها ووثائق المخاطر وخطط الطوارئ.
+        </p>
+      </div>
+
+      {!user ? (
+        <div className="bg-white border border-slate-200 rounded-xl p-10 text-center space-y-4">
+          <p className="text-sm text-slate-600">
+            سجّل الدخول بحسابك لعرض شهاداتك وكارنيهات الاعتماد واستيكرات الخوذة ووثائق السلامة المحفوظة.
+          </p>
+          <button
+            type="button"
+            onClick={onSignInPrompt}
+            className="px-5 py-2.5 rounded-lg bg-[#064E3B] text-white text-xs font-semibold hover:bg-[#047857]"
+          >
+            تسجيل الدخول بحساب Google
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-8">
+          {/* Issued Credentials Bundle */}
+          <div className="space-y-4">
+            <h3 className="text-lg font-bold text-slate-900">
+              الشهادات وكارنيهات الاعتماد واستيكرات الخوذة الصادرة (
+              <span className="font-mono-num">{credentials.length}</span>)
+            </h3>
+
+            {credentials.length === 0 ? (
+              <div className="bg-white border border-slate-200 rounded-xl p-6 text-sm text-slate-600">
+                لم تصدر شهادات بعد. استمع لأي بودكاست واجتز اختباره ثم فعّل الاعتماد عبر كاش أو
+                إنستا باي لتوليد الشهادة والكارنيه واستيكر الخوذة معاً تلقائياً.
+              </div>
+            ) : (
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {credentials.map((cred) => (
+                  <div
+                    key={cred.id}
+                    className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-4"
+                  >
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between text-xs text-slate-500">
+                        <span className="font-mono-num ltr-inline font-semibold text-[#064E3B]">
+                          {cred.serialNumber}
+                        </span>
+                        <span className="font-mono-num ltr-inline">{cred.credentialCode}</span>
+                      </div>
+                      <h4 className="text-base font-bold text-slate-900">{cred.itemTitle}</h4>
+                      <div className="text-xs text-slate-600">{cred.specialtyTitle}</div>
+                      <div className="text-xs text-slate-500 pt-1">
+                        تشمل الحزمة: شهادة معتمدة · كارنيه Safe Era · استيكر خوذة
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => onOpenCredential(cred)}
+                      className="w-full px-4 py-2.5 rounded-lg bg-[#064E3B] text-white text-xs font-semibold hover:bg-[#047857] flex items-center justify-center gap-2"
+                    >
+                      <Award className="w-4 h-4" />
+                      <BadgeCheck className="w-4 h-4" />
+                      <ShieldCheck className="w-4 h-4" />
+                      <span>فتح وتحميل الحزمة الثلاثية</span>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Pending Mistake Corrections */}
+          {pendingMistakeAttempts.length > 0 && (
+            <div className="space-y-4">
+              <h3 className="text-lg font-bold text-slate-900">
+                اختبارات بانتظار تصحيح الأخطاء (
+                <span className="font-mono-num">{pendingMistakeAttempts.length}</span>)
+              </h3>
+              <div className="grid md:grid-cols-2 gap-4">
+                {pendingMistakeAttempts.map((att) => {
+                  const item = items.find((i) => i.id === att.itemId);
+                  if (!item) return null;
+                  return (
+                    <div
+                      key={att.id}
+                      className="bg-white border border-amber-200 rounded-xl p-5 flex items-center justify-between gap-4"
+                    >
+                      <div>
+                        <div className="text-sm font-bold text-slate-900">{item.title}</div>
+                        <div className="text-xs text-amber-800 mt-1">
+                          عدد النقاط التي تحتاج تصحيح:{' '}
+                          <span className="font-mono-num font-bold">
+                            {att.wrongQuestionIds.length}
+                          </span>{' '}
+                          · النتيجة الحالية: <span className="font-mono-num">{att.score}%</span>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onResumeQuiz(item)}
+                        className="px-4 py-2 rounded-lg bg-[#064E3B] text-white text-xs font-semibold hover:bg-[#047857] shrink-0 flex items-center gap-1.5"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" />
+                        <span>تصحيح الآن</span>
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Saved Safety Documents */}
+          <div className="space-y-4">
+            <h3 className="text-lg font-bold text-slate-900">
+              تحليلات المخاطر وخطط السلامة والطوارئ المحفوظة (
+              <span className="font-mono-num">{safetyDocs.length}</span>)
+            </h3>
+            {safetyDocs.length === 0 ? (
+              <div className="bg-white border border-slate-200 rounded-xl p-6 text-sm text-slate-600">
+                لم تحفظ أي تحليلات مخاطر أو خطط طوارئ بعد. استخدم المولدات الذكية أو غرفة
+                الاجتماع لحفظ وثائقك هنا.
+              </div>
+            ) : (
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {safetyDocs.map((docItem) => (
+                  <div
+                    key={docItem.id}
+                    className="bg-white border border-slate-200 rounded-xl p-5 space-y-2"
+                  >
+                    <div className="flex items-center gap-2 text-xs text-[#064E3B] font-semibold">
+                      <FileText className="w-4 h-4" />
+                      <span>
+                        {docItem.docType === 'emergency_plan'
+                          ? 'خطة طوارئ وإخلاء'
+                          : docItem.docType === 'safety_plan'
+                            ? 'خطة سلامة وصحة مهنية'
+                            : docItem.docType === 'ppe'
+                              ? 'مصفوفة مهمات وقاية'
+                              : docItem.docType === 'incident'
+                                ? 'تقرير تحليل حادث'
+                                : 'تحليل مخاطر JSA / HIRA'}
+                      </span>
+                    </div>
+                    <div className="text-sm font-bold text-slate-900">{docItem.title}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
