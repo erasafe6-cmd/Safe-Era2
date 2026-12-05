@@ -37,7 +37,9 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isVerifiedUser() && request.auth.token.email == 'erasafe6@gmail.com';
+      return isVerifiedUser()
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() in ['erasafe6@gmail.com', 'knightsacademy3@gmail.com'];
     }
 
     // --- Entity Validation Blueprints ---

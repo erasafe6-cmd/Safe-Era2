@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Award,
   Bell,
@@ -25,13 +25,18 @@ import { SEED_CATALOG, type CatalogItem } from './data/seedCatalog';
 import {
   auth,
   db,
+  getRedirectResult,
   handleFirestoreError,
   isUserAdmin,
   onAuthStateChanged,
   OperationType,
+  parseAuthError,
   serverTimestamp,
   signInWithGoogle,
+  signInWithGoogleRedirect,
   signOutUser,
+  updateProfile,
+  type ParsedAuthError,
   type User,
 } from './lib/firebase';
 import type {
@@ -56,12 +61,18 @@ import { QuizModal } from './components/QuizModal';
 import { PaymentModal } from './components/PaymentModal';
 import { CredentialStudioModal } from './components/CredentialStudioModal';
 import { NotificationsDrawer } from './components/NotificationsDrawer';
+import { AuthModal, type ProfileRegistrationDraft } from './components/AuthModal';
+
+const PENDING_DRAFT_KEY = 'safe_era_pending_profile_draft';
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [displayName, setDisplayName] = useState('');
-  const [authError, setAuthError] = useState<string | null>(null);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [signingIn, setSigningIn] = useState(false);
+  const [authErrorInfo, setAuthErrorInfo] = useState<ParsedAuthError | null>(null);
+  const pendingDraftRef = useRef<ProfileRegistrationDraft | null>(null);
 
   const [catalogItems, setCatalogItems] = useState<CatalogItem[]>(SEED_CATALOG);
   const [audioMap, setAudioMap] = useState<Record<string, string>>({});
@@ -150,6 +161,23 @@ export default function App() {
       .catch(() => {});
   }, []);
 
+  // Complete any redirect-based sign-in on mount
+  useEffect(() => {
+    getRedirectResult(auth)
+      .then((res) => {
+        if (res?.user) {
+          setAuthModalOpen(false);
+          setAuthErrorInfo(null);
+          showToast('تم تسجيل الدخول إلى منصة Safe Era بنجاح.');
+        }
+      })
+      .catch((err) => {
+        const parsed = parseAuthError(err);
+        setAuthErrorInfo(parsed);
+        setAuthModalOpen(true);
+      });
+  }, []);
+
   // Auth listener & profile sync
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (fbUser) => {
@@ -167,25 +195,78 @@ export default function App() {
         return;
       }
 
-      const fallbackName = fbUser.displayName || fbUser.email?.split('@')[0] || 'عضو Safe Era';
+      let draft = pendingDraftRef.current;
+      if (!draft) {
+        try {
+          const saved = localStorage.getItem(PENDING_DRAFT_KEY);
+          if (saved) draft = JSON.parse(saved) as ProfileRegistrationDraft;
+        } catch {
+          // Ignore storage access errors
+        }
+      }
+      pendingDraftRef.current = null;
+      try {
+        localStorage.removeItem(PENDING_DRAFT_KEY);
+      } catch {
+        // Ignore storage access errors
+      }
+
+      const customName = draft?.fullName?.trim();
+      const customSpecialty = draft?.specialty?.trim();
+      const fallbackName =
+        customName || fbUser.displayName || fbUser.email?.split('@')[0] || 'عضو Safe Era';
       setDisplayName(fallbackName);
+
+      if (customName && !fbUser.displayName) {
+        void updateProfile(fbUser, { displayName: customName.slice(0, 120) }).catch(() => {});
+      }
+
+      if (!fbUser.emailVerified) {
+        setAuthErrorInfo({
+          code: 'auth/unverified-email',
+          message: 'يرجى تأكيد عنوان البريد الإلكتروني لحسابك لإتمام تفعيل الصلاحيات.',
+          needsNewTabOrRedirect: false,
+        });
+        return;
+      }
 
       try {
         const userRef = doc(db, 'users', fbUser.uid);
         const snap = await getDoc(userRef);
+        const adminFlag = isUserAdmin(fbUser);
         if (!snap.exists()) {
           await setDoc(userRef, {
             uid: fbUser.uid,
             displayName: fallbackName.slice(0, 120),
             email: (fbUser.email || '').slice(0, 160),
-            role: isUserAdmin(fbUser) ? 'admin' : 'member',
-            specialty: 'السلامة والصحة المهنية',
+            role: adminFlag ? 'admin' : 'member',
+            specialty: (customSpecialty || 'السلامة والصحة المهنية').slice(0, 120),
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           });
         } else {
-          const data = snap.data() as { displayName?: string };
-          if (data.displayName) setDisplayName(data.displayName);
+          const data = snap.data() as {
+            displayName?: string;
+            role?: string;
+            specialty?: string;
+          };
+          const resolvedDisplay = customName || data.displayName || fallbackName;
+          setDisplayName(resolvedDisplay);
+
+          const updates: Record<string, unknown> = {};
+          if (adminFlag && data.role !== 'admin') {
+            updates.role = 'admin';
+          }
+          if (customName && customName !== data.displayName) {
+            updates.displayName = customName.slice(0, 120);
+          }
+          if (customSpecialty && customSpecialty !== data.specialty) {
+            updates.specialty = customSpecialty.slice(0, 120);
+          }
+          if (Object.keys(updates).length > 0) {
+            updates.updatedAt = serverTimestamp();
+            await updateDoc(userRef, updates);
+          }
         }
       } catch (err) {
         console.warn('Profile sync notice:', err);
@@ -196,7 +277,7 @@ export default function App() {
 
   // Real-time user-scoped Firestore subscriptions
   useEffect(() => {
-    if (!authReady || !user) return;
+    if (!authReady || !user || !user.emailVerified) return;
     const uid = user.uid;
 
     const unsubAttempts = onSnapshot(
@@ -387,13 +468,54 @@ export default function App() {
     }
   }
 
-  async function handleSignIn() {
-    setAuthError(null);
+  function handleSignIn() {
+    setAuthErrorInfo(null);
+    setAuthModalOpen(true);
+  }
+
+  async function handleGooglePopupSignIn(draft: ProfileRegistrationDraft) {
+    setAuthErrorInfo(null);
+    setSigningIn(true);
+    pendingDraftRef.current = draft;
     try {
-      await signInWithGoogle();
-      showToast('تم تسجيل الدخول إلى منصة Safe Era بنجاح.');
+      localStorage.setItem(PENDING_DRAFT_KEY, JSON.stringify(draft));
+    } catch {
+      // Ignore storage access errors
+    }
+
+    try {
+      const cred = await signInWithGoogle();
+      setAuthModalOpen(false);
+      if (isUserAdmin(cred.user)) {
+        showToast(`أهلاً بك مالك المنصة (${cred.user.email}) — تم تفعيل لوحة الإدارة.`);
+      } else {
+        showToast('تم تسجيل الدخول إلى منصة Safe Era بنجاح.');
+      }
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'تعذر تسجيل الدخول.');
+      pendingDraftRef.current = null;
+      const parsed = parseAuthError(err);
+      setAuthErrorInfo(parsed);
+    } finally {
+      setSigningIn(false);
+    }
+  }
+
+  async function handleGoogleRedirectSignIn(draft: ProfileRegistrationDraft) {
+    setAuthErrorInfo(null);
+    setSigningIn(true);
+    pendingDraftRef.current = draft;
+    try {
+      localStorage.setItem(PENDING_DRAFT_KEY, JSON.stringify(draft));
+    } catch {
+      // Ignore storage access errors
+    }
+
+    try {
+      await signInWithGoogleRedirect();
+    } catch (err) {
+      pendingDraftRef.current = null;
+      setAuthErrorInfo(parseAuthError(err));
+      setSigningIn(false);
     }
   }
 
@@ -492,6 +614,11 @@ export default function App() {
                   onClick={() => void signOutUser()}
                   className="px-3.5 py-2 rounded-lg border border-slate-300 text-slate-800 text-xs font-semibold hover:bg-slate-50 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
                 >
+                  {adminMode && (
+                    <span className="px-1.5 py-0.5 rounded bg-[#0F172A] text-[#E5C158] text-[10px] font-bold">
+                      مالك المنصة
+                    </span>
+                  )}
                   <span className="max-w-[110px] truncate">{displayName}</span>
                   <LogOut className="w-3.5 h-3.5 text-slate-500" />
                 </button>
@@ -499,7 +626,7 @@ export default function App() {
             ) : (
               <button
                 type="button"
-                onClick={() => void handleSignIn()}
+                onClick={handleSignIn}
                 className="px-4 py-2 rounded-lg bg-[#064E3B] text-white text-xs font-semibold hover:bg-[#047857] transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
                 <LogIn className="w-4 h-4" />
@@ -517,10 +644,17 @@ export default function App() {
         </div>
       )}
 
-      {authError && (
+      {authErrorInfo && !authModalOpen && (
         <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4 no-print">
-          <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
-            {authError}
+          <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 flex items-center justify-between gap-3">
+            <span>{authErrorInfo.message}</span>
+            <button
+              type="button"
+              onClick={() => setAuthModalOpen(true)}
+              className="px-3 py-1 rounded bg-red-700 text-white font-semibold shrink-0"
+            >
+              إعادة المحاولة
+            </button>
           </div>
         </div>
       )}
@@ -758,6 +892,15 @@ export default function App() {
         readBroadcastIds={readBroadcastIds}
         onClose={() => setNotifOpen(false)}
         onMarkRead={(n) => void handleMarkNotifRead(n)}
+      />
+
+      <AuthModal
+        open={authModalOpen}
+        signingIn={signingIn}
+        errorInfo={authErrorInfo}
+        onClose={() => setAuthModalOpen(false)}
+        onGooglePopupSignIn={handleGooglePopupSignIn}
+        onGoogleRedirectSignIn={handleGoogleRedirectSignIn}
       />
     </div>
   );

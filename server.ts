@@ -10,7 +10,8 @@ import { SEED_CATALOG } from './src/data/seedCatalog.ts';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const ADMIN_EMAIL = 'erasafe6@gmail.com';
+const OWNER_EMAIL = 'knightsacademy3@gmail.com';
+const ADMIN_EMAILS = new Set(['erasafe6@gmail.com', OWNER_EMAIL]);
 const PORT = 3000;
 const AUDIO_DIR = path.resolve(__dirname, 'data', 'audio');
 const STUDY_PACKS_DIR = path.resolve(__dirname, 'data', 'study-packs');
@@ -52,6 +53,14 @@ interface VerifiedUser {
   email: string;
   emailVerified: boolean;
   displayName: string;
+}
+
+function isVerifiedAdmin(user?: VerifiedUser): boolean {
+  return Boolean(
+    user &&
+      user.emailVerified &&
+      ADMIN_EMAILS.has(user.email.trim().toLowerCase()),
+  );
 }
 
 interface AuthenticatedRequest extends Request {
@@ -686,8 +695,7 @@ ${modulesText}
       const { episodeId, title, script, description, categoryLabel, autoPublishTelegram } = req.body || {};
       const safeId = sanitizeSafeId(episodeId);
       const seeded = SEED_CATALOG.find((item) => item.id === safeId);
-      const isAdmin =
-        req.verifiedUser?.email === ADMIN_EMAIL && req.verifiedUser?.emailVerified;
+      const isAdmin = isVerifiedAdmin(req.verifiedUser);
 
       // Non-admin users can trigger first-time permanent generation only for canonical seeded episodes
       if (!seeded && !isAdmin) {
@@ -742,8 +750,7 @@ ${modulesText}
   // Publish single episode audio directly to Telegram channel (admin only)
   app.post('/api/telegram/publish-episode', verifyFirebaseUser, async (req: AuthenticatedRequest, res) => {
     try {
-      const isAdmin =
-        req.verifiedUser?.email === ADMIN_EMAIL && req.verifiedUser?.emailVerified;
+      const isAdmin = isVerifiedAdmin(req.verifiedUser);
       if (!isAdmin) {
         res.status(403).json({ error: 'النشر إلى قناة تليغرام متاح لإدارة المنصة فقط.' });
         return;

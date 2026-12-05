@@ -85,7 +85,7 @@ export function AdminDashboard({
       const batch = writeBatch(db);
       batch.update(doc(db, 'paymentRequests', reqItem.id), {
         status: decision,
-        reviewedBy: user.email || 'erasafe6@gmail.com',
+        reviewedBy: user.email || 'knightsacademy3@gmail.com',
         updatedAt: serverTimestamp(),
       });
 
@@ -95,7 +95,7 @@ export function AdminDashboard({
           userId: reqItem.userId,
           itemId: reqItem.itemId,
           paymentRequestId: reqItem.id,
-          grantedBy: user.email || 'erasafe6@gmail.com',
+          grantedBy: user.email || 'knightsacademy3@gmail.com',
           createdAt: serverTimestamp(),
         });
 
@@ -420,6 +420,10 @@ export function AdminDashboard({
     <section id="admin" className="max-w-6xl mx-auto px-4 sm:px-6 py-12 space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
+          <div className="inline-flex items-center gap-2 text-xs font-bold text-[#064E3B] bg-[#064E3B]/10 px-3 py-1 rounded-lg mb-2">
+            <span>مالك المنصة المعتمد:</span>
+            <span className="font-mono-num ltr-inline">{user.email}</span>
+          </div>
           <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
             لوحة إدارة المنصة وبث تليغرام والمدفوعات
           </h2>
