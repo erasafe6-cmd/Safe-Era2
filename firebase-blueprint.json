@@ -26,11 +26,14 @@
         "subtitle": { "type": "string", "maxLength": 300 },
         "instructor": { "type": "string", "maxLength": 140 },
         "durationLabel": { "type": "string", "maxLength": 80 },
+        "durationHours": { "type": "number" },
         "levelLabel": { "type": "string", "maxLength": 60 },
         "standardRef": { "type": "string", "maxLength": 120 },
         "credentialCode": { "type": "string", "maxLength": 40 },
         "specialtyTitle": { "type": "string", "maxLength": 140 },
         "priceEgp": { "type": "number" },
+        "livePriceEgp": { "type": "number" },
+        "liveSessionsLabel": { "type": "string", "maxLength": 140 },
         "credentialFeeEgp": { "type": "number" },
         "description": { "type": "string", "maxLength": 2000 },
         "script": { "type": "string", "maxLength": 6000 },
@@ -38,6 +41,7 @@
         "audioUrl": { "type": "string", "maxLength": 300 },
         "telegramMessageId": { "type": "number" },
         "telegramPublishedAt": { "type": "string", "maxLength": 64 },
+        "isDeleted": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -74,6 +78,9 @@
         "paymentMethod": { "type": "string", "enum": ["instapay", "vodafone_cash", "orange_cash", "etisalat_cash", "we_pay"] },
         "senderAccount": { "type": "string", "minLength": 3, "maxLength": 120 },
         "referenceNumber": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "enrollmentMode": { "type": "string", "enum": ["self_paced", "live_instructor"] },
+        "bookingPhone": { "type": "string", "maxLength": 40 },
+        "preferredSchedule": { "type": "string", "maxLength": 160 },
         "notes": { "type": "string", "maxLength": 500 },
         "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
         "reviewedBy": { "type": "string", "maxLength": 160 },
@@ -91,6 +98,7 @@
         "itemId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "paymentRequestId": { "type": "string", "minLength": 1, "maxLength": 128 },
         "grantedBy": { "type": "string", "maxLength": 160 },
+        "enrollmentMode": { "type": "string", "enum": ["self_paced", "live_instructor"] },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "itemId", "paymentRequestId", "grantedBy", "createdAt"]
@@ -168,6 +176,18 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "userName", "itemId", "itemTitle", "category", "rating", "comment", "edited", "createdAt", "updatedAt"]
+    },
+    "PlatformStats": {
+      "title": "PlatformStats",
+      "description": "Public aggregate metrics for subscribers, issued certificates, and training hours (zero PII)",
+      "type": "object",
+      "properties": {
+        "subscribersCount": { "type": "integer" },
+        "certificatesCount": { "type": "integer" },
+        "baselineTrainingHours": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["subscribersCount", "certificatesCount", "baselineTrainingHours", "updatedAt"]
     }
   },
   "firestore": {
@@ -177,7 +197,7 @@
     },
     "/catalogItems/{itemId}": {
       "schema": { "$ref": "#/entities/CatalogItem" },
-      "description": "Custom courses/episodes and persisted audio/Telegram metadata"
+      "description": "Custom courses/episodes, dual pricing, deletion tombstones, and Telegram metadata"
     },
     "/quizAttempts/{attemptId}": {
       "schema": { "$ref": "#/entities/QuizAttempt" },
@@ -185,7 +205,7 @@
     },
     "/paymentRequests/{requestId}": {
       "schema": { "$ref": "#/entities/PaymentRequest" },
-      "description": "InstaPay and Cash wallet transfer verification requests"
+      "description": "InstaPay, Cash wallet, and live course booking requests"
     },
     "/entitlements/{entitlementId}": {
       "schema": { "$ref": "#/entities/Entitlement" },
@@ -210,6 +230,10 @@
     "/courseReviews/{reviewId}": {
       "schema": { "$ref": "#/entities/CourseReview" },
       "description": "Subscriber star ratings and text reviews (${userId}_${itemId})"
+    },
+    "/platformStats/{statId}": {
+      "schema": { "$ref": "#/entities/PlatformStats" },
+      "description": "Public aggregate metrics summary document (public)"
     }
   }
 }

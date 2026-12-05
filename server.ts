@@ -709,10 +709,10 @@ ${modulesText}
       const resolvedCat =
         categoryLabel ||
         (seeded?.category === 'paid_podcast'
-          ? 'البودكاست المدفوع'
+          ? 'بوابتك للمجال'
           : seeded?.category === 'advanced_course'
-            ? 'الكورسات المهنية المتقدمة'
-            : 'البودكاست المجاني');
+            ? 'التأهيل الفني'
+            : 'لماذا السلامة');
 
       if (!resolvedTitle || !resolvedScript) {
         res.status(400).json({ error: 'عنوان الحلقة والنص الصوتي مطلوبان.' });
@@ -743,6 +743,72 @@ ${modulesText}
       console.error('Audio generation error:', error);
       res.status(500).json({
         error: error instanceof Error ? error.message : 'تعذر توليد الملف الصوتي.',
+      });
+    }
+  });
+
+  // Smart AI Q&A Bot inside Podcast episodes
+  app.post('/api/podcast/ask-ai', verifyFirebaseUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { episodeId, title, categoryTitle, standardRef, description, script, question, history } =
+        req.body || {};
+      const cleanQuestion = String(question || '').trim();
+      if (cleanQuestion.length < 2) {
+        res.status(400).json({ error: 'يرجى كتابة سؤالك حول الحلقة بوضوح.' });
+        return;
+      }
+
+      const seeded = SEED_CATALOG.find((item) => item.id === String(episodeId || ''));
+      const resolvedTitle = String(title || seeded?.title || 'حلقة بودكاست Safe Era').slice(0, 220);
+      const resolvedStandard = String(standardRef || seeded?.standardRef || 'OSHA · ISO 45001').slice(0, 140);
+      const resolvedDesc = String(description || seeded?.description || '').slice(0, 1000);
+      const resolvedScript = String(script || seeded?.script || '').slice(0, 4500);
+      const resolvedCat = String(categoryTitle || 'لماذا السلامة').slice(0, 80);
+
+      const historyText = Array.isArray(history)
+        ? history
+            .slice(-8)
+            .map((m: { role?: string; text?: string }) =>
+              `${m.role === 'user' ? 'المشترك' : 'مساعد Safe Era'}: ${String(m.text || '').slice(0, 600)}`,
+            )
+            .join('\n')
+        : '';
+
+      const { ai } = getAiClients();
+      const prompt = `
+القسم: ${resolvedCat}
+عنوان الحلقة: ${resolvedTitle}
+المرجع القياسي: ${resolvedStandard}
+ملخص الحلقة: ${resolvedDesc}
+النص العلمي للحلقة:
+${resolvedScript}
+
+سجل الأسئلة السابقة في هذه الحلقة:
+${historyText || 'لا يوجد.'}
+
+سؤال المشترك الحالي:
+${cleanQuestion.slice(0, 800)}
+`;
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: prompt,
+        config: {
+          systemInstruction:
+            'أنت مساعد البودكاست الذكي في منصة Safe Era للسلامة والصحة المهنية. أجب باللغة العربية الواضحة والعملية مستنداً إلى محتوى الحلقة ومعايير OSHA و ISO 45001 و NFPA وقانون العمل المصري. اجعل إجابتك دقيقة ومختصرة في نقاط عملية واضحة دون حشو أو علامات ماركداون معقدة.',
+        },
+      });
+
+      const answer = (response.text || '').trim();
+      if (!answer) {
+        throw new Error('لم يتم استلام رد من المساعد الذكي.');
+      }
+
+      res.json({ ok: true, answer });
+    } catch (error) {
+      console.error('Podcast AI Q&A error:', error);
+      res.status(500).json({
+        error: error instanceof Error ? error.message : 'تعذر الحصول على إجابة المساعد الذكي.',
       });
     }
   });

@@ -12,14 +12,17 @@ import {
 import {
   collection,
   doc,
+  getCountFromServer,
   getDoc,
   getDocs,
+  increment,
   limit,
   onSnapshot,
   query,
   setDoc,
   updateDoc,
   where,
+  writeBatch,
 } from 'firebase/firestore';
 import { SEED_CATALOG, type CatalogItem } from './data/seedCatalog';
 import {
@@ -42,15 +45,18 @@ import {
 import type {
   AppNotification,
   CourseReview,
+  EnrollmentMode,
   Entitlement,
   IssuedCredential,
   ListeningLog,
   PaymentRequest,
+  PlatformStats,
   QuizAttempt,
   SafetyDocument,
 } from './types/platform';
 import { HeroPromoPlayer } from './components/HeroPromoPlayer';
 import { WhyChooseSection } from './components/WhyChooseSection';
+import { PlatformStatsSection } from './components/PlatformStatsSection';
 import { MeetFounderSection } from './components/MeetFounderSection';
 import { CatalogSection } from './components/CatalogSection';
 import { GeneratorsHub } from './components/GeneratorsHub';
@@ -90,7 +96,10 @@ export default function App() {
 
   const [quizItem, setQuizItem] = useState<CatalogItem | null>(null);
   const [paymentItem, setPaymentItem] = useState<CatalogItem | null>(null);
+  const [paymentMode, setPaymentMode] = useState<EnrollmentMode>('self_paced');
   const [activeCredential, setActiveCredential] = useState<IssuedCredential | null>(null);
+  const [platformStats, setPlatformStats] = useState<PlatformStats | null>(null);
+  const [statsLoading, setStatsLoading] = useState(true);
   const [notifOpen, setNotifOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
@@ -101,7 +110,7 @@ export default function App() {
     setTimeout(() => setToastMsg(null), 4500);
   }
 
-  // Load persisted audio index and custom catalog items
+  // Load persisted audio index, live platform stats, and custom catalog items (respecting deletions)
   useEffect(() => {
     fetch('/api/podcast/audio-index')
       .then((r) => r.json())
@@ -110,13 +119,17 @@ export default function App() {
       })
       .catch(() => {});
 
-    getDocs(query(collection(db, 'catalogItems'), limit(50)))
+    getDocs(query(collection(db, 'catalogItems'), limit(100)))
       .then((snap) => {
         if (snap.empty) return;
         const customMap = new Map<string, CatalogItem>();
         for (const seed of SEED_CATALOG) customMap.set(seed.id, seed);
         snap.forEach((docSnap) => {
           const data = docSnap.data() as Partial<CatalogItem>;
+          if (data.isDeleted === true) {
+            customMap.delete(docSnap.id);
+            return;
+          }
           if (data.id && data.title) {
             const existing = customMap.get(data.id);
             const baseItem: CatalogItem = existing ?? {
@@ -126,11 +139,20 @@ export default function App() {
               subtitle: data.subtitle || '',
               instructor: data.instructor || 'م. طارق المنشاوي',
               durationLabel: data.durationLabel || '١٥ دقيقة',
+              durationHours:
+                typeof data.durationHours === 'number'
+                  ? data.durationHours
+                  : data.category === 'advanced_course'
+                    ? 10
+                    : 0.5,
               levelLabel: data.levelLabel || 'تأسيسي',
               standardRef: data.standardRef || 'OSHA · ISO 45001',
               credentialCode: data.credentialCode || 'SE-100',
               specialtyTitle: data.specialtyTitle || data.title,
               priceEgp: Number(data.priceEgp || 0),
+              livePriceEgp:
+                typeof data.livePriceEgp === 'number' ? data.livePriceEgp : undefined,
+              liveSessionsLabel: data.liveSessionsLabel,
               credentialFeeEgp: Number(data.credentialFeeEgp || 150),
               description: data.description || '',
               script: data.script || '',
@@ -159,6 +181,25 @@ export default function App() {
         setCatalogItems(Array.from(customMap.values()));
       })
       .catch(() => {});
+
+    const unsubStats = onSnapshot(
+      doc(db, 'platformStats', 'public'),
+      (snap) => {
+        if (snap.exists()) {
+          const data = snap.data() as Partial<PlatformStats>;
+          setPlatformStats({
+            subscribersCount: Number(data.subscribersCount ?? 0),
+            certificatesCount: Number(data.certificatesCount ?? 0),
+            baselineTrainingHours: Number(data.baselineTrainingHours ?? 0),
+          });
+        }
+        setStatsLoading(false);
+      },
+      () => {
+        setStatsLoading(false);
+      },
+    );
+    return () => unsubStats();
   }, []);
 
   // Complete any redirect-based sign-in on mount
@@ -234,8 +275,11 @@ export default function App() {
         const userRef = doc(db, 'users', fbUser.uid);
         const snap = await getDoc(userRef);
         const adminFlag = isUserAdmin(fbUser);
+        const statsRef = doc(db, 'platformStats', 'public');
+        const statsSnap = await getDoc(statsRef);
+
         if (!snap.exists()) {
-          await setDoc(userRef, {
+          const newUserPayload = {
             uid: fbUser.uid,
             displayName: fallbackName.slice(0, 120),
             email: (fbUser.email || '').slice(0, 160),
@@ -243,7 +287,18 @@ export default function App() {
             specialty: (customSpecialty || 'السلامة والصحة المهنية').slice(0, 120),
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
-          });
+          };
+          if (statsSnap.exists()) {
+            const batch = writeBatch(db);
+            batch.set(userRef, newUserPayload);
+            batch.update(statsRef, {
+              subscribersCount: increment(1),
+              updatedAt: serverTimestamp(),
+            });
+            await batch.commit();
+          } else {
+            await setDoc(userRef, newUserPayload);
+          }
         } else {
           const data = snap.data() as {
             displayName?: string;
@@ -267,6 +322,19 @@ export default function App() {
             updates.updatedAt = serverTimestamp();
             await updateDoc(userRef, updates);
           }
+        }
+
+        if (adminFlag && !statsSnap.exists()) {
+          const [usersCountSnap, credsCountSnap] = await Promise.all([
+            getCountFromServer(collection(db, 'users')),
+            getCountFromServer(collection(db, 'issuedCredentials')),
+          ]);
+          await setDoc(statsRef, {
+            subscribersCount: usersCountSnap.data().count,
+            certificatesCount: credsCountSnap.data().count,
+            baselineTrainingHours: 0,
+            updatedAt: serverTimestamp(),
+          });
         }
       } catch (err) {
         console.warn('Profile sync notice:', err);
@@ -449,6 +517,19 @@ export default function App() {
     }
     return m;
   }, [courseReviews]);
+
+  const catalogTrainingHours = useMemo(() => {
+    return catalogItems.reduce((sum, item) => {
+      if (typeof item.durationHours === 'number' && item.durationHours > 0) {
+        return sum + item.durationHours;
+      }
+      return sum + (item.category === 'advanced_course' ? 10 : 0.5);
+    }, 0);
+  }, [catalogItems]);
+
+  const totalTrainingHours = Math.round(
+    catalogTrainingHours + (platformStats?.baselineTrainingHours ?? 0),
+  );
 
   async function handleRecordListening(itemId: string) {
     if (!user) return;
@@ -711,7 +792,7 @@ export default function App() {
                 <span>تعلّم بالبودكاست والكورسات</span>
               </div>
               <p className="text-xs text-slate-600">
-                بودكاست مجاني ومدفوع بصوت دائم وبث مباشر عبر تليغرام مع كورسات OSHA و ISO 45001.
+                برامج لماذا السلامة وبوابتك للمجال والتأهيل الفني بصوت دائم وبث مباشر عبر تليغرام.
               </p>
             </a>
 
@@ -760,6 +841,14 @@ export default function App() {
       <main>
         <WhyChooseSection />
 
+        <PlatformStatsSection
+          subscribersCount={platformStats?.subscribersCount ?? 0}
+          coursesCount={catalogItems.length}
+          trainingHours={totalTrainingHours}
+          certificatesCount={platformStats?.certificatesCount ?? 0}
+          loading={statsLoading}
+        />
+
         <div className="no-print border-t border-slate-200">
           <CatalogSection
             items={catalogItems}
@@ -779,7 +868,10 @@ export default function App() {
             }
             onRecordListening={(itemId) => void handleRecordListening(itemId)}
             onOpenQuiz={(item) => setQuizItem(item)}
-            onOpenPayment={(item) => setPaymentItem(item)}
+            onOpenPayment={(item, mode = 'self_paced') => {
+              setPaymentMode(mode);
+              setPaymentItem(item);
+            }}
             onOpenCredential={(cred) => setActiveCredential(cred)}
           />
         </div>
@@ -816,6 +908,7 @@ export default function App() {
               audioMap={audioMap}
               paymentRequests={paymentRequests}
               reviews={courseReviews}
+              platformStats={platformStats}
               onAudioPersisted={(itemId, url) =>
                 setAudioMap((prev) => ({ ...prev, [itemId]: url }))
               }
@@ -831,6 +924,10 @@ export default function App() {
               onItemCreated={(newItem) =>
                 setCatalogItems((prev) => [newItem, ...prev])
               }
+              onItemDeleted={(itemId) =>
+                setCatalogItems((prev) => prev.filter((it) => it.id !== itemId))
+              }
+              onStatsSynced={(nextStats) => setPlatformStats(nextStats)}
             />
           </div>
         )}
@@ -857,7 +954,10 @@ export default function App() {
           hasEntitlement={Boolean(entitlementsMap[quizItem.id])}
           existingCredential={credentialsMap[quizItem.id]}
           onClose={() => setQuizItem(null)}
-          onOpenPayment={(it) => setPaymentItem(it)}
+          onOpenPayment={(it, mode = 'self_paced') => {
+            setPaymentMode(mode);
+            setPaymentItem(it);
+          }}
           onCredentialIssued={(cred) => {
             setQuizItem(null);
             setActiveCredential(cred);
@@ -871,6 +971,7 @@ export default function App() {
           item={paymentItem}
           user={user}
           userName={displayName}
+          initialMode={paymentMode}
           onClose={() => setPaymentItem(null)}
           onSubmitted={() => {
             setPaymentItem(null);

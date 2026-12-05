@@ -10,8 +10,8 @@ import {
   X,
 } from 'lucide-react';
 import { deleteDoc, doc, setDoc, updateDoc } from 'firebase/firestore';
-import type { CatalogItem } from '../data/seedCatalog';
-import type { CourseReview, IssuedCredential } from '../types/platform';
+import { getCategoryLabel, type CatalogItem } from '../data/seedCatalog';
+import type { CourseReview, EnrollmentMode, IssuedCredential } from '../types/platform';
 import {
   db,
   handleFirestoreError,
@@ -20,6 +20,7 @@ import {
   type User,
 } from '../lib/firebase';
 import { CourseStudyPackPanel } from './CourseStudyPackPanel';
+import { PodcastAiBot } from './PodcastAiBot';
 
 interface ItemDetailsReviewsModalProps {
   item: CatalogItem;
@@ -33,7 +34,7 @@ interface ItemDetailsReviewsModalProps {
   onClose: () => void;
   onSignInPrompt: () => void;
   onPlayEpisode: (item: CatalogItem) => void;
-  onOpenPayment: (item: CatalogItem) => void;
+  onOpenPayment: (item: CatalogItem, mode?: EnrollmentMode) => void;
 }
 
 export function ItemDetailsReviewsModal({
@@ -176,13 +177,7 @@ export function ItemDetailsReviewsModal({
         <div className="p-5 sm:p-6 border-b border-slate-200 flex items-start justify-between gap-4 bg-[#F6F7F8]">
           <div className="space-y-1">
             <div className="text-xs text-[#064E3B] font-semibold flex flex-wrap items-center gap-1.5">
-              <span>
-                {isCourse
-                  ? 'تفاصيل الكورس المتقدم'
-                  : item.category === 'paid_podcast'
-                    ? 'تفاصيل حلقة البودكاست المدفوع'
-                    : 'تفاصيل حلقة البودكاست المجاني'}
-              </span>
+              <span>تفاصيل {getCategoryLabel(item.category)}</span>
               <span aria-hidden="true">·</span>
               <span className="ltr-inline font-mono-num">{item.standardRef}</span>
               <span aria-hidden="true">·</span>
@@ -227,14 +222,61 @@ export function ItemDetailsReviewsModal({
                 ))}
               </div>
             ) : (
-              <div className="p-4 rounded-xl bg-[#F6F7F8] border border-slate-200 space-y-2">
-                <div className="text-xs font-bold text-slate-800">محاور الحلقة والنص التوعوي</div>
-                <div className="text-xs sm:text-sm text-slate-600 leading-relaxed whitespace-pre-line max-h-40 overflow-y-auto">
-                  {item.script}
+              <div className="space-y-4">
+                <div className="p-4 rounded-xl bg-[#F6F7F8] border border-slate-200 space-y-2">
+                  <div className="text-xs font-bold text-slate-800">محاور الحلقة والنص التوعوي</div>
+                  <div className="text-xs sm:text-sm text-slate-600 leading-relaxed whitespace-pre-line max-h-40 overflow-y-auto">
+                    {item.script}
+                  </div>
                 </div>
+
+                <PodcastAiBot
+                  item={item}
+                  user={user}
+                  onSignInPrompt={onSignInPrompt}
+                />
               </div>
             )}
           </div>
+
+          {isCourse && !hasEntitlement && (
+            <div className="p-4 rounded-xl border border-[#064E3B]/20 bg-[#064E3B]/5 flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-1 text-xs">
+                <div className="font-bold text-slate-900">مسارات الاشتراك المتاحة في الكورس:</div>
+                <div className="text-slate-700">
+                  القراءة والاستماع الذاتي:{' '}
+                  <span className="font-mono-num font-bold">{item.priceEgp} ج.م</span>
+                  <span className="mx-2">·</span>
+                  أونلاين تفاعلي مع المدرب شخصياً:{' '}
+                  <span className="font-mono-num font-bold text-[#064E3B]">
+                    {item.livePriceEgp ?? item.priceEgp} ج.م
+                  </span>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenPayment(item, 'self_paced');
+                  }}
+                  className="px-3.5 py-2 rounded-lg bg-white border border-slate-300 text-slate-900 text-xs font-semibold hover:bg-slate-50"
+                >
+                  قراءة واستماع ({item.priceEgp} ج.م)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenPayment(item, 'live_instructor');
+                  }}
+                  className="px-3.5 py-2 rounded-lg bg-[#064E3B] text-white text-xs font-semibold hover:bg-[#047857]"
+                >
+                  حجز أونلاين مع المدرب ({item.livePriceEgp ?? item.priceEgp} ج.م)
+                </button>
+              </div>
+            </div>
+          )}
 
           <CourseStudyPackPanel
             item={item}

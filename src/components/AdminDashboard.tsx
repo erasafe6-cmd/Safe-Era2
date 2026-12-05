@@ -1,13 +1,17 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
+  AlertTriangle,
+  BarChart3,
   CheckCircle2,
   Loader2,
   Plus,
   Radio,
+  RefreshCw,
   Send,
   Star,
   Trash2,
   Volume2,
+  X,
   XCircle,
 } from 'lucide-react';
 import {
@@ -15,13 +19,21 @@ import {
   collection,
   deleteDoc,
   doc,
+  getCountFromServer,
   getDoc,
+  increment,
   setDoc,
   updateDoc,
   writeBatch,
 } from 'firebase/firestore';
-import type { CatalogCategory, CatalogItem } from '../data/seedCatalog';
-import type { CourseReview, PaymentRequest } from '../types/platform';
+import {
+  CATEGORY_LABELS,
+  getCategoryLabel,
+  SEED_CATALOG,
+  type CatalogCategory,
+  type CatalogItem,
+} from '../data/seedCatalog';
+import type { CourseReview, PaymentRequest, PlatformStats } from '../types/platform';
 import {
   db,
   handleFirestoreError,
@@ -36,9 +48,12 @@ interface AdminDashboardProps {
   audioMap: Record<string, string>;
   paymentRequests: PaymentRequest[];
   reviews: CourseReview[];
+  platformStats: PlatformStats | null;
   onAudioPersisted: (itemId: string, audioUrl: string) => void;
   onTelegramPublished: (itemId: string, messageId: number | null, publishedAt: string) => void;
   onItemCreated: (item: CatalogItem) => void;
+  onItemDeleted: (itemId: string) => void;
+  onStatsSynced: (stats: PlatformStats) => void;
 }
 
 export function AdminDashboard({
@@ -47,9 +62,12 @@ export function AdminDashboard({
   audioMap,
   paymentRequests,
   reviews,
+  platformStats,
   onAudioPersisted,
   onTelegramPublished,
   onItemCreated,
+  onItemDeleted,
+  onStatsSynced,
 }: AdminDashboardProps) {
   const [tgStatus, setTgStatus] = useState<{
     configured: boolean;
@@ -60,13 +78,26 @@ export function AdminDashboard({
   const [busyPaymentId, setBusyPaymentId] = useState<string | null>(null);
   const [statusFeedback, setStatusFeedback] = useState<string | null>(null);
 
-  // New Episode Form
+  // New Episode / Course Form
   const [newTitle, setNewTitle] = useState('');
   const [newCategory, setNewCategory] = useState<CatalogCategory>('free_podcast');
   const [newInstructor, setNewInstructor] = useState('م. طارق المنشاوي');
   const [newFee, setNewFee] = useState('150');
+  const [newLivePrice, setNewLivePrice] = useState('950');
+  const [newLiveSessionsLabel, setNewLiveSessionsLabel] = useState(
+    '٥ جلسات أونلاين تفاعلية مباشرة مع المدرب شخصياً',
+  );
+  const [newDurationHours, setNewDurationHours] = useState('0.5');
+  const [newStandardRef, setNewStandardRef] = useState('OSHA · ISO 45001');
   const [newScript, setNewScript] = useState('');
   const [creatingEpisode, setCreatingEpisode] = useState(false);
+
+  // Control Center: Course/Episode Deletion & Stats Sync
+  const [catalogFilter, setCatalogFilter] = useState<'all' | CatalogCategory>('all');
+  const [catalogSearch, setCatalogSearch] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<CatalogItem | null>(null);
+  const [deletingItem, setDeletingItem] = useState(false);
+  const [syncingStats, setSyncingStats] = useState(false);
 
   useEffect(() => {
     fetch('/api/telegram/status')
@@ -89,6 +120,7 @@ export function AdminDashboard({
         updatedAt: serverTimestamp(),
       });
 
+      let credentialIssuedNow = false;
       if (decision === 'approved') {
         const entitlementId = `${reqItem.userId}_${reqItem.itemId}`;
         batch.set(doc(db, 'entitlements', entitlementId), {
@@ -96,13 +128,13 @@ export function AdminDashboard({
           itemId: reqItem.itemId,
           paymentRequestId: reqItem.id,
           grantedBy: user.email || 'knightsacademy3@gmail.com',
+          enrollmentMode: reqItem.enrollmentMode || 'self_paced',
           createdAt: serverTimestamp(),
         });
 
         // Check if subscriber already passed the quiz; if so, auto-issue the 3-piece bundle!
         const attemptSnap = await getDoc(doc(db, 'quizAttempts', entitlementId));
         const catalogMeta = items.find((i) => i.id === reqItem.itemId);
-        let credentialIssuedNow = false;
 
         if (attemptSnap.exists() && attemptSnap.data()?.passed === true && catalogMeta) {
           const serialNumber = `SE-${new Date().getFullYear()}-${catalogMeta.id.toUpperCase()}-${reqItem.userId.slice(0, 4).toUpperCase()}`;
@@ -125,10 +157,14 @@ export function AdminDashboard({
           userId: reqItem.userId,
           title: credentialIssuedNow
             ? 'تم اعتماد الدفع وإصدار شهاداتك'
-            : 'تم اعتماد الدفع بنجاح',
+            : reqItem.enrollmentMode === 'live_instructor'
+              ? 'تم اعتماد حجز الكورس الأونلاين التفاعلي مع المدرب'
+              : 'تم اعتماد الدفع بنجاح',
           body: credentialIssuedNow
             ? `تم تأكيد الدفع وإصدار الشهادة وكارنيه الاعتماد واستيكر الخوذة لبرنامج "${reqItem.itemTitle}".`
-            : `تم تفعيل الدفع لبرنامج "${reqItem.itemTitle}". أكمل الاختبار لتوليد الشهادة والكارنيه واستيكر الخوذة تلقائياً.`,
+            : reqItem.enrollmentMode === 'live_instructor'
+              ? `تم تأكيد حجزك الأونلاين مع المدرب لبرنامج "${reqItem.itemTitle}". سيتم التواصل معك على ${reqItem.bookingPhone || 'الرقم المسجل'} لتأكيد رابط الجلسات.`
+              : `تم تفعيل الدفع لبرنامج "${reqItem.itemTitle}". أكمل الاختبار لتوليد الشهادة والكارنيه واستيكر الخوذة تلقائياً.`,
           type: credentialIssuedNow ? 'credential' : 'payment',
           read: false,
           createdAt: serverTimestamp(),
@@ -146,6 +182,22 @@ export function AdminDashboard({
       }
 
       await batch.commit();
+
+      if (credentialIssuedNow) {
+        try {
+          const statsRef = doc(db, 'platformStats', 'public');
+          const statsSnap = await getDoc(statsRef);
+          if (statsSnap.exists()) {
+            await updateDoc(statsRef, {
+              certificatesCount: increment(1),
+              updatedAt: serverTimestamp(),
+            });
+          }
+        } catch {
+          // Non-blocking stats increment
+        }
+      }
+
       setStatusFeedback(
         decision === 'approved'
           ? `تم اعتماد دفع ${reqItem.userName} وإرسال تنبيه فوري.`
@@ -164,7 +216,12 @@ export function AdminDashboard({
 
   async function syncCatalogMetaToFirestore(
     item: CatalogItem,
-    patch: { audioUrl?: string; audioGenerated?: boolean; telegramMessageId?: number | null; telegramPublishedAt?: string | null },
+    patch: {
+      audioUrl?: string;
+      audioGenerated?: boolean;
+      telegramMessageId?: number | null;
+      telegramPublishedAt?: string | null;
+    },
   ) {
     try {
       const ref = doc(db, 'catalogItems', item.id);
@@ -175,13 +232,14 @@ export function AdminDashboard({
           updatedAt: serverTimestamp(),
         });
       } else {
-        await setDoc(ref, {
+        const payload: Record<string, unknown> = {
           id: item.id,
           category: item.category,
           title: item.title,
           subtitle: item.subtitle,
           instructor: item.instructor,
           durationLabel: item.durationLabel,
+          durationHours: item.durationHours ?? (item.category === 'advanced_course' ? 10 : 0.5),
           levelLabel: item.levelLabel,
           standardRef: item.standardRef,
           credentialCode: item.credentialCode,
@@ -196,7 +254,14 @@ export function AdminDashboard({
           telegramPublishedAt: patch.telegramPublishedAt ?? item.telegramPublishedAt ?? null,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
-        });
+        };
+        if (typeof item.livePriceEgp === 'number') {
+          payload.livePriceEgp = item.livePriceEgp;
+        }
+        if (item.liveSessionsLabel) {
+          payload.liveSessionsLabel = item.liveSessionsLabel;
+        }
+        await setDoc(ref, payload);
       }
     } catch (err) {
       console.warn('Catalog metadata sync warning:', err);
@@ -219,12 +284,7 @@ export function AdminDashboard({
           title: item.title,
           script: item.script,
           description: item.description,
-          categoryLabel:
-            item.category === 'paid_podcast'
-              ? 'البودكاست المدفوع'
-              : item.category === 'advanced_course'
-                ? 'الكورسات المتقدمة'
-                : 'البودكاست المجاني',
+          categoryLabel: getCategoryLabel(item.category),
           autoPublishTelegram: autoPublishTg,
         }),
       });
@@ -297,8 +357,7 @@ export function AdminDashboard({
           title: item.title,
           script: item.script,
           description: item.description,
-          categoryLabel:
-            item.category === 'paid_podcast' ? 'البودكاست المدفوع' : 'البودكاست المجاني',
+          categoryLabel: getCategoryLabel(item.category),
         }),
       });
       const data = (await res.json()) as {
@@ -345,29 +404,54 @@ export function AdminDashboard({
     setCreatingEpisode(true);
     setStatusFeedback(null);
 
-    const newId = `ep-${Date.now()}`;
-    const fee = Math.max(0, Number(newFee) || 150);
+    const isCourse = newCategory === 'advanced_course';
+    const newId = isCourse ? `ac-${Date.now()}` : `ep-${Date.now()}`;
+    const fee = Math.max(0, Number(newFee) || (isCourse ? 390 : 150));
+    const liveFee = isCourse ? Math.max(fee, Number(newLivePrice) || 950) : undefined;
+    const hours = Math.max(0.25, Number(newDurationHours) || (isCourse ? 12 : 0.5));
+    const durationLabel = isCourse ? `${hours} ساعة تدريبية` : '١٥ دقيقة';
+    const liveSessionsLabel = isCourse
+      ? (newLiveSessionsLabel.trim() || 'جلسات أونلاين تفاعلية مباشرة مع المدرب شخصياً').slice(0, 140)
+      : undefined;
 
     try {
       const newItem: CatalogItem = {
         id: newId,
         category: newCategory,
         title: newTitle.trim().slice(0, 200),
-        subtitle: 'حلقة بودكاست متخصصة من استوديو Safe Era',
+        subtitle: `برنامج متخصص ضمن مسار ${getCategoryLabel(newCategory)}`,
         instructor: newInstructor.trim() || 'م. طارق المنشاوي',
-        durationLabel: '١٥ دقيقة',
-        levelLabel: newCategory === 'paid_podcast' ? 'متقدم' : 'تأسيسي',
-        standardRef: 'OSHA · ISO 45001',
+        durationLabel,
+        durationHours: hours,
+        levelLabel: newCategory === 'free_podcast' ? 'تأسيسي' : 'متقدم',
+        standardRef: (newStandardRef.trim() || 'OSHA · ISO 45001').slice(0, 120),
         credentialCode: `SE-${newId.slice(-4)}`,
         specialtyTitle: newTitle.trim().slice(0, 100),
-        priceEgp: newCategory === 'advanced_course' ? fee : 0,
+        priceEgp: isCourse ? fee : 0,
+        ...(isCourse ? { livePriceEgp: liveFee, liveSessionsLabel } : {}),
         credentialFeeEgp: fee,
         description: newScript.trim().slice(0, 240),
         script: newScript.trim().slice(0, 5500),
+        ...(isCourse
+          ? {
+              modules: [
+                {
+                  title: 'الوحدة ١: الإطار القياسي وتحديد المخاطر',
+                  duration: `${Math.max(1, Math.round(hours / 2))} ساعات`,
+                  topics: ['تحليل المتطلبات الدولية', 'تقييم المخاطر الميداني', 'إجراءات السيطرة الهندسية'],
+                },
+                {
+                  title: 'الوحدة ٢: التطبيق العملي والتفتيش والاعتماد',
+                  duration: `${Math.max(1, Math.round(hours / 2))} ساعات`,
+                  topics: ['قوائم الفحص الميدانية', 'إدارة الطوارئ والتصحيح', 'التطبيق التفاعلي المباشر'],
+                },
+              ],
+            }
+          : {}),
         quizQuestions: [
           {
             id: `${newId}-q1`,
-            question: `ما هو المبدأ الوقائي الرئيسي الذي ناقشته حلقة "${newTitle.trim()}"؟`,
+            question: `ما هو المبدأ الوقائي الرئيسي الذي يناقشه برنامج "${newTitle.trim()}"؟`,
             options: [
               'الوقاية الاستباقية وتطبيق الضوابط الهندسية والإدارية قبل بدء العمل',
               'الاعتماد على الارتجال دون تقييم مسبق',
@@ -376,18 +460,19 @@ export function AdminDashboard({
             ],
             correctIndex: 0,
             explanation: 'تبدأ السلامة المهنية بتحديد المخاطر وتطبيق هرم السيطرة قبل التشغيل.',
-            referencePoint: 'المحور الرئيسي للحلقة',
+            referencePoint: 'المحور الرئيسي للبرنامج',
           },
         ],
       };
 
-      await setDoc(doc(db, 'catalogItems', newId), {
+      const firestorePayload: Record<string, unknown> = {
         id: newItem.id,
         category: newItem.category,
         title: newItem.title,
         subtitle: newItem.subtitle,
         instructor: newItem.instructor,
         durationLabel: newItem.durationLabel,
+        durationHours: hours,
         levelLabel: newItem.levelLabel,
         standardRef: newItem.standardRef,
         credentialCode: newItem.credentialCode,
@@ -399,22 +484,147 @@ export function AdminDashboard({
         audioGenerated: false,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
-      });
+      };
+      if (isCourse && typeof liveFee === 'number') {
+        firestorePayload.livePriceEgp = liveFee;
+      }
+      if (isCourse && liveSessionsLabel) {
+        firestorePayload.liveSessionsLabel = liveSessionsLabel;
+      }
+
+      await setDoc(doc(db, 'catalogItems', newId), firestorePayload);
 
       onItemCreated(newItem);
       setNewTitle('');
       setNewScript('');
-      await handleGenerateAndOptionalTelegram(newItem);
+      if (isCourse) {
+        setStatusFeedback(`تم نشر كورس "${newItem.title}" في قسم ${getCategoryLabel(newCategory)} بنجاح.`);
+      } else {
+        await handleGenerateAndOptionalTelegram(newItem);
+      }
     } catch (err) {
       try {
         handleFirestoreError(err, OperationType.CREATE, `catalogItems/${newId}`);
       } catch (wrapped) {
-        setStatusFeedback(wrapped instanceof Error ? wrapped.message : 'تعذر إضافة الحلقة.');
+        setStatusFeedback(wrapped instanceof Error ? wrapped.message : 'تعذر إضافة البرنامج.');
       }
     } finally {
       setCreatingEpisode(false);
     }
   }
+
+  async function handleConfirmDeleteCatalogItem() {
+    if (!deleteTarget) return;
+    const item = deleteTarget;
+    setDeletingItem(true);
+    setStatusFeedback(null);
+
+    try {
+      const isSeedItem = SEED_CATALOG.some((s) => s.id === item.id);
+      const ref = doc(db, 'catalogItems', item.id);
+      const snap = await getDoc(ref);
+
+      if (isSeedItem) {
+        if (snap.exists()) {
+          await updateDoc(ref, {
+            isDeleted: true,
+            updatedAt: serverTimestamp(),
+          });
+        } else {
+          const tombstonePayload: Record<string, unknown> = {
+            id: item.id,
+            category: item.category,
+            title: item.title,
+            subtitle: item.subtitle,
+            instructor: item.instructor,
+            durationLabel: item.durationLabel,
+            durationHours: item.durationHours ?? (item.category === 'advanced_course' ? 10 : 0.5),
+            levelLabel: item.levelLabel,
+            standardRef: item.standardRef,
+            credentialCode: item.credentialCode,
+            specialtyTitle: item.specialtyTitle,
+            priceEgp: item.priceEgp,
+            credentialFeeEgp: item.credentialFeeEgp,
+            description: item.description,
+            script: item.script,
+            isDeleted: true,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          };
+          if (typeof item.livePriceEgp === 'number') {
+            tombstonePayload.livePriceEgp = item.livePriceEgp;
+          }
+          if (item.liveSessionsLabel) {
+            tombstonePayload.liveSessionsLabel = item.liveSessionsLabel;
+          }
+          await setDoc(ref, tombstonePayload);
+        }
+      } else if (snap.exists()) {
+        await deleteDoc(ref);
+      }
+
+      onItemDeleted(item.id);
+      setDeleteTarget(null);
+      setStatusFeedback(
+        `تم مسح "${item.title}" نهائياً من كتالوج المنصة مع الاحتفاظ بكافة الشهادات الصادرة للمشتركين.`,
+      );
+    } catch (err) {
+      try {
+        handleFirestoreError(err, OperationType.DELETE, `catalogItems/${item.id}`);
+      } catch (wrapped) {
+        setStatusFeedback(
+          wrapped instanceof Error ? wrapped.message : 'تعذر مسح الكورس من قاعدة البيانات.',
+        );
+      }
+    } finally {
+      setDeletingItem(false);
+    }
+  }
+
+  async function handleSyncStats() {
+    setSyncingStats(true);
+    setStatusFeedback(null);
+    try {
+      const [usersCountSnap, credsCountSnap] = await Promise.all([
+        getCountFromServer(collection(db, 'users')),
+        getCountFromServer(collection(db, 'issuedCredentials')),
+      ]);
+      const nextStats: PlatformStats = {
+        subscribersCount: usersCountSnap.data().count,
+        certificatesCount: credsCountSnap.data().count,
+        baselineTrainingHours: Number(platformStats?.baselineTrainingHours ?? 0),
+      };
+      await setDoc(doc(db, 'platformStats', 'public'), {
+        ...nextStats,
+        updatedAt: serverTimestamp(),
+      });
+      onStatsSynced(nextStats);
+      setStatusFeedback(
+        `تم تحديث إحصائيات المنصة: ${nextStats.subscribersCount} مشترك، ${nextStats.certificatesCount} شهادة صادرة.`,
+      );
+    } catch (err) {
+      try {
+        handleFirestoreError(err, OperationType.WRITE, 'platformStats/public');
+      } catch (wrapped) {
+        setStatusFeedback(
+          wrapped instanceof Error ? wrapped.message : 'تعذر مزامنة إحصائيات المنصة.',
+        );
+      }
+    } finally {
+      setSyncingStats(false);
+    }
+  }
+
+  const managedCatalogItems = items.filter((item) => {
+    if (catalogFilter !== 'all' && item.category !== catalogFilter) return false;
+    if (!catalogSearch.trim()) return true;
+    const q = catalogSearch.trim().toLowerCase();
+    return (
+      item.title.toLowerCase().includes(q) ||
+      item.standardRef.toLowerCase().includes(q) ||
+      item.instructor.toLowerCase().includes(q)
+    );
+  });
 
   return (
     <section id="admin" className="max-w-6xl mx-auto px-4 sm:px-6 py-12 space-y-8">
@@ -425,11 +635,10 @@ export function AdminDashboard({
             <span className="font-mono-num ltr-inline">{user.email}</span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
-            لوحة إدارة المنصة وبث تليغرام والمدفوعات
+            لوحة إدارة المنصة وإعدادات التحكم والمدفوعات
           </h2>
           <p className="text-sm text-slate-600 mt-1">
-            مراجعة واعتماد تحويلات كاش وإنستا باي، توليد الصوت الدائم للحلقات، والنشر التلقائي
-            على قناة تليغرام.
+            مراجعة طلبات الدفع وحجوزات المدرب المباشرة، إدارة ومزيل الكورسات، ومزامنة الإحصائيات وبث تليغرام.
           </p>
         </div>
 
@@ -451,10 +660,155 @@ export function AdminDashboard({
         </div>
       )}
 
+      {/* Owner Control Settings: Course Deletion & Live Stats Sync */}
+      <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200">
+          <div>
+            <h3 className="text-lg font-bold text-slate-900">
+              إعدادات التحكم في الكورسات والحلقات والإحصائيات
+            </h3>
+            <p className="text-xs text-slate-600 mt-0.5">
+              إمكانية مسح أي كورس أو حلقة نهائياً من المنصة مع الحفاظ الكامل على الشهادات الصادرة مسبقاً للمشتركين.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            disabled={syncingStats}
+            onClick={() => void handleSyncStats()}
+            className="px-4 py-2 rounded-lg bg-[#0F172A] text-[#E5C158] border border-[#C59B38]/40 text-xs font-semibold hover:bg-slate-800 disabled:opacity-60 flex items-center gap-2 shrink-0"
+          >
+            {syncingStats ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <RefreshCw className="w-3.5 h-3.5" />
+            )}
+            <span>مزامنة إحصائيات المنصة الحية</span>
+          </button>
+        </div>
+
+        {/* Current Live Counts Summary Strip */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-[#F6F7F8] border border-slate-200 rounded-xl p-4 text-xs">
+          <div className="flex items-center gap-2">
+            <BarChart3 className="w-4 h-4 text-[#064E3B]" />
+            <span>
+              المشتركون المسجلون:{' '}
+              <strong className="font-mono-num">
+                {platformStats?.subscribersCount ?? 0}
+              </strong>
+            </span>
+          </div>
+          <div>
+            الشهادات الصادرة:{' '}
+            <strong className="font-mono-num">
+              {platformStats?.certificatesCount ?? 0}
+            </strong>
+          </div>
+          <div>
+            البرامج النشطة حالياً:{' '}
+            <strong className="font-mono-num">{items.length}</strong>
+          </div>
+        </div>
+
+        {/* Filter & Search Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-1.5 bg-[#EEF1F4] p-1 rounded-lg">
+            {(
+              [
+                { id: 'all', label: 'الكل' },
+                { id: 'free_podcast', label: CATEGORY_LABELS.free_podcast.title },
+                { id: 'paid_podcast', label: CATEGORY_LABELS.paid_podcast.title },
+                { id: 'advanced_course', label: CATEGORY_LABELS.advanced_course.title },
+              ] as const
+            ).map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setCatalogFilter(f.id)}
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                  catalogFilter === f.id
+                    ? 'bg-[#064E3B] text-white'
+                    : 'text-slate-700 hover:bg-white'
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+
+          <input
+            type="text"
+            value={catalogSearch}
+            onChange={(e) => setCatalogSearch(e.target.value)}
+            placeholder="تصفية بالعنوان أو المعيار..."
+            className="w-full sm:w-64 px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:outline-none focus:border-[#064E3B]"
+          />
+        </div>
+
+        {/* Active Courses & Episodes Table with Permanent Delete */}
+        {managedCatalogItems.length === 0 ? (
+          <p className="text-sm text-slate-500 py-4 text-center">
+            لا توجد برامج أو حلقات مطابقة في هذا القسم.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-right text-xs border-collapse">
+              <thead>
+                <tr className="bg-[#EEF1F4] text-slate-700 border-b border-slate-200">
+                  <th className="p-3 font-semibold">البرنامج / الحلقة</th>
+                  <th className="p-3 font-semibold">المسار</th>
+                  <th className="p-3 font-semibold">التسعير</th>
+                  <th className="p-3 font-semibold">المرجع</th>
+                  <th className="p-3 font-semibold">مسح نهائي</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200">
+                {managedCatalogItems.map((it) => (
+                  <tr key={it.id} className="hover:bg-slate-50">
+                    <td className="p-3">
+                      <div className="font-bold text-slate-900">{it.title}</div>
+                      <div className="text-[11px] text-slate-500">{it.instructor}</div>
+                    </td>
+                    <td className="p-3 font-semibold text-[#064E3B]">
+                      {getCategoryLabel(it.category)}
+                    </td>
+                    <td className="p-3 font-mono-num">
+                      {it.category === 'advanced_course' ? (
+                        <div>
+                          <div>ذاتي: {it.priceEgp} ج.م</div>
+                          <div className="text-[#064E3B] font-semibold">
+                            مع المدرب: {it.livePriceEgp ?? it.priceEgp} ج.م
+                          </div>
+                        </div>
+                      ) : (
+                        <span>اعتماد: {it.credentialFeeEgp} ج.م</span>
+                      )}
+                    </td>
+                    <td className="p-3 font-mono-num ltr-inline text-slate-600">
+                      {it.standardRef}
+                    </td>
+                    <td className="p-3">
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(it)}
+                        className="px-3 py-1.5 rounded-lg border border-red-300 text-red-700 font-semibold hover:bg-red-50 flex items-center gap-1"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>مسح</span>
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
       {/* Payment Verification Queue */}
       <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
         <h3 className="text-lg font-bold text-slate-900">
-          طلبات الدفع (كاش وإنستا باي) —{' '}
+          طلبات الدفع وحجوزات التدريب المباشر —{' '}
           <span className="font-mono-num">
             {paymentRequests.filter((p) => p.status === 'pending').length}
           </span>{' '}
@@ -469,7 +823,7 @@ export function AdminDashboard({
               <thead>
                 <tr className="bg-[#EEF1F4] text-slate-700 border-b border-slate-200">
                   <th className="p-3 font-semibold">المشترك</th>
-                  <th className="p-3 font-semibold">البرنامج / الاعتماد</th>
+                  <th className="p-3 font-semibold">البرنامج ونوع الاشتراك</th>
                   <th className="p-3 font-semibold">القناة والمحول</th>
                   <th className="p-3 font-semibold">المرجع</th>
                   <th className="p-3 font-semibold">المبلغ</th>
@@ -483,7 +837,18 @@ export function AdminDashboard({
                       <div className="font-semibold text-slate-900">{reqItem.userName}</div>
                       <div className="text-slate-500">{reqItem.userEmail}</div>
                     </td>
-                    <td className="p-3 font-medium text-slate-800">{reqItem.itemTitle}</td>
+                    <td className="p-3 space-y-1">
+                      <div className="font-medium text-slate-800">{reqItem.itemTitle}</div>
+                      {reqItem.enrollmentMode === 'live_instructor' ? (
+                        <div className="text-[11px] font-semibold text-[#064E3B]">
+                          حجز أونلاين تفاعلي مع المدرب · واتساب:{' '}
+                          <span className="font-mono-num">{reqItem.bookingPhone || '—'}</span>
+                          {reqItem.preferredSchedule && ` (${reqItem.preferredSchedule})`}
+                        </div>
+                      ) : (
+                        <div className="text-[11px] text-slate-500">القراءة والاستماع الذاتي</div>
+                      )}
+                    </td>
                     <td className="p-3">
                       <div>{reqItem.paymentMethod}</div>
                       <div className="font-mono-num text-slate-500">{reqItem.senderAccount}</div>
@@ -534,26 +899,26 @@ export function AdminDashboard({
         )}
       </div>
 
-      {/* Podcast Audio Studio & Telegram Channel Sync */}
+      {/* Create New Episode or Technical Course + Telegram Sync */}
       <div className="grid lg:grid-cols-12 gap-6 items-start">
         <form
           onSubmit={handleCreateEpisode}
           className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 space-y-4"
         >
           <h3 className="text-lg font-bold text-slate-900">
-            إضافة حلقة بودكاست جديدة وتوليد صوتها
+            إضافة حلقة أو كورس تأهيل فني جديد
           </h3>
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              عنوان الحلقة
+              عنوان الحلقة / الكورس
             </label>
             <input
               type="text"
               required
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
-              placeholder="مثال: الحلقة ٤: سلامة الرافعات والأحمال الثقيلة"
+              placeholder="مثال: سلامة الرافعات والأحمال الثقيلة"
               className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-[#064E3B]"
             />
           </div>
@@ -563,16 +928,29 @@ export function AdminDashboard({
               <label className="block text-xs font-semibold text-slate-700 mb-1">القسم</label>
               <select
                 value={newCategory}
-                onChange={(e) => setNewCategory(e.target.value as CatalogCategory)}
+                onChange={(e) => {
+                  const next = e.target.value as CatalogCategory;
+                  setNewCategory(next);
+                  if (next === 'advanced_course') {
+                    setNewFee('450');
+                    setNewDurationHours('12');
+                  } else {
+                    setNewFee(next === 'paid_podcast' ? '250' : '150');
+                    setNewDurationHours('0.5');
+                  }
+                }}
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:border-[#064E3B]"
               >
-                <option value="free_podcast">البودكاست المجاني</option>
-                <option value="paid_podcast">البودكاست المدفوع</option>
+                <option value="free_podcast">{CATEGORY_LABELS.free_podcast.title}</option>
+                <option value="paid_podcast">{CATEGORY_LABELS.paid_podcast.title}</option>
+                <option value="advanced_course">{CATEGORY_LABELS.advanced_course.title}</option>
               </select>
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                رسوم الاعتماد (ج.م)
+                {newCategory === 'advanced_course'
+                  ? 'سعر القراءة والاستماع (ج.م)'
+                  : 'رسوم الاعتماد (ج.م)'}
               </label>
               <input
                 type="number"
@@ -583,29 +961,99 @@ export function AdminDashboard({
             </div>
           </div>
 
+          {newCategory === 'advanced_course' && (
+            <div className="p-3.5 rounded-lg bg-[#F6F7F8] border border-slate-200 space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    سعر الأونلاين التفاعلي مع المدرب (ج.م)
+                  </label>
+                  <input
+                    type="number"
+                    value={newLivePrice}
+                    onChange={(e) => setNewLivePrice(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-mono-num focus:outline-none focus:border-[#064E3B]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    عدد ساعات التدريب
+                  </label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    value={newDurationHours}
+                    onChange={(e) => setNewDurationHours(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-mono-num focus:outline-none focus:border-[#064E3B]"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  وصف الجلسات المباشرة مع المدرب
+                </label>
+                <input
+                  type="text"
+                  value={newLiveSessionsLabel}
+                  onChange={(e) => setNewLiveSessionsLabel(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs focus:outline-none focus:border-[#064E3B]"
+                />
+              </div>
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">المدرب / المقدم</label>
+              <input
+                type="text"
+                value={newInstructor}
+                onChange={(e) => setNewInstructor(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs focus:outline-none focus:border-[#064E3B]"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">المواصفة القياسية</label>
+              <input
+                type="text"
+                value={newStandardRef}
+                onChange={(e) => setNewStandardRef(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs ltr-inline focus:outline-none focus:border-[#064E3B]"
+              />
+            </div>
+          </div>
+
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              نص الحلقة (يدعم الحوار: المذيع: / الضيف:)
+              {newCategory === 'advanced_course'
+                ? 'الوصف والمنهج العلمي للكورس'
+                : 'نص الحلقة (يدعم الحوار: المذيع: / الضيف:)'}
             </label>
             <textarea
               required
               rows={4}
               value={newScript}
               onChange={(e) => setNewScript(e.target.value)}
-              placeholder={'المذيع: أهلاً بكم في حلقة جديدة من Safe Era...\nالضيف: اليوم نناقش...'}
+              placeholder={
+                newCategory === 'advanced_course'
+                  ? 'اشرح محاور الكورس والمواصفة الدولية المعتمدة...'
+                  : 'المذيع: أهلاً بكم في حلقة جديدة من Safe Era...\nالضيف: اليوم نناقش...'
+              }
               className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-[#064E3B]"
             />
           </div>
 
-          <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={autoPublishTg}
-              onChange={(e) => setAutoPublishTg(e.target.checked)}
-              className="accent-[#064E3B]"
-            />
-            <span>نشر الصوت تلقائياً على قناة تليغرام فور التوليد الأول</span>
-          </label>
+          {newCategory !== 'advanced_course' && (
+            <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={autoPublishTg}
+                onChange={(e) => setAutoPublishTg(e.target.checked)}
+                className="accent-[#064E3B]"
+              />
+              <span>نشر الصوت تلقائياً على قناة تليغرام فور التوليد الأول</span>
+            </label>
+          )}
 
           <button
             type="submit"
@@ -615,12 +1063,16 @@ export function AdminDashboard({
             {creatingEpisode ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>جارٍ الإنشاء وتوليد الصوت الدائم...</span>
+                <span>جارٍ الإضافة والحفظ...</span>
               </>
             ) : (
               <>
                 <Plus className="w-4 h-4" />
-                <span>إنشاء الحلقة وتوليد الصوت الدائم</span>
+                <span>
+                  {newCategory === 'advanced_course'
+                    ? 'نشر كورس التأهيل الفني'
+                    : 'إنشاء الحلقة وتوليد الصوت الدائم'}
+                </span>
               </>
             )}
           </button>
@@ -629,7 +1081,8 @@ export function AdminDashboard({
         <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-lg font-bold text-slate-900">
-              إدارة الصوت الدائم وبث قناة تليغرام (لكل حلقة)
+              إدارة الصوت الدائم وبث قناة تليغرام (حلقات {CATEGORY_LABELS.free_podcast.title} و{' '}
+              {CATEGORY_LABELS.paid_podcast.title})
             </h3>
             <label className="flex items-center gap-2 text-xs text-slate-600">
               <input
@@ -656,7 +1109,7 @@ export function AdminDashboard({
                     <div className="space-y-0.5 max-w-md">
                       <div className="text-sm font-bold text-slate-900">{ep.title}</div>
                       <div className="text-xs text-slate-500">
-                        {ep.category === 'paid_podcast' ? 'بودكاست مدفوع' : 'بودكاست مجاني'}
+                        {getCategoryLabel(ep.category)}
                         <span className="mx-1.5">·</span>
                         <span className={hasAudio ? 'text-[#047857] font-semibold' : ''}>
                           {hasAudio ? 'صوت محفوظ دائماً' : 'بانتظار التوليد الأول'}
@@ -765,6 +1218,57 @@ export function AdminDashboard({
           </div>
         )}
       </div>
+
+      {/* Confirmation Modal for Permanent Catalog Deletion */}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-xl max-w-md w-full p-6 space-y-4 shadow-xl">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5 text-red-700">
+                <AlertTriangle className="w-5 h-5 shrink-0" />
+                <h4 className="text-base font-bold text-slate-900">تأكيد مسح البرنامج نهائياً</h4>
+              </div>
+              <button
+                type="button"
+                disabled={deletingItem}
+                onClick={() => setDeleteTarget(null)}
+                className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-3.5 rounded-lg bg-red-50 border border-red-200 space-y-1.5 text-xs">
+              <div className="font-bold text-slate-900">{deleteTarget.title}</div>
+              <div className="text-slate-600">القسم: {getCategoryLabel(deleteTarget.category)}</div>
+              <p className="text-red-800 pt-1 leading-relaxed">
+                سيتم مسح هذا البرنامج نهائياً من كتالوج المنصة للجميع، مع الاحتفاظ بكافة الشهادات
+                الصادرة مسبقاً في محافظ المشتركين.
+              </p>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                disabled={deletingItem}
+                onClick={() => setDeleteTarget(null)}
+                className="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                تراجع
+              </button>
+              <button
+                type="button"
+                disabled={deletingItem}
+                onClick={() => void handleConfirmDeleteCatalogItem()}
+                className="px-4 py-2 rounded-lg bg-red-700 text-white text-xs font-semibold hover:bg-red-800 disabled:opacity-60 flex items-center gap-1.5"
+              >
+                {deletingItem && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>تأكيد المسح النهائي</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

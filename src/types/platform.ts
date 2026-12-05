@@ -1,11 +1,20 @@
 import type { CatalogCategory, PaymentMethodKey } from '../data/seedCatalog';
 
+export type EnrollmentMode = 'self_paced' | 'live_instructor';
+
 export interface UserProfile {
   uid: string;
   displayName: string;
   email: string;
   role: 'member' | 'admin';
   specialty?: string;
+}
+
+export interface PlatformStats {
+  subscribersCount: number;
+  certificatesCount: number;
+  baselineTrainingHours: number;
+  updatedAt?: unknown;
 }
 
 export interface QuizAttempt {
@@ -31,6 +40,9 @@ export interface PaymentRequest {
   paymentMethod: PaymentMethodKey;
   senderAccount: string;
   referenceNumber: string;
+  enrollmentMode?: EnrollmentMode;
+  bookingPhone?: string;
+  preferredSchedule?: string;
   notes?: string;
   status: 'pending' | 'approved' | 'rejected';
   reviewedBy?: string;
@@ -43,6 +55,7 @@ export interface Entitlement {
   itemId: string;
   paymentRequestId: string;
   grantedBy: string;
+  enrollmentMode?: EnrollmentMode;
 }
 
 export interface IssuedCredential {
@@ -188,4 +201,10 @@ export interface CourseStudyPack {
   chapters: StudyPackChapter[];
   flashcards: StudyPackCard[];
   generatedAt: string;
+}
+
+export interface PodcastQaMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
 }

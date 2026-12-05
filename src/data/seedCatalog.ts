@@ -1,5 +1,37 @@
 export type CatalogCategory = 'free_podcast' | 'paid_podcast' | 'advanced_course';
 
+export const CATEGORY_LABELS: Record<
+  CatalogCategory,
+  {
+    title: string;
+    shortTitle: string;
+    subtitle: string;
+  }
+> = {
+  free_podcast: {
+    title: 'لماذا السلامة',
+    shortTitle: 'لماذا السلامة (المجاني)',
+    subtitle:
+      'أول بودكاست عربي في السلامة المهنية · الاستماع والاختبار مجانيان، والشهادة والكارنيه برسوم اعتماد رمزية',
+  },
+  paid_podcast: {
+    title: 'بوابتك للمجال',
+    shortTitle: 'بوابتك للمجال',
+    subtitle:
+      'حلقات تخصصية معمقة لدخول مجال السلامة المهنية · الاستماع والاختبار مجانيان للجميع، والاعتماد الثلاثي برسوم رمزية',
+  },
+  advanced_course: {
+    title: 'التأهيل الفني',
+    shortTitle: 'التأهيل الفني',
+    subtitle:
+      'برامج التأهيل الفني والتطبيقي وفق OSHA و ISO 45001 و NFPA بسعرين: القراءة والاستماع الذاتي أو الحجز الأونلاين التفاعلي مع المدرب شخصياً',
+  },
+};
+
+export function getCategoryLabel(category: CatalogCategory): string {
+  return CATEGORY_LABELS[category]?.title || 'لماذا السلامة';
+}
+
 export interface QuizQuestion {
   id: string;
   question: string;
@@ -22,11 +54,14 @@ export interface CatalogItem {
   subtitle: string;
   instructor: string;
   durationLabel: string;
+  durationHours?: number;
   levelLabel: string;
   standardRef: string;
   credentialCode: string;
   specialtyTitle: string;
   priceEgp: number;
+  livePriceEgp?: number;
+  liveSessionsLabel?: string;
   credentialFeeEgp: number;
   description: string;
   script: string;
@@ -36,6 +71,7 @@ export interface CatalogItem {
   audioUrl?: string;
   telegramMessageId?: number | null;
   telegramPublishedAt?: string | null;
+  isDeleted?: boolean;
 }
 
 export const PAYMENT_CHANNELS = {
@@ -421,12 +457,15 @@ export const SEED_CATALOG: CatalogItem[] = [
     subtitle: 'برنامج مهني متكامل لتأهيل مديري ومهندسي السلامة المعتمدين',
     instructor: 'م. طارق المنشاوي · د. سلمى عبد الرحمن',
     durationLabel: '١٨ ساعة تدريبية · ٦ وحدات',
+    durationHours: 18,
     levelLabel: 'احترافي متقدم',
     standardRef: 'OSHA 30 · ISO 45001:2018',
     credentialCode: 'SE-AC-301',
     specialtyTitle: 'أخصائي معتمد OSHA & ISO 45001',
-    priceEgp: 890,
-    credentialFeeEgp: 890,
+    priceEgp: 490,
+    livePriceEgp: 1150,
+    liveSessionsLabel: '٦ جلسات أونلاين تفاعلية مباشرة مع المدرب شخصياً',
+    credentialFeeEgp: 490,
     description:
       'مسار تدريبي شامل يربط بين المعايير الفنية لـ OSHA وبنود نظام الإدارة ISO 45001:2018 مع نماذج تطبيقية جاهزة للتدقيق الداخلي وإدارة المقاولين في المشاريع الكبرى.',
     modules: [
@@ -492,12 +531,15 @@ export const SEED_CATALOG: CatalogItem[] = [
     subtitle: 'تصميم أنظمة الإنذار والإطفاء وتدريب فرق الطوارئ وفق NFPA',
     instructor: 'م. كريم الشناوي',
     durationLabel: '١٤ ساعة تدريبية · ٥ وحدات',
+    durationHours: 14,
     levelLabel: 'متقدم',
     standardRef: 'NFPA 10 · NFPA 101 · ERP',
     credentialCode: 'SE-AC-302',
     specialtyTitle: 'مهندس وقاية من الحرائق والطوارئ',
-    priceEgp: 750,
-    credentialFeeEgp: 750,
+    priceEgp: 420,
+    livePriceEgp: 980,
+    liveSessionsLabel: '٥ جلسات أونلاين تفاعلية مباشرة مع المدرب شخصياً',
+    credentialFeeEgp: 420,
     description:
       'كورس تخصصي يشرح تصنيف الحرائق، اختيار وتوزيع الطفايات وأنظمة الرشاشات، حساب مسارات الهروب ومعدلات التدفق، وقيادة مناورات الإخلاء.',
     modules: [
@@ -558,12 +600,15 @@ export const SEED_CATALOG: CatalogItem[] = [
     subtitle: 'قراءة بطاقات السلامة SDS وإدارة المخازن الكيميائية والانسكابات',
     instructor: 'د. سلمى عبد الرحمن',
     durationLabel: '١٢ ساعة تدريبية · ٤ وحدات',
+    durationHours: 12,
     levelLabel: 'متخصص',
     standardRef: 'GHS · HAZMAT · COSHH',
     credentialCode: 'SE-AC-303',
     specialtyTitle: 'أخصائي إدارة المواد الخطرة HAZMAT',
-    priceEgp: 680,
-    credentialFeeEgp: 680,
+    priceEgp: 390,
+    livePriceEgp: 900,
+    liveSessionsLabel: '٤ جلسات أونلاين تفاعلية مباشرة مع المدرب شخصياً',
+    credentialFeeEgp: 390,
     description:
       'تطبيق عملي للنظام العالمي المتوافق GHS، وفهم الأقسام الـ ١٦ لبطاقة بيانات السلامة SDS، وجداول التوافق التخزيني واحتواء الانسكابات الكيميائية.',
     modules: [

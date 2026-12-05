@@ -58,10 +58,10 @@ service cloud.firestore {
     function isValidCatalogItem(data) {
       return data.keys().hasAll(['id', 'category', 'title', 'priceEgp', 'credentialFeeEgp', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly([
-          'id', 'category', 'title', 'subtitle', 'instructor', 'durationLabel',
+          'id', 'category', 'title', 'subtitle', 'instructor', 'durationLabel', 'durationHours',
           'levelLabel', 'standardRef', 'credentialCode', 'specialtyTitle',
-          'priceEgp', 'credentialFeeEgp', 'description', 'script',
-          'audioGenerated', 'audioUrl', 'telegramMessageId', 'telegramPublishedAt',
+          'priceEgp', 'livePriceEgp', 'liveSessionsLabel', 'credentialFeeEgp', 'description', 'script',
+          'audioGenerated', 'audioUrl', 'telegramMessageId', 'telegramPublishedAt', 'isDeleted',
           'createdAt', 'updatedAt'
         ])
         && data.id is string && data.id.size() >= 1 && data.id.size() <= 64 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
@@ -70,11 +70,14 @@ service cloud.firestore {
         && (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 300))
         && (!('instructor' in data) || (data.instructor is string && data.instructor.size() <= 140))
         && (!('durationLabel' in data) || (data.durationLabel is string && data.durationLabel.size() <= 80))
+        && (!('durationHours' in data) || (data.durationHours is number && data.durationHours >= 0 && data.durationHours <= 1000))
         && (!('levelLabel' in data) || (data.levelLabel is string && data.levelLabel.size() <= 60))
         && (!('standardRef' in data) || (data.standardRef is string && data.standardRef.size() <= 120))
         && (!('credentialCode' in data) || (data.credentialCode is string && data.credentialCode.size() <= 40))
         && (!('specialtyTitle' in data) || (data.specialtyTitle is string && data.specialtyTitle.size() <= 140))
         && data.priceEgp is number && data.priceEgp >= 0 && data.priceEgp <= 100000
+        && (!('livePriceEgp' in data) || (data.livePriceEgp is number && data.livePriceEgp >= 0 && data.livePriceEgp <= 100000))
+        && (!('liveSessionsLabel' in data) || (data.liveSessionsLabel is string && data.liveSessionsLabel.size() <= 140))
         && data.credentialFeeEgp is number && data.credentialFeeEgp >= 0 && data.credentialFeeEgp <= 100000
         && (!('description' in data) || (data.description is string && data.description.size() <= 2000))
         && (!('script' in data) || (data.script is string && data.script.size() <= 6000))
@@ -82,6 +85,7 @@ service cloud.firestore {
         && (!('audioUrl' in data) || (data.audioUrl is string && data.audioUrl.size() <= 300))
         && (!('telegramMessageId' in data) || data.telegramMessageId == null || data.telegramMessageId is number)
         && (!('telegramPublishedAt' in data) || data.telegramPublishedAt == null || (data.telegramPublishedAt is string && data.telegramPublishedAt.size() <= 64))
+        && (!('isDeleted' in data) || data.isDeleted is bool)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -103,7 +107,7 @@ service cloud.firestore {
 
     function isValidPaymentRequest(data) {
       return data.keys().hasAll(['userId', 'userName', 'itemId', 'itemTitle', 'amountEgp', 'paymentMethod', 'senderAccount', 'referenceNumber', 'status', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['userId', 'userName', 'userEmail', 'itemId', 'itemTitle', 'amountEgp', 'paymentMethod', 'senderAccount', 'referenceNumber', 'notes', 'status', 'reviewedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'userName', 'userEmail', 'itemId', 'itemTitle', 'amountEgp', 'paymentMethod', 'senderAccount', 'referenceNumber', 'enrollmentMode', 'bookingPhone', 'preferredSchedule', 'notes', 'status', 'reviewedBy', 'createdAt', 'updatedAt'])
         && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
         && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 120
         && (!('userEmail' in data) || (data.userEmail is string && data.userEmail.size() <= 160))
@@ -113,6 +117,9 @@ service cloud.firestore {
         && data.paymentMethod in ['instapay', 'vodafone_cash', 'orange_cash', 'etisalat_cash', 'we_pay']
         && data.senderAccount is string && data.senderAccount.size() >= 3 && data.senderAccount.size() <= 120
         && data.referenceNumber is string && data.referenceNumber.size() >= 3 && data.referenceNumber.size() <= 120
+        && (!('enrollmentMode' in data) || data.enrollmentMode in ['self_paced', 'live_instructor'])
+        && (!('bookingPhone' in data) || (data.bookingPhone is string && data.bookingPhone.size() <= 40))
+        && (!('preferredSchedule' in data) || (data.preferredSchedule is string && data.preferredSchedule.size() <= 160))
         && (!('notes' in data) || (data.notes is string && data.notes.size() <= 500))
         && data.status in ['pending', 'approved', 'rejected']
         && (!('reviewedBy' in data) || (data.reviewedBy is string && data.reviewedBy.size() <= 160))
@@ -122,11 +129,12 @@ service cloud.firestore {
 
     function isValidEntitlement(data) {
       return data.keys().hasAll(['userId', 'itemId', 'paymentRequestId', 'grantedBy', 'createdAt'])
-        && data.keys().hasOnly(['userId', 'itemId', 'paymentRequestId', 'grantedBy', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'itemId', 'paymentRequestId', 'grantedBy', 'enrollmentMode', 'createdAt'])
         && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
         && data.itemId is string && data.itemId.size() >= 1 && data.itemId.size() <= 64 && data.itemId.matches('^[a-zA-Z0-9_\\-]+$')
         && data.paymentRequestId is string && data.paymentRequestId.size() >= 1 && data.paymentRequestId.size() <= 128
         && data.grantedBy is string && data.grantedBy.size() >= 1 && data.grantedBy.size() <= 160
+        && (!('enrollmentMode' in data) || data.enrollmentMode in ['self_paced', 'live_instructor'])
         && data.createdAt is timestamp;
     }
 
@@ -186,6 +194,15 @@ service cloud.firestore {
         && data.comment is string && data.comment.size() >= 3 && data.comment.size() <= 800
         && data.edited is bool
         && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPlatformStats(data) {
+      return data.keys().hasAll(['subscribersCount', 'certificatesCount', 'baselineTrainingHours', 'updatedAt'])
+        && data.keys().hasOnly(['subscribersCount', 'certificatesCount', 'baselineTrainingHours', 'updatedAt'])
+        && data.subscribersCount is int && data.subscribersCount >= 0 && data.subscribersCount <= 10000000
+        && data.certificatesCount is int && data.certificatesCount >= 0 && data.certificatesCount <= 10000000
+        && data.baselineTrainingHours is number && data.baselineTrainingHours >= 0 && data.baselineTrainingHours <= 10000000
         && data.updatedAt is timestamp;
     }
 
@@ -392,6 +409,38 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'comment', 'edited', 'updatedAt']);
       allow delete: if isVerifiedUser() && isValidId(reviewId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /platformStats/{statId} {
+      allow get: if isValidId(statId) && statId == 'public';
+      allow create: if isAdmin()
+        && isValidId(statId)
+        && statId == 'public'
+        && isValidPlatformStats(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(statId)
+        && statId == 'public'
+        && isValidPlatformStats(incoming())
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isVerifiedUser()
+            && incoming().subscribersCount == existing().subscribersCount + 1
+            && incoming().certificatesCount == existing().certificatesCount
+            && incoming().baselineTrainingHours == existing().baselineTrainingHours
+            && incoming().diff(existing()).affectedKeys().hasOnly(['subscribersCount', 'updatedAt'])
+            && !exists(/databases/$(database)/documents/users/$(request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid))
+          )
+          || (
+            isVerifiedUser()
+            && incoming().certificatesCount == existing().certificatesCount + 1
+            && incoming().subscribersCount == existing().subscribersCount
+            && incoming().baselineTrainingHours == existing().baselineTrainingHours
+            && incoming().diff(existing()).affectedKeys().hasOnly(['certificatesCount', 'updatedAt'])
+          )
+        );
     }
   }
 }

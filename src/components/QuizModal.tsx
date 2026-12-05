@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { AlertTriangle, Award, CheckCircle2, CreditCard, RefreshCw, X } from 'lucide-react';
-import { addDoc, collection, doc, setDoc, updateDoc } from 'firebase/firestore';
+import { addDoc, collection, doc, getDoc, increment, setDoc, updateDoc } from 'firebase/firestore';
 import type { CatalogItem } from '../data/seedCatalog';
-import type { IssuedCredential, QuizAttempt } from '../types/platform';
+import type { EnrollmentMode, IssuedCredential, QuizAttempt } from '../types/platform';
 import {
   db,
   handleFirestoreError,
@@ -19,7 +19,7 @@ interface QuizModalProps {
   hasEntitlement: boolean;
   existingCredential?: IssuedCredential;
   onClose: () => void;
-  onOpenPayment: (item: CatalogItem) => void;
+  onOpenPayment: (item: CatalogItem, mode?: EnrollmentMode) => void;
   onCredentialIssued: (credential: IssuedCredential) => void;
 }
 
@@ -108,6 +108,19 @@ export function QuizModal({
         read: false,
         createdAt: serverTimestamp(),
       });
+
+      try {
+        const statsRef = doc(db, 'platformStats', 'public');
+        const statsSnap = await getDoc(statsRef);
+        if (statsSnap.exists()) {
+          await updateDoc(statsRef, {
+            certificatesCount: increment(1),
+            updatedAt: serverTimestamp(),
+          });
+        }
+      } catch {
+        // Non-blocking stats counter update
+      }
 
       onCredentialIssued(credPayload);
     } catch (err) {
