@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Sparkles, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import type { CatalogItem } from '../data/seedCatalog';
 import type { User } from '../lib/firebase';
 
@@ -9,15 +9,15 @@ interface CatalogItemBannerProps {
   onSignInPrompt: () => void;
 }
 
-export function CatalogItemBanner({ item, user, onSignInPrompt }: CatalogItemBannerProps) {
+export function CatalogItemBanner({ item }: CatalogItemBannerProps) {
   const [bannerUrl, setBannerUrl] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
-    async function checkBanner() {
+    async function generateBannerAuto() {
       try {
+        setLoading(true);
         const res = await fetch('/api/catalog/generate-banner', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -34,52 +34,16 @@ export function CatalogItemBanner({ item, user, onSignInPrompt }: CatalogItemBan
           setBannerUrl(data.bannerUrl);
         }
       } catch {
-        // Silent initial check failure fallback
+        // Fallback silently if generation fails
+      } finally {
+        if (active) setLoading(false);
       }
     }
-    void checkBanner();
+    void generateBannerAuto();
     return () => {
       active = false;
     };
   }, [item.id]);
-
-  async function handleGenerateBanner() {
-    if (!user) {
-      onSignInPrompt();
-      return;
-    }
-    setLoading(true);
-    setErrorMsg(null);
-    try {
-      const token = await user.getIdToken();
-      const res = await fetch('/api/catalog/generate-banner', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          itemId: item.id,
-          title: item.title,
-          subtitle: item.subtitle,
-          standardRef: item.standardRef,
-        }),
-      });
-      const data = (await res.json()) as {
-        ok?: boolean;
-        bannerUrl?: string;
-        error?: string;
-      };
-      if (!res.ok || !data.bannerUrl) {
-        throw new Error(data.error || 'تعذر توليد البانر التوضيحي.');
-      }
-      setBannerUrl(data.bannerUrl);
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'تعذر توليد البانر التوضيحي بالذكاء الاصطناعي.');
-    } finally {
-      setLoading(false);
-    }
-  }
 
   return (
     <div className="relative aspect-video w-full bg-slate-900 rounded-lg overflow-hidden border border-slate-200 group">
@@ -92,39 +56,19 @@ export function CatalogItemBanner({ item, user, onSignInPrompt }: CatalogItemBan
         />
       ) : (
         <div className="w-full h-full bg-gradient-to-br from-[#064E3B]/90 via-[#0F172A] to-[#1E293B] flex flex-col items-center justify-center p-4 text-center space-y-2.5">
-          <div className="w-10 h-10 rounded-full bg-[#C59B38]/20 text-[#C59B38] flex items-center justify-center">
-            <Sparkles className="w-5 h-5" />
-          </div>
-          <div className="text-xs font-bold text-white leading-snug">
-            {item.title}
-          </div>
+          {loading ? (
+            <div className="flex flex-col items-center space-y-2">
+              <Loader2 className="w-6 h-6 text-[#C59B38] animate-spin" />
+              <span className="text-xs text-emerald-200/90">جاري توليد البانر التوضيحي بالذكاء الاصطناعي...</span>
+            </div>
+          ) : (
+            <div className="text-xs font-bold text-white leading-snug">
+              {item.title}
+            </div>
+          )}
           <div className="text-[11px] text-emerald-200/80 font-mono-num ltr-inline">
             {item.standardRef}
           </div>
-          <button
-            type="button"
-            disabled={loading}
-            onClick={handleGenerateBanner}
-            className="mt-1 px-3 py-1.5 rounded-md bg-[#C59B38] text-[#0B1120] text-[11px] font-bold hover:bg-[#D9B14E] transition-colors inline-flex items-center gap-1.5 shadow-xs disabled:opacity-60"
-          >
-            {loading ? (
-              <>
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                <span>جاري توليد البانر الميداني...</span>
-              </>
-            ) : (
-              <>
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>{user ? 'توليد بانر بالذكاء الاصطناعي' : 'سجّل لتوليد بانر الكورس'}</span>
-              </>
-            )}
-          </button>
-        </div>
-      )}
-
-      {errorMsg && (
-        <div className="absolute inset-x-2 bottom-2 bg-red-950/95 border border-red-700 text-white text-[10px] p-2 rounded">
-          {errorMsg}
         </div>
       )}
 
