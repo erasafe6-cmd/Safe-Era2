@@ -3,15 +3,12 @@ import QRCode from 'qrcode';
 import {
   AlertCircle,
   Award,
-  CheckCircle2,
-  Clock,
   Download,
   FileText,
   PenTool,
   Printer,
   RotateCcw,
   Share2,
-  ShieldCheck,
   Upload,
   UserCog,
   X,
@@ -130,8 +127,8 @@ export function CredentialStudioModal({
       margin: 1,
       errorCorrectionLevel: 'M',
       color: {
-        dark: '#0B5D4B',
-        light: '#FCFBF7',
+        dark: '#E8C46A',
+        light: '#0B0F17',
       },
     })
       .then((url) => {
@@ -254,21 +251,21 @@ export function CredentialStudioModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-      <div className="bg-white border border-slate-200 rounded-2xl max-w-5xl w-full p-5 sm:p-6 my-6 shadow-2xl print-container">
+    <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+      <div className="bg-slate-900 border border-slate-700 rounded-2xl max-w-5xl w-full p-5 sm:p-6 my-6 shadow-2xl print-container text-white">
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-200 no-print">
+        <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-800 no-print">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#0B5D4B]/10 text-[#0B5D4B] text-[11px] font-bold mb-1">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#E8C46A]/10 text-[#E8C46A] text-[11px] font-bold mb-1">
               <Award className="w-3.5 h-3.5" />
-              <span>International Professional Training Certificate</span>
+              <span>Official Safe Era Certificate Studio</span>
             </div>
-            <h3 className="text-xl font-bold text-slate-900">
-              استوديو الشهادات الأكاديمية الدولية — Safe Era Academy
+            <h3 className="text-xl font-bold text-white">
+              استوديو الشهادة الرسمية — Safe Era Academy
             </h3>
-            <p className="text-sm text-slate-600 mt-0.5">
-              شهادة إتمام التدريب المهني المعرّفة باللغة الإنجليزية (A4 Landscape · 300 DPI) · كود الشهادة:{' '}
-              <span className="font-mono-num font-bold text-[#0B5D4B] ltr-inline">
+            <p className="text-sm text-slate-300 mt-0.5">
+              توليد الشهادة باستخدام الخلفية الرسمية الثابتة مع إدراج البيانات تلقائياً · كود الشهادة:{' '}
+              <span className="font-mono-num font-bold text-[#E8C46A] ltr-inline">
                 {certData.certificateId}
               </span>
             </p>
@@ -277,31 +274,31 @@ export function CredentialStudioModal({
             type="button"
             onClick={onClose}
             aria-label="إغلاق نافذة الشهادة"
-            className="p-2 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+            className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* English Name & Optional Founder Signature Controls */}
-        <div className="bg-[#EEF1F4] border border-slate-200 rounded-xl p-4 my-3 no-print space-y-3">
+        {/* English Name Controls */}
+        <div className="bg-slate-800/80 border border-slate-700 rounded-xl p-4 my-3 no-print space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <label
                 htmlFor="cert-english-name-input"
-                className="text-xs font-bold text-slate-900 block"
+                className="text-xs font-bold text-slate-200 block"
               >
-                الاسم الكامل بالإنجليزية المطبوع على الشهادة الدولية (Full Name on Certificate):
+                الاسم الكامل بالإنجليزية (student_name):
               </label>
-              <span className="text-[11px] text-slate-600">
-                تُصدر الشهادة باللغة الإنجليزية وفق المعايير العالمية (كود المشترك: {studentCode}).
+              <span className="text-[11px] text-slate-400">
+                يتم إسقاط الاسم وتنسيقه تلقائياً في منتصف الشهادة بالخط الرسمي.
               </span>
             </div>
             {onOpenProfile && (
               <button
                 type="button"
                 onClick={onOpenProfile}
-                className="px-2.5 py-1 rounded-lg bg-[#0F172A] text-[#E5C158] text-xs font-semibold hover:bg-slate-800 transition-colors flex items-center gap-1 shrink-0"
+                className="px-2.5 py-1 rounded-lg bg-slate-700 text-[#E8C46A] text-xs font-semibold hover:bg-slate-600 transition-colors flex items-center gap-1 shrink-0"
               >
                 <UserCog className="w-3.5 h-3.5" />
                 <span>تعديل الملف الشخصي</span>
@@ -324,58 +321,24 @@ export function CredentialStudioModal({
                   // Ignore
                 }
               }}
-              placeholder="e.g. Mohamed Zain Alabedin"
-              className="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 bg-white font-semibold text-slate-900 placeholder:font-normal focus:outline-none focus:border-[#0B5D4B]"
+              placeholder="e.g. Mohamed Ali Zain Alabedin"
+              className="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-600 bg-slate-900 font-semibold text-white placeholder:font-normal focus:outline-none focus:border-[#E8C46A]"
             />
           </div>
 
           {isAdmin && (
-            <div className="pt-2 border-t border-slate-300/80 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-xs text-slate-800">
-                <PenTool className="w-4 h-4 text-[#0B5D4B] shrink-0" />
-                <span className="font-bold">توقيع المؤسس الرسمي (Mohamed Zain Alabedin):</span>
-                <span className="text-slate-600">
-                  {localSignatureUrl
-                    ? 'تم رفع صورة التوقيع المخصصة وتطبيقها على الشهادة'
-                    : 'يتم استخدام التوقيع الخطي الافتراضي'}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <label className="px-3 py-1.5 rounded-lg bg-[#0B5D4B] text-white text-[11px] font-semibold hover:bg-[#094a3c] cursor-pointer flex items-center gap-1.5">
-                  <Upload className="w-3.5 h-3.5" />
-                  <span>
-                    {savingSignature
-                      ? 'جارٍ الحفظ...'
-                      : localSignatureUrl
-                        ? 'تبديل صورة التوقيع'
-                        : 'رفع صورة التوقيع'}
-                  </span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => void handleSignatureUpload(e)}
-                    className="hidden"
-                  />
-                </label>
-                {localSignatureUrl && (
-                  <button
-                    type="button"
-                    disabled={savingSignature}
-                    onClick={() => void handleResetSignature()}
-                    className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 text-[11px] font-semibold hover:bg-slate-50 flex items-center gap-1"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    <span>استعادة الافتراضي</span>
-                  </button>
-                )}
+            <div className="pt-2 border-t border-slate-700 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-xs text-slate-300">
+                <PenTool className="w-4 h-4 text-[#E8C46A] shrink-0" />
+                <span className="font-bold">توقيع المؤسس المدمج:</span>
+                <span className="text-slate-400">التوقيع والختم والإطار ثابتة تماماً في الخلفية الرسمية.</span>
               </div>
             </div>
           )}
 
           {photoError && (
-            <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-300 text-xs font-semibold text-amber-900 flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0 text-amber-700" />
+            <div className="p-2.5 rounded-lg bg-amber-950 border border-amber-800 text-xs font-semibold text-amber-200 flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 text-amber-400" />
               <span>{photoError}</span>
             </div>
           )}
@@ -383,9 +346,9 @@ export function CredentialStudioModal({
 
         {/* Action Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-3 py-3 no-print">
-          <div className="text-xs font-bold text-[#0B5D4B] flex items-center gap-2">
-            <Award className="w-4 h-4 text-[#C89B3C]" />
-            <span>معاينة شهادة الإنجاز الرسمية (Professional Certificate of Completion)</span>
+          <div className="text-xs font-bold text-[#E8C46A] flex items-center gap-2">
+            <Award className="w-4 h-4 text-[#E8C46A]" />
+            <span>معاينة الشهادة الرسمية بخلفية Safe Era الثابتة</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -393,30 +356,30 @@ export function CredentialStudioModal({
               type="button"
               disabled={downloading !== null}
               onClick={() => void handleDownload('certificate_pdf')}
-              className="px-4 py-2 rounded-lg bg-[#0B5D4B] text-white text-xs font-semibold hover:bg-[#094a3c] disabled:opacity-50 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-md"
+              className="px-4 py-2 rounded-lg bg-[#E8C46A] text-slate-950 text-xs font-bold hover:bg-[#d8b45a] disabled:opacity-50 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-md"
             >
-              <FileText className="w-4 h-4 text-[#E7C873]" />
+              <FileText className="w-4 h-4" />
               <span>
                 {downloading === 'certificate_pdf'
-                  ? 'جارٍ التصدير 300 DPI...'
-                  : 'تصدير PDF للطباعة (A4 · 300 DPI)'}
+                  ? 'جارٍ التصدير PDF...'
+                  : 'طباعة / تحميل PDF'}
               </span>
             </button>
             <button
               type="button"
               disabled={downloading !== null}
               onClick={() => void handleDownload('certificate_png')}
-              className="px-3.5 py-2 rounded-lg border border-[#C89B3C] bg-[#FCFBF7] text-[#0B5D4B] text-xs font-semibold hover:bg-amber-50/70 disabled:opacity-50 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              className="px-3.5 py-2 rounded-lg border border-[#E8C46A]/50 bg-slate-800 text-[#E8C46A] text-xs font-bold hover:bg-slate-700 disabled:opacity-50 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
               <Download className="w-4 h-4" />
               <span>
-                {downloading === 'certificate_png' ? 'جارٍ التحميل...' : 'صورة LinkedIn (PNG)'}
+                {downloading === 'certificate_png' ? 'جارٍ التحميل...' : 'تحميل PNG'}
               </span>
             </button>
             <button
               type="button"
               onClick={() => window.print()}
-              className="px-3.5 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              className="px-3.5 py-2 rounded-lg border border-slate-600 text-slate-200 text-xs font-bold hover:bg-slate-800 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
               <Printer className="w-4 h-4" />
               <span>طباعة</span>
@@ -424,314 +387,206 @@ export function CredentialStudioModal({
           </div>
         </div>
 
-        {/* Certificate Preview Stage */}
-        <div className="bg-[#EEF1F4] rounded-xl p-3 sm:p-5 flex flex-col items-center justify-center border border-slate-200">
+        {/* Certificate Preview Stage (Fixed Official Background + Absolute Positioned Variables) */}
+        <div className="bg-slate-950 rounded-2xl p-3 sm:p-5 flex flex-col items-center justify-center border border-slate-800">
           <div
             dir="ltr"
-            className="certificate-ivory-sheet font-cert-sans w-full max-w-[890px] aspect-[297/210] bg-[#FCFBF7] text-[#111827] relative overflow-hidden shadow-2xl select-none p-2 sm:p-3"
+            className="relative w-full max-w-[890px] aspect-[297/210] overflow-hidden shadow-2xl select-none"
             style={{
-              background:
-                'radial-gradient(circle at 50% 48%, #FDFCF8 0%, #FCFBF7 66%, #F5F1E5 100%)',
+              backgroundImage: 'url(/assets/aistudio/certificate-bg.png)',
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
             }}
           >
-            {/* Subtle 3%-5% opacity Vector Engineering Line-Art & Center Logo Watermark */}
-            <svg
-              viewBox="0 0 1122 794"
-              aria-hidden="true"
-              className="absolute inset-0 w-full h-full pointer-events-none"
+            {/* 1. {{student_name}} */}
+            <div
+              className="absolute font-cert-serif uppercase tracking-[2px] font-bold text-center text-white"
+              style={{
+                top: '46%',
+                left: '50%',
+                transform: 'translate(-50%, -50%)',
+                fontSize: 'clamp(20px, 4.2vw, 38px)',
+                width: '80%',
+                textShadow: '0 2px 8px rgba(0,0,0,0.6)',
+              }}
             >
-              {/* Left tower crane & vessel line-art */}
-              <g
-                stroke="#0B5D4B"
-                strokeWidth="1.2"
-                fill="none"
-                opacity="0.045"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+              {certData.studentEnglishName}
+            </div>
+
+            {/* 2. {{course_name}} */}
+            <div
+              className="absolute font-cert-serif tracking-[1px] font-semibold text-center text-[#E8C46A]"
+              style={{
+                top: '58%',
+                left: '50%',
+                transform: 'translate(-50%, -50%)',
+                fontSize: 'clamp(14px, 2.6vw, 22px)',
+                width: '80%',
+                textShadow: '0 2px 6px rgba(0,0,0,0.6)',
+              }}
+            >
+              {certData.courseEnglishTitle}
+            </div>
+
+            {/* 6. {{assessment_score}} & {{certificate_level}} */}
+            <div
+              className="absolute font-sans text-center text-[#C9C9C9]"
+              style={{
+                top: '63%',
+                left: '50%',
+                transform: 'translate(-50%, -50%)',
+                fontSize: 'clamp(9px, 1.4vw, 12px)',
+                letterSpacing: '0.5px',
+              }}
+            >
+              Score: {certData.assessmentScoreLabel} &nbsp;|&nbsp; Level: {certData.certificateLevel}
+            </div>
+
+            {/* 3. {{certificate_id}} */}
+            <div
+              className="absolute text-center"
+              style={{
+                top: '80.5%',
+                left: '21%',
+                transform: 'translateX(-50%)',
+              }}
+            >
+              <div
+                style={{
+                  color: '#E8C46A',
+                  fontSize: '8px',
+                  fontWeight: 700,
+                  letterSpacing: '0.5px',
+                  textTransform: 'uppercase',
+                  marginBottom: '2px',
+                }}
               >
-                <rect x="76" y="182" width="22" height="482" />
-                <path d="M76 196 L98 220 M98 196 L76 220 M76 236 L98 260 M98 236 L76 260 M76 276 L98 300 M98 276 L76 300 M76 316 L98 340 M98 316 L76 340" />
-                <path d="M36 182 L245 182 L245 168 L87 152 L36 182" />
-                <path d="M87 128 L44 182 M87 128 L205 177 M208 182 L208 265" />
-                <circle cx="208" cy="272" r="6" />
-                <rect x="116" y="570" width="38" height="94" rx="19" />
-                <path d="M154 598 H182 V638" />
-              </g>
-
-              {/* Right structural steel framework & hard-hat line-art */}
-              <g stroke="#C89B3C" strokeWidth="1.2" fill="none" opacity="0.052">
-                <path d="M915 198 V660 M952 198 V660 M989 198 V660 M1026 198 V660" />
-                <path d="M915 246 H1026 M915 304 H1026 M915 362 H1026 M915 420 H1026 M915 478 H1026" />
-              </g>
-              <g stroke="#0B5D4B" strokeWidth="1.2" fill="none" opacity="0.045">
-                <path d="M948 156 A38 38 0 0 1 1024 156" />
-                <ellipse cx="986" cy="158" rx="48" ry="7" />
-              </g>
-            </svg>
-
-            {/* Subtle centered Safe Era watermark logo (4% opacity) */}
-            <img
-              src="/assets/aistudio/logo_b3db4c48.png"
-              alt=""
-              aria-hidden="true"
-              referrerPolicy="no-referrer"
-              className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[38%] max-w-[330px] aspect-square object-contain opacity-[0.042]"
-            />
-
-            {/* Marginal Texts matching exact reference design */}
-            <div className="absolute top-20 sm:top-24 left-3 sm:left-6 text-[7px] sm:text-[9.5px] font-bold text-[#0B5D4B] tracking-widest uppercase leading-tight text-left pointer-events-none select-none opacity-85">
-              LEARN<br />DEVELOP<br />LEAD<br />STAY SAFE
-            </div>
-            <div className="absolute top-20 sm:top-24 right-3 sm:left-auto right-3 sm:right-6 text-[7px] sm:text-[9.5px] font-bold text-[#0B5D4B] tracking-widest uppercase leading-tight text-right pointer-events-none select-none opacity-85">
-              PEOPLE<br />PROCESSES<br />SAFER<br />TOMORROWS
-            </div>
-            <div className="absolute top-1/2 -translate-y-1/2 left-3 sm:left-6 text-[7px] sm:text-[9.5px] font-bold text-[#0B5D4B] tracking-widest uppercase leading-tight text-left pointer-events-none select-none opacity-85">
-              SAFETY<br />BUILDS<br />BETTER<br />FUTURES
-            </div>
-            <div className="absolute top-1/2 -translate-y-1/2 right-3 sm:right-6 text-[7px] sm:text-[9.5px] font-bold text-[#0B5D4B] tracking-widest uppercase leading-tight text-right pointer-events-none select-none opacity-85">
-              KNOWLEDGE<br />CREATES<br />SAFER<br />WORKPLACES
-            </div>
-            <div className="absolute bottom-24 sm:bottom-32 right-3 sm:right-6 text-[7px] sm:text-[9.5px] font-bold text-[#0B5D4B] tracking-widest uppercase leading-tight text-right pointer-events-none select-none opacity-85">
-              A SAFER<br />TOMORROW<br />TOGETHER
+                CERTIFICATE ID
+              </div>
+              <div
+                style={{
+                  fontFamily: "'Inter', sans-serif",
+                  fontSize: '11px',
+                  fontWeight: 600,
+                  color: '#FFFFFF',
+                }}
+              >
+                {certData.certificateId}
+              </div>
             </div>
 
-            {/* Outer Dark Green Border */}
-            <div className="relative z-10 w-full h-full border-[5px] sm:border-[6px] border-[#0B5D4B] p-1">
-              {/* Secondary Dark Green Hairline */}
-              <div className="w-full h-full border border-[#0B5D4B] p-1">
-                {/* Inner Gold Border */}
-                <div className="relative w-full h-full border-2 border-[#C89B3C] px-5 sm:px-9 py-3.5 sm:py-5 flex flex-col justify-between">
-                  {/* Refined Corner Geometric Brackets */}
-                  <span className="pointer-events-none absolute top-2 left-2 w-5 h-5 border-t-2 border-l-2 border-[#0B5D4B]" />
-                  <span className="pointer-events-none absolute top-2 right-2 w-5 h-5 border-t-2 border-r-2 border-[#0B5D4B]" />
-                  <span className="pointer-events-none absolute bottom-2 left-2 w-5 h-5 border-b-2 border-l-2 border-[#0B5D4B]" />
-                  <span className="pointer-events-none absolute bottom-2 right-2 w-5 h-5 border-b-2 border-r-2 border-[#0B5D4B]" />
+            {/* 4. {{issue_date}} */}
+            <div
+              className="absolute text-center"
+              style={{
+                top: '80.5%',
+                left: '50%',
+                transform: 'translateX(-50%)',
+              }}
+            >
+              <div
+                style={{
+                  color: '#E8C46A',
+                  fontSize: '8px',
+                  fontWeight: 700,
+                  letterSpacing: '0.5px',
+                  textTransform: 'uppercase',
+                  marginBottom: '2px',
+                }}
+              >
+                ISSUE DATE
+              </div>
+              <div
+                style={{
+                  fontFamily: "'Inter', sans-serif",
+                  fontSize: '11px',
+                  fontWeight: 600,
+                  color: '#FFFFFF',
+                }}
+              >
+                {certData.issueDateEnglish}
+              </div>
+            </div>
 
-                  {/* Top Center Academy Masthead */}
-                  <div className="text-center flex flex-col items-center">
-                    <img
-                      src="/assets/aistudio/logo_b3db4c48.png"
-                      alt="Safe Era Logo"
-                      referrerPolicy="no-referrer"
-                      className="w-10 h-10 sm:w-12 sm:h-12 object-contain mb-1"
-                    />
-                    <div className="text-[11px] sm:text-xs font-bold tracking-[0.32em] text-[#0B5D4B] uppercase">
-                      SAFE ERA
-                    </div>
-                    <div className="text-[8px] sm:text-[9px] font-bold tracking-[0.22em] text-[#111827] uppercase mt-0.5">
-                      OCCUPATIONAL SAFETY &amp; HEALTH ACADEMY
-                    </div>
-                    <div className="text-[7px] sm:text-[8px] font-semibold tracking-[0.26em] text-[#C89B3C] uppercase mt-0.5">
-                      A SAFER TOMORROW TOGETHER
-                    </div>
-                    <div className="w-56 sm:w-72 h-px bg-[#C89B3C]/70 mt-1.5" />
-                  </div>
+            {/* 5. {{training_hours}} */}
+            <div
+              className="absolute text-center"
+              style={{
+                top: '80.5%',
+                left: '78%',
+                transform: 'translateX(-50%)',
+              }}
+            >
+              <div
+                style={{
+                  color: '#E8C46A',
+                  fontSize: '8px',
+                  fontWeight: 700,
+                  letterSpacing: '0.5px',
+                  textTransform: 'uppercase',
+                  marginBottom: '2px',
+                }}
+              >
+                TRAINING HOURS
+              </div>
+              <div
+                style={{
+                  fontFamily: "'Inter', sans-serif",
+                  fontSize: '11px',
+                  fontWeight: 600,
+                  color: '#FFFFFF',
+                }}
+              >
+                {certData.trainingHoursLabel}
+              </div>
+            </div>
 
-                  {/* Main Title */}
-                  <div className="text-center">
-                    <h4 className="text-lg sm:text-[26px] font-bold tracking-[0.06em] text-[#0B5D4B] leading-none uppercase">
-                      PROFESSIONAL CERTIFICATE
-                    </h4>
-                    <div className="text-[10px] sm:text-xs font-bold tracking-[0.34em] text-[#C89B3C] uppercase mt-1">
-                      OF COMPLETION
-                    </div>
-                    <div className="flex items-center justify-center gap-2 mt-1.5">
-                      <span className="w-24 sm:w-36 h-px bg-[#C89B3C]" />
-                      <span className="w-1.5 h-1.5 bg-[#0B5D4B] rotate-45 inline-block" />
-                      <span className="w-24 sm:w-36 h-px bg-[#C89B3C]" />
-                    </div>
-                  </div>
-
-                  {/* Recipient & Course Core Body */}
-                  <div className="text-center space-y-1.5 sm:space-y-2 my-auto">
-                    <div className="text-[8px] sm:text-[9.5px] font-semibold tracking-[0.22em] text-slate-600 uppercase">
-                      THIS CERTIFICATE IS PROUDLY PRESENTED TO
-                    </div>
-
-                    <div className="inline-block border-b-2 border-[#C89B3C] px-4 sm:px-8 pb-1">
-                      <div className="font-cert-serif font-bold text-2xl sm:text-[38px] leading-tight text-[#111827]">
-                        {certData.studentEnglishName}
-                      </div>
-                    </div>
-
-                    <div className="text-[8px] sm:text-[9px] font-semibold tracking-[0.18em] text-slate-600 uppercase pt-0.5">
-                      FOR SUCCESSFULLY COMPLETING THE PROFESSIONAL TRAINING PROGRAM
-                    </div>
-
-                    <div className="text-xs sm:text-[15px] font-bold text-[#0B5D4B] max-w-xl mx-auto leading-snug">
-                      {certData.courseEnglishTitle}
-                    </div>
-
-                    <p className="text-[7px] sm:text-[8.5px] font-medium tracking-[0.05em] text-slate-700 max-w-2xl mx-auto leading-relaxed uppercase">
-                      AND DEMONSTRATING THE REQUIRED KNOWLEDGE, COMPETENCY, AND COMMITMENT TO
-                      WORKPLACE SAFETY STANDARDS ESTABLISHED BY SAFE ERA OCCUPATIONAL SAFETY
-                      &amp; HEALTH ACADEMY.
-                    </p>
-
-                    {/* Three Certificate Metrics */}
-                    <div className="max-w-xl mx-auto rounded-lg border border-[#C89B3C]/45 bg-[#0B5D4B]/[0.03] px-3 py-1.5 sm:py-2 grid grid-cols-3 divide-x divide-[#C89B3C]/35">
-                      <div className="flex items-center justify-center gap-1.5 px-2">
-                        <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#0B5D4B] shrink-0" />
-                        <div className="text-left">
-                          <div className="text-[6.5px] sm:text-[7.5px] font-semibold text-slate-500 tracking-wider uppercase">
-                            TRAINING HOURS
-                          </div>
-                          <div className="text-[9.5px] sm:text-xs font-bold text-[#111827]">
-                            {certData.trainingHoursLabel}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center justify-center gap-1.5 px-2">
-                        <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#0B5D4B] shrink-0" />
-                        <div className="text-left">
-                          <div className="text-[6.5px] sm:text-[7.5px] font-semibold text-slate-500 tracking-wider uppercase">
-                            ASSESSMENT SCORE
-                          </div>
-                          <div className="text-[9.5px] sm:text-xs font-bold text-[#111827]">
-                            {certData.assessmentScoreLabel}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center justify-center gap-1.5 px-2">
-                        <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#0B5D4B] shrink-0" />
-                        <div className="text-left">
-                          <div className="text-[6.5px] sm:text-[7.5px] font-semibold text-slate-500 tracking-wider uppercase">
-                            CERTIFICATE LEVEL
-                          </div>
-                          <div className="text-[9.5px] sm:text-xs font-bold text-[#111827]">
-                            {certData.certificateLevel}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Bottom 3-Column Row: Verification | Gold Seal | Founder Signature */}
-                  <div className="grid grid-cols-12 items-end gap-2 pt-1">
-                    {/* Bottom Left: Verification + Real QR */}
-                    <div className="col-span-5 flex items-center gap-2.5 text-left">
-                      <div className="w-14 h-14 sm:w-16 sm:h-16 rounded border border-[#C89B3C] bg-[#FCFBF7] p-0.5 shrink-0 flex items-center justify-center">
-                        {qrPreviewUrl ? (
-                          <img
-                            src={qrPreviewUrl}
-                            alt="Certificate Verification QR Code"
-                            className="w-full h-full object-contain"
-                          />
-                        ) : (
-                          <span className="text-[8px] font-mono text-slate-400">QR</span>
-                        )}
-                      </div>
-                      <div className="space-y-0.5 min-w-0">
-                        <div className="text-[7px] sm:text-[8px] font-bold tracking-wider text-[#0B5D4B] uppercase">
-                          CREDENTIAL VERIFICATION
-                        </div>
-                        <div className="font-mono-num text-[7.5px] sm:text-[8.5px] text-[#111827] truncate">
-                          Certificate ID: {certData.certificateId}
-                        </div>
-                        <div className="font-mono-num text-[7.5px] sm:text-[8.5px] text-[#111827] truncate">
-                          Serial Number: {certData.serialNumber}
-                        </div>
-                        <div className="font-mono-num text-[7.5px] sm:text-[8.5px] text-[#111827]">
-                          Issue Date: {certData.issueDateEnglish}
-                        </div>
-                        <div className="text-[7.5px] sm:text-[8.5px] font-bold text-[#0B5D4B]">
-                          Verify: verify.safe-era.com
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Bottom Center: Embossed Gold Metallic Seal */}
-                    <div className="col-span-2 flex justify-center">
-                      <div
-                        className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center shadow-md border-2 border-[#9A7422]"
-                        style={{
-                          background:
-                            'linear-gradient(135deg, #F3DF99 0%, #C89B3C 45%, #8C661A 100%)',
-                        }}
-                      >
-                        <div className="w-[82%] h-[82%] rounded-full bg-[#0B5D4B] border border-[#F3DF99] flex items-center justify-center p-1">
-                          <div
-                            className="w-full h-full rounded-full border border-[#FCFBF7] flex flex-col items-center justify-center text-center"
-                            style={{
-                              background:
-                                'radial-gradient(circle at 35% 30%, #F8E9B0 0%, #C89B3C 62%, #9A7422 100%)',
-                            }}
-                          >
-                            <span className="text-[5.5px] sm:text-[6.5px] font-extrabold tracking-tight text-[#0B5D4B] leading-none">
-                              SAFE ERA
-                            </span>
-                            <span className="text-[5px] sm:text-[5.8px] font-bold tracking-wider text-[#111827] leading-tight mt-0.5">
-                              CERTIFIED
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Bottom Right: Dynamic Founder Signature */}
-                    <div className="col-span-5 text-center flex flex-col items-center">
-                      <div className="h-9 sm:h-11 flex items-end justify-center w-36 sm:w-44 pb-0.5">
-                        {localSignatureUrl ? (
-                          <img
-                            src={localSignatureUrl}
-                            alt="Mohamed Zain Alabedin Official Signature"
-                            className="max-h-full max-w-full object-contain mix-blend-multiply"
-                          />
-                        ) : (
-                          <svg
-                            viewBox="0 0 260 72"
-                            className="h-full w-auto overflow-visible"
-                            aria-label="Founder Signature"
-                          >
-                            <path
-                              d="M18 50 C30 8, 46 14, 54 46 C64 14, 84 14, 92 46 C106 20, 122 56, 140 38 C156 22, 174 14, 188 42 C202 52, 224 24, 246 30"
-                              fill="none"
-                              stroke="#0F172A"
-                              strokeWidth="3.2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                            <path
-                              d="M36 60 Q132 48 232 56"
-                              fill="none"
-                              stroke="#0B5D4B"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                            />
-                          </svg>
-                        )}
-                      </div>
-                      <div className="w-40 sm:w-48 h-px bg-[#0B5D4B] mb-1" />
-                      <div className="text-[8.5px] sm:text-[10px] font-bold text-[#111827] leading-tight">
-                        {certData.founderName}
-                      </div>
-                      <div className="text-[7px] sm:text-[8px] font-bold text-[#0B5D4B] leading-tight">
-                        {certData.founderTitle}
-                      </div>
-                      <div className="text-[6.5px] sm:text-[7.5px] font-medium text-slate-600 leading-tight">
-                        {certData.academyName}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Footer Motto */}
-                  <div className="border-t border-[#C89B3C]/45 pt-1 text-center text-[7px] sm:text-[8.5px] font-bold tracking-[0.22em] text-[#0B5D4B] uppercase">
-                    SAFER PEOPLE &bull; STRONGER BUSINESSES &bull; BRIGHTER TOMORROWS
-                  </div>
-                </div>
+            {/* 7. QR Code */}
+            <div
+              className="absolute flex flex-col items-center"
+              style={{
+                bottom: '8%',
+                left: '5%',
+              }}
+            >
+              <a
+                href={certData.verifyUrl}
+                target="_blank"
+                rel="noreferrer"
+                title="Verify Certificate"
+                className="block bg-slate-950 p-1 rounded border border-[#E8C46A]/40 shadow-md"
+              >
+                {qrPreviewUrl ? (
+                  <img
+                    src={qrPreviewUrl}
+                    alt="Verification QR"
+                    style={{ width: '70px', height: '70px', display: 'block' }}
+                  />
+                ) : (
+                  <div style={{ width: '70px', height: '70px' }} />
+                )}
+              </a>
+              <div
+                style={{
+                  color: '#C9C9C9',
+                  fontSize: '7px',
+                  marginTop: '3px',
+                  textAlign: 'center',
+                  fontFamily: "'Inter', sans-serif",
+                }}
+              >
+                Verify at: verify.safe-era.com
               </div>
             </div>
           </div>
         </div>
 
-        {/* Bottom Actions: LinkedIn Share */}
+        {/* Bottom Actions */}
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 no-print">
           <button
             type="button"
             onClick={handleCopyLinkedInCredential}
-            className="px-4 py-2 rounded-lg bg-[#0F172A] text-[#E5C158] text-xs font-semibold hover:bg-slate-800 transition-colors flex items-center gap-1.5 shadow-sm"
+            className="px-4 py-2 rounded-lg bg-slate-800 text-[#E8C46A] text-xs font-semibold hover:bg-slate-700 transition-colors flex items-center gap-1.5 border border-[#E8C46A]/30"
           >
             <Share2 className="w-4 h-4" />
             <span>
@@ -744,7 +599,7 @@ export function CredentialStudioModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition-colors"
+            className="px-5 py-2 rounded-lg border border-slate-600 text-slate-300 text-xs font-semibold hover:bg-slate-800 transition-colors"
           >
             إغلاق النافذة
           </button>

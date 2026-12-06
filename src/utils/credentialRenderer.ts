@@ -681,18 +681,14 @@ async function generateCertificateCanvas(
   cred: IssuedCredential,
   options?: CertificateRenderOptions,
 ): Promise<{ canvas: HTMLCanvasElement; resolved: ResolvedCertificateData }> {
-  // Ensure web fonts (Playfair Display, Plus Jakarta Sans, IBM Plex Mono) are loaded before drawing
   if (typeof document !== 'undefined' && document.fonts?.ready) {
     try {
       await document.fonts.ready;
-    } catch {
-      // Proceed cleanly even if font loader rejects
-    }
+    } catch {}
   }
 
   const resolved = resolveCertificateData(cred, options);
 
-  // Native A4 Landscape at 300 DPI: 3508 x 2480 px (exact 297mm x 210mm)
   const fullW = 3508;
   const fullH = 2480;
   const scale = options?.scale ?? 1;
@@ -707,338 +703,82 @@ async function generateCertificateCanvas(
 
   ctx.scale(scale, scale);
 
-  // 1. Ivory White Archival Paper Surface (#FCFBF7)
-  const paperGrad = ctx.createRadialGradient(
-    fullW / 2,
-    fullH / 2,
-    240,
-    fullW / 2,
-    fullH / 2,
-    fullW * 0.62,
-  );
-  paperGrad.addColorStop(0, '#FDFCF8');
-  paperGrad.addColorStop(0.65, '#FCFBF7');
-  paperGrad.addColorStop(1, '#F6F2E7');
-  ctx.fillStyle = paperGrad;
-  ctx.fillRect(0, 0, fullW, fullH);
-
-  // 2. Subtle Engineering Line-Art Background (3%-5% opacity)
-  drawEngineeringLineArt(ctx, fullW, fullH);
-
-  // Load logo, real scannable QR code, and optional uploaded founder signature in parallel
-  const [logoImg, qrDataUrl, signatureImg] = await Promise.all([
-    loadImage(LOGO_SRC),
+  const [bgImg, qrDataUrl] = await Promise.all([
+    loadImage('/assets/aistudio/certificate-bg.png'),
     QRCode.toDataURL(resolved.verifyUrl, {
       width: 420,
       margin: 1,
       errorCorrectionLevel: 'M',
       color: {
-        dark: '#0B5D4B',
-        light: '#FCFBF7',
+        dark: '#E8C46A',
+        light: '#0B0F17',
       },
     }).catch(() => ''),
-    resolved.founderSignatureUrl ? loadImage(resolved.founderSignatureUrl) : Promise.resolve(null),
   ]);
+
+  if (bgImg) {
+    ctx.drawImage(bgImg, 0, 0, fullW, fullH);
+  } else {
+    ctx.fillStyle = '#0B0F17';
+    ctx.fillRect(0, 0, fullW, fullH);
+  }
 
   const qrImg = qrDataUrl ? await loadImage(qrDataUrl) : null;
 
-  // 3. Subtle Safe Era Center Watermark Logo (4% opacity)
-  if (logoImg) {
-    ctx.save();
-    ctx.globalAlpha = 0.042;
-    const wmSize = 980;
-    ctx.drawImage(logoImg, (fullW - wmSize) / 2, (fullH - wmSize) / 2 + 30, wmSize, wmSize);
-    ctx.restore();
-  }
-
-  // 4. Double Institutional Border: Dark Green Outer (#0B5D4B) + Gold Inner (#C89B3C)
-  ctx.strokeStyle = '#0B5D4B';
-  ctx.lineWidth = 18;
-  ctx.strokeRect(86, 86, fullW - 172, fullH - 172);
-
-  ctx.strokeStyle = '#0B5D4B';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(110, 110, fullW - 220, fullH - 220);
-
-  ctx.strokeStyle = '#C89B3C';
-  ctx.lineWidth = 6;
-  ctx.strokeRect(130, 130, fullW - 260, fullH - 260);
-
-  drawCornerOrnaments(ctx, fullW, fullH);
-  drawCertificateMarginalTexts(ctx, fullW, fullH);
-
-  const cx = fullW / 2;
-
-  // 5. Top Center Header: Safe Era Logo + SAFE ERA + OCCUPATIONAL SAFETY & HEALTH ACADEMY + Tagline
-  if (logoImg) {
-    ctx.drawImage(logoImg, cx - 86, 174, 172, 172);
-  }
-
   ctx.textAlign = 'center';
-  ctx.textBaseline = 'alphabetic';
+  ctx.textBaseline = 'middle';
 
-  ctx.fillStyle = '#0B5D4B';
-  ctx.font = '700 44px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('S A F E   E R A', cx, 404);
+  // 1. student_name at top 46%
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '700 96px "Playfair Display", Georgia, serif';
+  ctx.fillText(resolved.studentEnglishName.toUpperCase(), fullW * 0.5, fullH * 0.46);
 
-  ctx.fillStyle = '#111827';
-  ctx.font = '700 28px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('O C C U P A T I O N A L   S A F E T Y   &   H E A L T H   A C A D E M Y', cx, 448);
+  // 2. course_name at top 58%
+  ctx.fillStyle = '#E8C46A';
+  ctx.font = '600 64px "Playfair Display", Georgia, serif';
+  ctx.fillText(resolved.courseEnglishTitle, fullW * 0.5, fullH * 0.58);
 
-  ctx.fillStyle = '#C89B3C';
-  ctx.font = '600 22px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('A   S A F E R   T O M O R R O W   T O G E T H E R', cx, 490);
+  // Score & Level at top 63%
+  ctx.fillStyle = '#C9C9C9';
+  ctx.font = '500 36px "Inter", sans-serif';
+  ctx.fillText(`Score: ${resolved.assessmentScoreLabel}  |  Level: ${resolved.certificateLevel}`, fullW * 0.5, fullH * 0.63);
 
-  // Subtle gold hairline separator under top academy masthead
-  ctx.strokeStyle = '#C89B3C';
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.moveTo(cx - 560, 526);
-  ctx.lineTo(cx + 560, 526);
-  ctx.stroke();
+  // 3. certificate_id at top 80.5%, left 21%
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#E8C46A';
+  ctx.font = '700 24px "Inter", sans-serif';
+  ctx.fillText('CERTIFICATE ID', fullW * 0.21, fullH * 0.792);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '600 32px "Inter", sans-serif';
+  ctx.fillText(resolved.certificateId, fullW * 0.21, fullH * 0.824);
 
-  // 6. Main Title: PROFESSIONAL CERTIFICATE / OF COMPLETION
-  ctx.fillStyle = '#0B5D4B';
-  ctx.font = '700 84px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('PROFESSIONAL CERTIFICATE', cx, 636);
+  // 4. issue_date at top 80.5%, left 50%
+  ctx.fillStyle = '#E8C46A';
+  ctx.font = '700 24px "Inter", sans-serif';
+  ctx.fillText('ISSUE DATE', fullW * 0.5, fullH * 0.792);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '600 32px "Inter", sans-serif';
+  ctx.fillText(resolved.issueDateEnglish, fullW * 0.5, fullH * 0.824);
 
-  ctx.fillStyle = '#C89B3C';
-  ctx.font = '700 38px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('O F   C O M P L E T I O N', cx, 696);
+  // 5. training_hours at top 80.5%, left 78%
+  ctx.fillStyle = '#E8C46A';
+  ctx.font = '700 24px "Inter", sans-serif';
+  ctx.fillText('TRAINING HOURS', fullW * 0.78, fullH * 0.792);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '600 32px "Inter", sans-serif';
+  ctx.fillText(resolved.trainingHoursLabel, fullW * 0.78, fullH * 0.824);
 
-  // Gold accent flanking rules under main title
-  ctx.strokeStyle = '#C89B3C';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(cx - 720, 728);
-  ctx.lineTo(cx - 70, 728);
-  ctx.moveTo(cx + 70, 728);
-  ctx.lineTo(cx + 720, 728);
-  ctx.stroke();
-
-  ctx.fillStyle = '#0B5D4B';
-  ctx.beginPath();
-  ctx.moveTo(cx, 718);
-  ctx.lineTo(cx + 12, 728);
-  ctx.lineTo(cx, 738);
-  ctx.lineTo(cx - 12, 728);
-  ctx.closePath();
-  ctx.fill();
-
-  // 7. Recipient Section — Student Full Name is the LARGEST element in elegant serif
-  ctx.fillStyle = '#4B5563';
-  ctx.font = '600 24px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('T H I S   C E R T I F I C A T E   I S   P R O U D L Y   P R E S E N T E D   T O', cx, 814);
-
-  let nameFontSize = 136;
-  ctx.fillStyle = '#111827';
-  while (nameFontSize > 78) {
-    ctx.font = `700 ${nameFontSize}px "Playfair Display", "Cormorant Garamond", Georgia, serif`;
-    if (ctx.measureText(resolved.studentEnglishName).width <= 2460) break;
-    nameFontSize -= 6;
-  }
-  ctx.fillText(resolved.studentEnglishName, cx, 956);
-
-  // Refined gold underline beneath recipient name
-  const nameLineWidth = Math.min(1820, Math.max(920, ctx.measureText(resolved.studentEnglishName).width + 140));
-  ctx.strokeStyle = '#C89B3C';
-  ctx.lineWidth = 3.2;
-  ctx.beginPath();
-  ctx.moveTo(cx - nameLineWidth / 2, 992);
-  ctx.lineTo(cx + nameLineWidth / 2, 992);
-  ctx.stroke();
-
-  // 8. Course Section
-  ctx.fillStyle = '#4B5563';
-  ctx.font = '600 24px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText(
-    'F O R   S U C C E S S F U L L Y   C O M P L E T I N G   T H E   P R O F E S S I O N A L   T R A I N I N G   P R O G R A M',
-    cx,
-    1078,
-  );
-
-  ctx.fillStyle = '#0B5D4B';
-  ctx.font = '700 50px "Plus Jakarta Sans", sans-serif';
-  const courseLines = wrapTextLines(ctx, resolved.courseEnglishTitle, 2480, 2);
-  let courseBottomY = 1152;
-  courseLines.forEach((line, idx) => {
-    const yPos = 1152 + idx * 62;
-    ctx.fillText(line, cx, yPos);
-    courseBottomY = yPos;
-  });
-
-  // Compliance endorsement paragraph (English only)
-  const bodyCopy =
-    'AND DEMONSTRATING THE REQUIRED KNOWLEDGE, COMPETENCY, AND COMMITMENT TO WORKPLACE SAFETY STANDARDS ESTABLISHED BY SAFE ERA OCCUPATIONAL SAFETY & HEALTH ACADEMY.';
-  ctx.fillStyle = '#374151';
-  ctx.font = '500 22px "Plus Jakarta Sans", sans-serif';
-  const bodyLines = wrapTextLines(ctx, bodyCopy, 2320, 2);
-  const bodyStartY = courseBottomY + 62;
-  bodyLines.forEach((line, idx) => {
-    ctx.fillText(line, cx, bodyStartY + idx * 36);
-  });
-
-  // 9. Certificate Metrics Section (3 compact crisp indicators with vector icons)
-  const metricsY = bodyStartY + bodyLines.length * 36 + 52;
-  const metricsBoxW = 2160;
-  const metricsBoxH = 136;
-  const metricsLeft = cx - metricsBoxW / 2;
-
-  ctx.fillStyle = 'rgba(11, 93, 75, 0.035)';
-  ctx.beginPath();
-  ctx.roundRect(metricsLeft, metricsY, metricsBoxW, metricsBoxH, 16);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(200, 155, 60, 0.45)';
-  ctx.lineWidth = 2;
-  ctx.stroke();
-
-  const metrics: Array<{
-    kind: 'hours' | 'score' | 'level';
-    label: string;
-    value: string;
-    colX: number;
-  }> = [
-    {
-      kind: 'hours',
-      label: 'TRAINING HOURS',
-      value: resolved.trainingHoursLabel,
-      colX: metricsLeft + metricsBoxW / 6,
-    },
-    {
-      kind: 'score',
-      label: 'ASSESSMENT SCORE',
-      value: resolved.assessmentScoreLabel,
-      colX: cx,
-    },
-    {
-      kind: 'level',
-      label: 'CERTIFICATE LEVEL',
-      value: resolved.certificateLevel,
-      colX: metricsLeft + (metricsBoxW * 5) / 6,
-    },
-  ];
-
-  // Vertical hairline dividers between metrics
-  ctx.strokeStyle = 'rgba(200, 155, 60, 0.45)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(metricsLeft + metricsBoxW / 3, metricsY + 24);
-  ctx.lineTo(metricsLeft + metricsBoxW / 3, metricsY + metricsBoxH - 24);
-  ctx.moveTo(metricsLeft + (metricsBoxW * 2) / 3, metricsY + 24);
-  ctx.lineTo(metricsLeft + (metricsBoxW * 2) / 3, metricsY + metricsBoxH - 24);
-  ctx.stroke();
-
-  for (const m of metrics) {
-    drawMetricIcon(ctx, m.kind, m.colX - 188, metricsY + metricsBoxH / 2);
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#4B5563';
-    ctx.font = '600 18px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(m.label, m.colX - 142, metricsY + 52);
-    ctx.fillStyle = '#111827';
-    ctx.font = '700 34px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(m.value, m.colX - 142, metricsY + 98);
-  }
-
-  // 10. Bottom 3-Column Row: Verification (Left) | Embossed Gold Seal (Center) | Founder Signature (Right)
-  const bottomBaselineY = 2120;
-
-  // --- Bottom Left: QR Verification Block ---
-  const qrSize = 214;
-  const qrX = 250;
-  const qrY = 1860;
-
-  ctx.fillStyle = '#FCFBF7';
-  ctx.strokeStyle = '#C89B3C';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.roundRect(qrX - 10, qrY - 10, qrSize + 20, qrSize + 20, 10);
-  ctx.fill();
-  ctx.stroke();
-
+  // 7. QR Code at bottom left
   if (qrImg) {
+    const qrSize = 210;
+    const qrX = fullW * 0.05;
+    const qrY = fullH * 0.75;
     ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
+    ctx.fillStyle = '#C9C9C9';
+    ctx.font = '500 20px "Inter", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('Verify at: verify.safe-era.com', qrX, qrY + qrSize + 22);
   }
-
-  const metaX = qrX + qrSize + 36;
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#0B5D4B';
-  ctx.font = '700 20px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('CREDENTIAL VERIFICATION', metaX, qrY + 26);
-
-  ctx.fillStyle = '#111827';
-  ctx.font = '600 22px "IBM Plex Mono", monospace';
-  ctx.fillText(`Certificate ID : ${resolved.certificateId}`, metaX, qrY + 72);
-  ctx.fillText(`Serial Number  : ${resolved.serialNumber}`, metaX, qrY + 114);
-  ctx.fillText(`Issue Date     : ${resolved.issueDateEnglish}`, metaX, qrY + 156);
-
-  ctx.fillStyle = '#0B5D4B';
-  ctx.font = '700 21px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('Verify: verify.safe-era.com', metaX, qrY + 202);
-
-  // --- Bottom Center: Embossed Gold Seal ---
-  drawEmbossedGoldSeal(ctx, cx, 1986, 154);
-
-  // --- Bottom Right: Dynamic Founder Signature Section ---
-  const sigCenterX = fullW - 560;
-  const sigBoxW = 420;
-  const sigBoxH = 148;
-  const sigLineY = 1978;
-
-  if (signatureImg) {
-    ctx.save();
-    // Use multiply blend so scanned signatures on white paper merge seamlessly onto the Ivory background
-    ctx.globalCompositeOperation = 'multiply';
-    const ratio = Math.min(sigBoxW / signatureImg.width, sigBoxH / signatureImg.height);
-    const drawW = signatureImg.width * ratio;
-    const drawH = signatureImg.height * ratio;
-    ctx.drawImage(
-      signatureImg,
-      sigCenterX - drawW / 2,
-      sigLineY - drawH - 12,
-      drawW,
-      drawH,
-    );
-    ctx.restore();
-  } else {
-    drawDefaultCalligraphicSignature(ctx, sigCenterX, sigLineY - 14);
-  }
-
-  ctx.strokeStyle = '#0B5D4B';
-  ctx.lineWidth = 2.6;
-  ctx.beginPath();
-  ctx.moveTo(sigCenterX - 245, sigLineY);
-  ctx.lineTo(sigCenterX + 245, sigLineY);
-  ctx.stroke();
-
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#111827';
-  ctx.font = '700 30px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText(resolved.founderName, sigCenterX, sigLineY + 46);
-
-  ctx.fillStyle = '#0B5D4B';
-  ctx.font = '700 22px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText(resolved.founderTitle, sigCenterX, sigLineY + 84);
-
-  ctx.fillStyle = '#4B5563';
-  ctx.font = '600 18px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText(resolved.academyName, sigCenterX, sigLineY + 118);
-
-  // 11. Footer Motto
-  ctx.strokeStyle = 'rgba(200, 155, 60, 0.55)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(250, bottomBaselineY + 104);
-  ctx.lineTo(fullW - 250, bottomBaselineY + 104);
-  ctx.stroke();
-
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#0B5D4B';
-  ctx.font = '700 22px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText(
-    'S A F E R   P E O P L E   •   S T R O N G E R   B U S I N E S S E S   •   B R I G H T E R   T O M O R R O W S',
-    cx,
-    bottomBaselineY + 156,
-  );
 
   return { canvas, resolved };
 }
