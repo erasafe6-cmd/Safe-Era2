@@ -30,8 +30,12 @@ import {
   ALERT_CATEGORY_LABELS,
   INDUSTRY_LABELS,
   INSIGHT_CATEGORY_META,
+  OFFICIAL_ALERT_FEEDS,
   PRIORITY_META,
   WATCH_INTEREST_LABELS,
+  estimateReadingMinutes,
+  extractSourceBadges,
+  getVerificationStatusLabel,
   resolveInsightCoverImage,
 } from '../data/seedInsights';
 import {
@@ -131,6 +135,12 @@ export function InsightsCenterSection({
   // Weekly Incident interactive quiz state
   const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
   const [quizChecked, setQuizChecked] = useState(false);
+  const [openAudioSectionOnModal, setOpenAudioSectionOnModal] = useState(false);
+
+  function openInsightModal(insight: KnowledgeInsight, autoAudio = false) {
+    setOpenAudioSectionOnModal(autoAudio);
+    onSelectInsight(insight);
+  }
 
   const publishedInsights = useMemo(
     () => insights.filter((i) => i.status === 'published' && !i.rejectedLowTrust),
@@ -190,6 +200,86 @@ export function InsightsCenterSection({
     return [...items, ...items];
   }, [publishedInsights]);
 
+  const safetyStatusSummary = useMemo(() => {
+    const activeItems = publishedInsights.filter((i) => i.watchStatus === 'active');
+    const critical = activeItems.filter((i) => i.alertPriority === 'critical');
+    const important = activeItems.filter((i) => i.alertPriority === 'important');
+    return { activeCount: activeItems.length, critical, important };
+  }, [publishedInsights]);
+
+  const weeklySummaryDigest = useMemo(() => {
+    const topIncident =
+      publishedInsights.find((i) => i.isWeeklyIncident) ||
+      publishedInsights.find((i) => i.category === 'incidents') ||
+      null;
+    const topOsha =
+      publishedInsights.find(
+        (i) =>
+          i.standardDiff?.standard === 'OSHA' ||
+          i.alertCategory === 'osha_update' ||
+          i.interests.includes('osha_standards'),
+      ) || null;
+    const topIso =
+      publishedInsights.find(
+        (i) =>
+          i.standardDiff?.standard === 'ISO 45001' ||
+          i.standardDiff?.standard === 'ISO 14001' ||
+          i.alertCategory === 'iso_update' ||
+          i.interests.includes('iso_standards'),
+      ) || null;
+    const topLessonInsight =
+      publishedInsights.find((i) => i.category === 'lessons' && i.lessonsLearned.length > 0) ||
+      publishedInsights.find((i) => i.lessonsLearned.length > 0) ||
+      null;
+
+    const uniqueSummaryItems = Array.from(
+      new Map(
+        [topIncident, topOsha, topIso, topLessonInsight]
+          .filter((x): x is KnowledgeInsight => Boolean(x))
+          .map((x) => [x.id, x]),
+      ).values(),
+    );
+
+    const avgTrust = uniqueSummaryItems.length
+      ? Math.round(
+          uniqueSummaryItems.reduce((acc, it) => acc + Number(it.trustScore || 0), 0) /
+            uniqueSummaryItems.length,
+        )
+      : 92;
+
+    const officialSourceCount = new Set(
+      uniqueSummaryItems.flatMap((it) => it.sources.map((s) => s.url || s.name)),
+    ).size;
+
+    const totalReadingMinutes = Math.max(
+      3,
+      Math.min(
+        10,
+        Math.round(
+          uniqueSummaryItems.reduce((acc, it) => acc + estimateReadingMinutes(it), 0) / 2,
+        ) || 4,
+      ),
+    );
+
+    return {
+      topIncident,
+      topOsha,
+      topIso,
+      topLessonInsight,
+      avgTrust,
+      officialSourceCount,
+      totalReadingMinutes,
+    };
+  }, [publishedInsights]);
+
+  const officialFeedCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const feed of OFFICIAL_ALERT_FEEDS) {
+      counts[feed.key] = publishedInsights.filter(feed.matcher).length;
+    }
+    return counts;
+  }, [publishedInsights]);
+
   function toggleInterest(key: WatchInterest) {
     if (!user) {
       onSignInPrompt();
@@ -217,20 +307,78 @@ export function InsightsCenterSection({
               {tickerItems.map((it, idx) => {
                 const aMeta = ALERT_CATEGORY_LABELS[it.alertCategory];
                 return (
-                  <button
-                    key={`${it.id}-${idx}`}
-                    type="button"
-                    onClick={() => onSelectInsight(it)}
-                    className="inline-flex items-center gap-2 text-xs text-slate-200 hover:text-[#E5C158] transition-colors whitespace-nowrap shrink-0"
-                  >
-                    <span>{aMeta.icon}</span>
-                    <span className="font-semibold text-[#E5C158]">{aMeta.label}:</span>
-                    <span>{it.headline}</span>
-                    <span className="text-slate-600 mx-2">|</span>
-                  </button>
-                );
-              })}
+                    <button
+                      key={`${it.id}-${idx}`}
+                      type="button"
+                      onClick={() => openInsightModal(it)}
+                      className="inline-flex items-center gap-2 text-xs text-slate-200 hover:text-[#E5C158] transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <span>{aMeta.icon}</span>
+                      <span className="font-semibold text-[#E5C158]">{aMeta.label}:</span>
+                      <span>{it.headline}</span>
+                      <span className="text-slate-600 mx-2">|</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
+          </div>
+        </div>
+
+      {/* ENHANCEMENT #2: COMPACT SAFETY STATUS BAR */}
+      <div className="bg-[#F6F7F8] border-b border-slate-200">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2 min-w-0">
+            {safetyStatusSummary.critical.length > 0 ? (
+              <span className="inline-flex items-center gap-1.5 font-bold text-red-700">
+                <span>🔴</span>
+                <span>
+                  تنبيه حرج صادر في القطاع ({safetyStatusSummary.critical.length}):
+                </span>
+                <button
+                  type="button"
+                  onClick={() => openInsightModal(safetyStatusSummary.critical[0])}
+                  className="underline decoration-red-400 hover:text-red-900 truncate max-w-[380px] sm:max-w-[520px] font-semibold"
+                >
+                  {safetyStatusSummary.critical[0].headline}
+                </button>
+              </span>
+            ) : safetyStatusSummary.important.length > 0 ? (
+              <span className="inline-flex items-center gap-1.5 font-bold text-amber-800">
+                <span>🟠</span>
+                <span>
+                  {safetyStatusSummary.important.length === 1
+                    ? 'تحديث امتثال هام واحد يتطلب المتابعة'
+                    : `${safetyStatusSummary.important.length} تحديثات امتثال هامة تتطلب المتابعة`}
+                </span>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 font-bold text-[#064E3B]">
+                <span>🟢</span>
+                <span>لا توجد تحديثات حرجة اليوم — مستوى الامتثال مستقر</span>
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0 text-[11px] text-slate-600">
+            <span>
+              التنبيهات النشطة:{' '}
+              <strong className="font-mono-num text-slate-900">
+                {safetyStatusSummary.activeCount}
+              </strong>
+            </span>
+            {safetyStatusSummary.critical.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('compliance_watch');
+                  setPriorityFilter('critical');
+                }}
+                className="px-2.5 py-0.5 rounded bg-red-50 border border-red-200 text-red-700 font-semibold hover:bg-red-100 transition-colors"
+              >
+                عرض التنبيهات الحرجة
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -328,13 +476,122 @@ export function InsightsCenterSection({
 
                 <button
                   type="button"
-                  onClick={() => onSelectInsight(featuredInsight)}
+                  onClick={() => openInsightModal(featuredInsight)}
                   className="px-5 py-2.5 rounded-xl bg-[#C59B38] hover:bg-[#E5C158] text-[#0B1120] text-xs font-bold transition-colors flex items-center gap-2"
                 >
                   <span>قراءة التحليل الكامل</span>
                   <ChevronLeft className="w-4 h-4" />
                 </button>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* ENHANCEMENT #4: WEEKLY SAFETY SUMMARY ("ملخص الأسبوع من Safe Era") */}
+        {publishedInsights.length > 0 && (
+          <div className="rounded-2xl bg-[#F6F7F8] border border-[#C59B38]/40 p-5 sm:p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-0.5">
+                <div className="text-xs font-bold text-[#064E3B] flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4 text-[#C59B38]" />
+                  <span>ملخص الأسبوع من Safe Era</span>
+                </div>
+                <p className="text-xs text-slate-600">
+                  موجز تنفيذي تلقائي لأبرز حادث مهني، وتحديثات OSHA و ISO، وأهم درس وقائي خلال الأسبوع.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                <span className="px-2.5 py-1 rounded-md bg-white border border-slate-200 text-slate-700 font-semibold font-mono-num">
+                  ⏱️ وقت القراءة: ~{weeklySummaryDigest.totalReadingMinutes} دقائق
+                </span>
+                <span className="px-2.5 py-1 rounded-md bg-emerald-50 border border-emerald-200 text-[#064E3B] font-semibold font-mono-num">
+                  🛡️ الثقة: {weeklySummaryDigest.avgTrust}/100
+                </span>
+                <span className="px-2.5 py-1 rounded-md bg-[#0F172A] text-[#E5C158] font-semibold font-mono-num">
+                  🏛️ {weeklySummaryDigest.officialSourceCount} مصادر رسمية
+                </span>
+              </div>
+            </div>
+
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+              <button
+                type="button"
+                disabled={!weeklySummaryDigest.topIncident}
+                onClick={() =>
+                  weeklySummaryDigest.topIncident && openInsightModal(weeklySummaryDigest.topIncident)
+                }
+                className="text-right p-3.5 rounded-xl bg-white border border-slate-200 hover:border-[#064E3B]/45 transition-colors space-y-1.5 disabled:opacity-60"
+              >
+                <div className="text-[11px] font-bold text-red-700">🚨 أهم حادث</div>
+                <div className="font-bold text-slate-900 line-clamp-2 leading-snug">
+                  {weeklySummaryDigest.topIncident?.headline || 'لا توجد حوادث مسجلة هذا الأسبوع'}
+                </div>
+                {weeklySummaryDigest.topIncident && (
+                  <div className="text-[11px] text-slate-500 font-mono-num">
+                    ثقة {weeklySummaryDigest.topIncident.trustScore}/100 · قراءة التحقيق ←
+                  </div>
+                )}
+              </button>
+
+              <button
+                type="button"
+                disabled={!weeklySummaryDigest.topOsha}
+                onClick={() =>
+                  weeklySummaryDigest.topOsha && openInsightModal(weeklySummaryDigest.topOsha)
+                }
+                className="text-right p-3.5 rounded-xl bg-white border border-slate-200 hover:border-[#064E3B]/45 transition-colors space-y-1.5 disabled:opacity-60"
+              >
+                <div className="text-[11px] font-bold text-[#064E3B]">📜 أهم تحديث OSHA</div>
+                <div className="font-bold text-slate-900 line-clamp-2 leading-snug">
+                  {weeklySummaryDigest.topOsha?.headline || 'متابعة مستمرة لتحديثات OSHA'}
+                </div>
+                {weeklySummaryDigest.topOsha && (
+                  <div className="text-[11px] text-slate-500 font-mono-num">
+                    ثقة {weeklySummaryDigest.topOsha.trustScore}/100 · عرض الأثر ←
+                  </div>
+                )}
+              </button>
+
+              <button
+                type="button"
+                disabled={!weeklySummaryDigest.topIso}
+                onClick={() =>
+                  weeklySummaryDigest.topIso && openInsightModal(weeklySummaryDigest.topIso)
+                }
+                className="text-right p-3.5 rounded-xl bg-white border border-slate-200 hover:border-[#064E3B]/45 transition-colors space-y-1.5 disabled:opacity-60"
+              >
+                <div className="text-[11px] font-bold text-[#0F172A]">📚 أهم تحديث ISO</div>
+                <div className="font-bold text-slate-900 line-clamp-2 leading-snug">
+                  {weeklySummaryDigest.topIso?.headline || 'متابعة مواصفات ISO 45001 / 14001'}
+                </div>
+                {weeklySummaryDigest.topIso && (
+                  <div className="text-[11px] text-slate-500 font-mono-num">
+                    ثقة {weeklySummaryDigest.topIso.trustScore}/100 · مقارنة البنود ←
+                  </div>
+                )}
+              </button>
+
+              <button
+                type="button"
+                disabled={!weeklySummaryDigest.topLessonInsight}
+                onClick={() =>
+                  weeklySummaryDigest.topLessonInsight &&
+                  openInsightModal(weeklySummaryDigest.topLessonInsight)
+                }
+                className="text-right p-3.5 rounded-xl bg-emerald-50/70 border border-[#064E3B]/25 hover:border-[#064E3B]/55 transition-colors space-y-1.5 disabled:opacity-60"
+              >
+                <div className="text-[11px] font-bold text-[#064E3B]">🔍 أهم درس مستفاد</div>
+                <div className="font-semibold text-slate-900 line-clamp-2 leading-snug">
+                  {weeklySummaryDigest.topLessonInsight?.lessonsLearned[0] ||
+                    'تطبيق التحقق الميداني قبل كل وردية عمل.'}
+                </div>
+                {weeklySummaryDigest.topLessonInsight && (
+                  <div className="text-[11px] text-[#064E3B] font-semibold">
+                    عرض الدروس الوقائية ←
+                  </div>
+                )}
+              </button>
             </div>
           </div>
         )}
@@ -356,7 +613,7 @@ export function InsightsCenterSection({
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => onSelectInsight(weeklyIncident)}
+                  onClick={() => openInsightModal(weeklyIncident)}
                   className="px-3.5 py-2 rounded-lg bg-[#064E3B] text-white text-xs font-semibold hover:bg-[#047857]"
                 >
                   عرض مخطط الأسباب الجذرية
@@ -536,7 +793,7 @@ export function InsightsCenterSection({
 
                     <button
                       type="button"
-                      onClick={() => onSelectInsight(item)}
+                      onClick={() => openInsightModal(item)}
                       className="w-full py-2 rounded-lg border border-[#064E3B] text-[#064E3B] text-xs font-semibold hover:bg-[#064E3B]/5 transition-colors"
                     >
                       تحليل الأثر على بيئات العمل ←
@@ -547,6 +804,69 @@ export function InsightsCenterSection({
             </div>
           </div>
         )}
+
+        {/* ENHANCEMENT #3: LIGHTWEIGHT OFFICIAL ALERT SUBSCRIPTIONS BAR */}
+        <div className="bg-[#F6F7F8] border border-slate-200 rounded-xl p-4 sm:p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="space-y-0.5">
+              <div className="text-xs font-bold text-[#064E3B] flex items-center gap-1.5">
+                <BellRing className="w-4 h-4 text-[#C59B38]" />
+                <span>الاشتراك في تنبيهات التحديثات الرسمية (Official Alert Subscriptions)</span>
+              </div>
+              <p className="text-[11px] text-slate-600">
+                اختر المسارات الرسمية التي ترغب بمتابعتها ليصلك تنبيه فوري عند اعتماد أي تحديث جديد.
+              </p>
+            </div>
+            <span className="text-[11px] text-slate-600 font-medium">
+              {user
+                ? `المسارات المفعلة: ${OFFICIAL_ALERT_FEEDS.filter((f) => subscribedInterests.includes(f.key)).length} من ${OFFICIAL_ALERT_FEEDS.length}`
+                : 'سجّل الدخول لحفظ اشتراكات التنبيه'}
+            </span>
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            {OFFICIAL_ALERT_FEEDS.map((feed) => {
+              const active = subscribedInterests.includes(feed.key);
+              const liveCount = officialFeedCounts[feed.key] ?? 0;
+              return (
+                <button
+                  key={feed.key}
+                  type="button"
+                  disabled={savingInterests}
+                  onClick={() => toggleInterest(feed.key)}
+                  className={`px-3 py-2 rounded-lg border text-right text-xs transition-colors flex items-center justify-between gap-2 ${
+                    active
+                      ? 'bg-[#064E3B] border-[#064E3B] text-white font-semibold'
+                      : 'bg-white border-slate-200 text-slate-800 hover:border-[#064E3B]/45'
+                  }`}
+                >
+                  <span className="flex items-center gap-2 min-w-0">
+                    <span
+                      className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 ${
+                        active
+                          ? 'bg-[#C59B38] border-[#C59B38] text-[#0B1120]'
+                          : 'border-slate-300 bg-[#F6F7F8]'
+                      }`}
+                    >
+                      {active && <CheckCircle2 className="w-3 h-3" />}
+                    </span>
+                    <span className="truncate">{feed.label}</span>
+                  </span>
+
+                  <span
+                    className={`px-2 py-0.5 rounded font-mono-num text-[11px] shrink-0 ${
+                      active
+                        ? 'bg-white/15 text-[#FDE68A]'
+                        : 'bg-[#EEF1F4] text-slate-700'
+                    }`}
+                  >
+                    {liveCount}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
         {/* 3) CATEGORY TABS + COMPLIANCE WATCH TAB */}
         <div className="space-y-5">
@@ -745,7 +1065,7 @@ export function InsightsCenterSection({
                     return (
                       <div
                         key={item.id}
-                        onClick={() => onSelectInsight(item)}
+                        onClick={() => openInsightModal(item)}
                         className="p-3 rounded-xl border border-slate-200 bg-[#F6F7F8] hover:border-[#064E3B]/40 cursor-pointer flex flex-wrap items-center justify-between gap-3 transition-colors"
                       >
                         <div className="space-y-0.5 min-w-0 flex-1">
@@ -790,6 +1110,10 @@ export function InsightsCenterSection({
                 const cat = INSIGHT_CATEGORY_META[insight.category];
                 const pMeta = PRIORITY_META[insight.alertPriority];
                 const cover = resolveInsightCoverImage(insight);
+                const sourceBadges = extractSourceBadges(insight);
+                const readingMins = estimateReadingMinutes(insight);
+                const verif = getVerificationStatusLabel(insight);
+                const shortReviewer = insight.reviewerName.split('—')[0].trim();
                 return (
                   <article
                     key={insight.id}
@@ -817,9 +1141,23 @@ export function InsightsCenterSection({
                             {pMeta.dot} {pMeta.label}
                           </span>
                           <span className="text-slate-500 font-mono-num">
-                            {insight.publishDate}
+                            {insight.publishDate} · {readingMins} د قراءة
                           </span>
                         </div>
+
+                        {/* ENHANCEMENT #9: SOURCE BADGES */}
+                        {sourceBadges.length > 0 && (
+                          <div className="flex flex-wrap items-center gap-1">
+                            {sourceBadges.map((badge) => (
+                              <span
+                                key={badge}
+                                className="px-1.5 py-0.5 rounded bg-[#0F172A] text-[#E5C158] font-mono-num text-[10px] font-bold"
+                              >
+                                {badge}
+                              </span>
+                            ))}
+                          </div>
+                        )}
 
                         {insight.preliminaryNotice && (
                           <div className="px-2.5 py-1 rounded bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-bold">
@@ -828,7 +1166,7 @@ export function InsightsCenterSection({
                         )}
 
                         <h3
-                          onClick={() => onSelectInsight(insight)}
+                          onClick={() => openInsightModal(insight)}
                           className="text-base font-bold text-slate-900 leading-snug cursor-pointer hover:text-[#064E3B] transition-colors"
                         >
                           {insight.headline}
@@ -848,16 +1186,40 @@ export function InsightsCenterSection({
                             </span>
                           ))}
                         </div>
+
+                        {/* ENHANCEMENT #8: TRUST CENTER COMPACT VISIBILITY */}
+                        <div className="pt-2 border-t border-slate-100 text-[11px] text-slate-600 space-y-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className={`px-2 py-0.5 rounded border text-[10px] font-semibold ${verif.toneClass}`}>
+                              {verif.label}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-500">
+                            <span>مراجعة: {shortReviewer}</span>
+                            <span className="font-mono-num">آخر مراجعة: {insight.lastUpdatedAt}</span>
+                          </div>
+                        </div>
                       </div>
                     </div>
 
                     <div className="px-5 py-3.5 border-t border-slate-100 bg-[#F6F7F8]/60 flex items-center justify-between gap-2 text-xs">
-                      <span className="text-slate-500 font-mono-num">
-                        {insight.sources.length} مصادر رسمية
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-slate-500 font-mono-num text-[11px]">
+                          {insight.sources.length} مصادر
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => openInsightModal(insight, true)}
+                          className="px-2 py-1 rounded-md border border-slate-300 bg-white text-slate-700 hover:border-[#064E3B] hover:text-[#064E3B] text-[11px] font-semibold flex items-center gap-1 transition-colors"
+                          title="الاستماع للملخص الصوتي"
+                        >
+                          <Headphones className="w-3 h-3 text-[#C59B38]" />
+                          <span>صوتي</span>
+                        </button>
+                      </div>
                       <button
                         type="button"
-                        onClick={() => onSelectInsight(insight)}
+                        onClick={() => openInsightModal(insight, false)}
                         className="px-3.5 py-1.5 rounded-lg bg-[#064E3B] text-white font-semibold hover:bg-[#047857] transition-colors"
                       >
                         قراءة التحليل الكامل
@@ -875,12 +1237,18 @@ export function InsightsCenterSection({
       {selectedInsight && (
         <InsightInvestigationModal
           insight={selectedInsight}
-          onClose={() => onSelectInsight(null)}
+          initialFocusAudio={openAudioSectionOnModal}
+          onClose={() => {
+            setOpenAudioSectionOnModal(false);
+            onSelectInsight(null);
+          }}
           onLaunchTool={(ctx) => {
+            setOpenAudioSectionOnModal(false);
             onSelectInsight(null);
             onLaunchTool(ctx);
           }}
           onPlayLinkedPodcast={(podcastId) => {
+            setOpenAudioSectionOnModal(false);
             onSelectInsight(null);
             onPlayLinkedPodcast(podcastId);
           }}

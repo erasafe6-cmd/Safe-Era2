@@ -987,11 +987,19 @@ ${cleanQuestion.slice(0, 800)}
 
       const { ai } = getAiClients();
       const mode = String(generatorType || 'jsa');
+      const modeDescription =
+        mode === 'ppe'
+          ? 'مصفوفة مهمات الوقاية الشخصية PPE Matrix'
+          : mode === 'incident'
+            ? 'نموذج تحليل حادث/حادث وشيك Root Cause'
+            : mode === 'toolbox_talk'
+              ? 'محاضرة توعية سلامة ميدانية قصيرة قبل الوردية (Toolbox Talk) تشمل نقاط الحوار، المخاطر المباشرة، وضوابط السلامة الفورية'
+              : 'تحليل أمان الوظيفة وتقييم المخاطر JSA & HIRA';
 
       const prompt = `
 أنت خبير استشاري أول في السلامة والصحة المهنية (HSE) وفق معايير OSHA و ISO 45001 وقانون العمل المصري.
 المطلوب إعداد مخرج هندسي احترافي باللغة العربية مع إدراج المصطلحات العالمية الإنجليزية الدقيقة.
-نوع المولد: ${mode === 'ppe' ? 'مصفوفة مهمات الوقاية الشخصية PPE Matrix' : mode === 'incident' ? 'نموذج تحليل حادث/حادث وشيك Root Cause' : 'تحليل أمان الوظيفة وتقييم المخاطر JSA & HIRA'}
+نوع المولد: ${modeDescription}
 النشاط / المهمة: ${activity.trim().slice(0, 500)}
 نوع الموقع / المنشأة: ${String(siteType || 'منشأة صناعية / موقع عمل').slice(0, 200)}
 المعدات والمواد المستخدمة: ${String(equipment || 'معدات قياسية').slice(0, 300)}
@@ -1529,6 +1537,117 @@ ${transcript || 'طلب عام لبناء خطة قياسية لمنشأة مت�
     }
   });
 
+  // Smart Podcast Integration for Insights (1m / 3m / Full audio summaries with disk cache)
+  function ensureWavAudioBuffer(rawBuf: Buffer): Buffer {
+    if (rawBuf.length >= 12 && rawBuf.subarray(0, 4).toString('ascii') === 'RIFF') {
+      return rawBuf;
+    }
+    const sampleRate = 24000;
+    const numChannels = 1;
+    const bitsPerSample = 16;
+    const byteRate = (sampleRate * numChannels * bitsPerSample) / 8;
+    const blockAlign = (numChannels * bitsPerSample) / 8;
+    const header = Buffer.alloc(44);
+    header.write('RIFF', 0);
+    header.writeUInt32LE(36 + rawBuf.length, 4);
+    header.write('WAVE', 8);
+    header.write('fmt ', 12);
+    header.writeUInt32LE(16, 16);
+    header.writeUInt16LE(1, 20);
+    header.writeUInt16LE(numChannels, 22);
+    header.writeUInt32LE(sampleRate, 24);
+    header.writeUInt32LE(byteRate, 28);
+    header.writeUInt16LE(blockAlign, 32);
+    header.writeUInt16LE(bitsPerSample, 34);
+    header.write('data', 36);
+    header.writeUInt32LE(rawBuf.length, 40);
+    return Buffer.concat([header, rawBuf]);
+  }
+
+  app.post('/api/insights/audio-summary', async (req: Request, res: Response) => {
+    try {
+      const { insightId, tier, headline, script } = req.body || {};
+      const cleanId = String(insightId || '')
+        .trim()
+        .replace(/[^a-zA-Z0-9_-]/g, '_')
+        .slice(0, 64);
+      const validTier = tier === '1m' || tier === '3m' || tier === 'full' ? tier : '1m';
+      if (!cleanId) {
+        res.status(400).json({ ok: false, error: 'معرّف التحليل غير صالح.' });
+        return;
+      }
+
+      const filename = `insight_${cleanId}_${validTier}.wav`;
+      const fullPath = path.resolve(AUDIO_DIR, filename);
+      if (!fullPath.startsWith(AUDIO_DIR + path.sep)) {
+        res.status(400).json({ ok: false, error: 'مسار الملف الصوتي غير صالح.' });
+        return;
+      }
+      const publicUrl = `/media/audio/${filename}`;
+
+      if (fs.existsSync(fullPath)) {
+        res.json({ ok: true, audioUrl: publicUrl, tier: validTier, cached: true });
+        return;
+      }
+
+      const cleanScript = String(script || '').trim().slice(0, 4200);
+      if (!cleanScript) {
+        res.status(400).json({ ok: false, error: 'النص الصوتي للتحليل غير متوفر.' });
+        return;
+      }
+
+      const { ttsAi } = getAiClients();
+      const narrationPrompt = `${String(headline || '').trim()}.\n${cleanScript}`.slice(0, 4500);
+      const ttsRes = await ttsAi.models.generateContent({
+        model: 'gemini-3.8-flash-lite-tts',
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              {
+                text: narrationPrompt,
+                speechMetadata: {
+                  style:
+                    'Clear, authoritative Modern Standard Arabic (Fusha) HSE analyst delivering a crisp field safety briefing',
+                },
+              },
+            ],
+          },
+        ],
+        config: {
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: 'Charon' },
+            },
+          },
+        },
+      });
+
+      const base64Audio = ttsRes.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+      if (!base64Audio) {
+        throw new Error('لم يتم إرجاع الملف الصوتي للملخص من خدمة النطق.');
+      }
+
+      const wavBuffer = ensureWavAudioBuffer(Buffer.from(base64Audio, 'base64'));
+      await fs.promises.writeFile(fullPath, wavBuffer);
+
+      res.json({ ok: true, audioUrl: publicUrl, tier: validTier, cached: false });
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      if (msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED') || msg.includes('quota')) {
+        res.status(429).json({
+          ok: false,
+          quotaExceeded: true,
+          error: 'تجاوز حصة خدمة النطق السحابية — يمكن تشغيل القراءة الصوتية المباشرة من المتصفح.',
+        });
+        return;
+      }
+      console.error('Insight audio summary error:', msg);
+      res.status(500).json({ ok: false, error: msg || 'تعذر توليد الملخص الصوتي.' });
+    }
+  });
+
   // --- Safe Era Insights Center: Trusted Sources Allowlist & Fact-Check Collector ---
   const TRUSTED_HSE_DOMAINS = [
     'osha.gov',
@@ -1711,9 +1830,14 @@ ${groundedSummaryBlock}
                           'occupational_health',
                           'iso_standards',
                           'osha_standards',
+                          'nfpa_updates',
+                          'accident_investigations',
+                          'safety_bulletins',
+                          'legal_regulatory',
                         ],
                       },
                     },
+                    readingMinutes: { type: Type.INTEGER },
                     publishDate: { type: Type.STRING },
                     sources: {
                       type: Type.ARRAY,
@@ -1809,6 +1933,23 @@ ${groundedSummaryBlock}
                         workplaceImpact: { type: Type.STRING },
                       },
                     },
+                    roleImplications: {
+                      type: Type.OBJECT,
+                      properties: {
+                        safetyEngineers: { type: Type.STRING },
+                        projectManagers: { type: Type.STRING },
+                        contractors: { type: Type.STRING },
+                        supervisors: { type: Type.STRING },
+                        companyManagement: { type: Type.STRING },
+                      },
+                      required: [
+                        'safetyEngineers',
+                        'projectManagers',
+                        'contractors',
+                        'supervisors',
+                        'companyManagement',
+                      ],
+                    },
                   },
                   required: [
                     'slug',
@@ -1840,6 +1981,7 @@ ${groundedSummaryBlock}
                     'alertCategory',
                     'alertPriority',
                     'impactAnalysis',
+                    'roleImplications',
                   ],
                 },
               },
@@ -1992,6 +2134,17 @@ ${groundedSummaryBlock}
             relatedStandards: ['OSHA', 'ISO 45001'],
           },
           standardDiff: validDiff,
+          readingMinutes:
+            typeof raw.readingMinutes === 'number' && raw.readingMinutes >= 1
+              ? Math.min(12, Math.max(1, Math.round(raw.readingMinutes)))
+              : 4,
+          roleImplications: raw.roleImplications || {
+            safetyEngineers: 'مراجعة وتحديث تقييمات المخاطر HIRA/JSA وضوابط العمل الميدانية.',
+            projectManagers: 'تضمين متطلبات الامتثال في الجدول الزمني للمشروع وتوفير الموارد الوقائية.',
+            contractors: 'تأمين مهمات الوقاية المعتمدة وتصاريح العمل قبل بدء المهام.',
+            supervisors: 'تنفيذ الفحص الميداني قبل الوردية ومتابعة التزام الفرق بالتعليمات.',
+            companyManagement: 'اعتماد ضوابط الإيقاف الآمن والميزانية اللازمة لإغلاق فجوات الامتثال.',
+          },
           revisionHistory: [
             {
               updatedAt: nowIso,

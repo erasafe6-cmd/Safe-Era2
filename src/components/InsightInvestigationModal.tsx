@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowDown,
   Award,
   BookOpen,
+  Briefcase,
+  Building2,
   Calendar,
   CheckCircle2,
   ClipboardList,
@@ -13,13 +15,18 @@ import {
   FileText,
   Flame,
   GitBranch,
+  HardHat,
   Headphones,
   History,
   Info,
   Layers,
+  Loader2,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  Square,
+  Users,
+  Volume2,
   Wrench,
   X,
   Zap,
@@ -30,11 +37,17 @@ import {
   INDUSTRY_LABELS,
   INSIGHT_CATEGORY_META,
   PRIORITY_META,
+  buildPodcastTierScripts,
+  estimateReadingMinutes,
+  extractSourceBadges,
+  getVerificationStatusLabel,
   resolveInsightCoverImage,
+  resolveRoleImplications,
 } from '../data/seedInsights';
 
 interface InsightInvestigationModalProps {
   insight: KnowledgeInsight;
+  initialFocusAudio?: boolean;
   onClose: () => void;
   onLaunchTool: (ctx: ToolPrefillContext) => void;
   onPlayLinkedPodcast: (podcastId?: string) => void;
@@ -117,6 +130,7 @@ export function downloadInsightSummaryHtml(insight: KnowledgeInsight) {
 
 export function InsightInvestigationModal({
   insight,
+  initialFocusAudio = false,
   onClose,
   onLaunchTool,
   onPlayLinkedPodcast,
@@ -124,10 +138,30 @@ export function InsightInvestigationModal({
   const [executiveMode, setExecutiveMode] = useState(false);
   const [showRevisions, setShowRevisions] = useState(false);
 
+  // Smart Podcast Integration state (1m / 3m / full)
+  const [audioTier, setAudioTier] = useState<'1m' | '3m' | 'full'>('1m');
+  const [audioUrlsByTier, setAudioUrlsByTier] = useState<Partial<Record<'1m' | '3m' | 'full', string>>>({});
+  const [audioLoading, setAudioLoading] = useState(false);
+  const [audioNotice, setAudioNotice] = useState<string | null>(null);
+  const [speechPlaying, setSpeechPlaying] = useState(false);
+  const [showAudioScript, setShowAudioScript] = useState(false);
+  const audioPanelRef = useRef<HTMLDivElement | null>(null);
+
   const catMeta = INSIGHT_CATEGORY_META[insight.category];
   const priorityMeta = PRIORITY_META[insight.alertPriority];
   const alertMeta = ALERT_CATEGORY_LABELS[insight.alertCategory];
   const coverUrl = resolveInsightCoverImage(insight);
+  const sourceBadges = extractSourceBadges(insight);
+  const readingMinutes = estimateReadingMinutes(insight);
+  const verificationStatus = getVerificationStatusLabel(insight);
+  const roleImplications = resolveRoleImplications(insight);
+  const podcastScripts = buildPodcastTierScripts(insight);
+  const activeTierScript =
+    audioTier === '1m'
+      ? podcastScripts.oneMin
+      : audioTier === '3m'
+        ? podcastScripts.threeMin
+        : podcastScripts.full;
 
   const confidenceBadge =
     insight.confidenceLevel === 'high'
@@ -142,6 +176,91 @@ export function InsightInvestigationModal({
     contributing: insight.rootCauseNodes.filter((n) => n.level === 'contributing'),
     root: insight.rootCauseNodes.filter((n) => n.level === 'root'),
   };
+
+  useEffect(() => {
+    setAudioUrlsByTier({});
+    setAudioNotice(null);
+    setSpeechPlaying(false);
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    return () => {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, [insight.id]);
+
+  useEffect(() => {
+    if (initialFocusAudio && audioPanelRef.current) {
+      audioPanelRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [initialFocusAudio, insight.id]);
+
+  function stopBrowserSpeech() {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setSpeechPlaying(false);
+  }
+
+  async function handlePlaySmartAudio(targetTier: '1m' | '3m' | 'full' = audioTier) {
+    setAudioTier(targetTier);
+    setAudioNotice(null);
+    stopBrowserSpeech();
+
+    if (audioUrlsByTier[targetTier]) {
+      return;
+    }
+
+    const scriptForTier =
+      targetTier === '1m'
+        ? podcastScripts.oneMin
+        : targetTier === '3m'
+          ? podcastScripts.threeMin
+          : podcastScripts.full;
+
+    setAudioLoading(true);
+    try {
+      const res = await fetch('/api/insights/audio-summary', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          insightId: insight.id,
+          tier: targetTier,
+          headline: insight.headline,
+          script: scriptForTier,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        audioUrl?: string;
+        error?: string;
+      };
+      if (res.ok && data.ok && data.audioUrl) {
+        setAudioUrlsByTier((prev) => ({ ...prev, [targetTier]: data.audioUrl! }));
+        return;
+      }
+      throw new Error(data.error || 'تعذر توليد الملف الصوتي السحابي.');
+    } catch {
+      // Graceful fallback to native Arabic Web Speech API
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        const utterance = new SpeechSynthesisUtterance(scriptForTier);
+        utterance.lang = 'ar-EG';
+        utterance.rate = 0.96;
+        utterance.onend = () => setSpeechPlaying(false);
+        utterance.onerror = () => setSpeechPlaying(false);
+        setSpeechPlaying(true);
+        window.speechSynthesis.speak(utterance);
+        setAudioNotice('يتم تشغيل القراءة الصوتية المباشرة عبر المتصفح لهذا الملخص.');
+      } else {
+        setAudioNotice('تعذر تشغيل الصوت تلقائياً؛ يمكنك قراءة نص الملخص الصوتي أدناه.');
+        setShowAudioScript(true);
+      }
+    } finally {
+      setAudioLoading(false);
+    }
+  }
 
   function buildPrefill(target: ToolPrefillContext['target']): ToolPrefillContext {
     return {
@@ -198,6 +317,14 @@ export function InsightInvestigationModal({
               <span className="px-2.5 py-1 rounded-md bg-black/45 border border-white/20 font-mono-num">
                 موثوقية Safe Era: {insight.trustScore}/100
               </span>
+              {sourceBadges.map((badge) => (
+                <span
+                  key={badge}
+                  className="px-2 py-0.5 rounded bg-[#0F172A]/90 border border-[#C59B38]/60 text-[#E5C158] font-mono-num font-bold"
+                >
+                  {badge}
+                </span>
+              ))}
             </div>
             <h2 className="text-lg sm:text-2xl font-bold leading-snug text-white">
               {insight.headline}
@@ -218,6 +345,10 @@ export function InsightInvestigationModal({
               <Calendar className="w-3.5 h-3.5" />
               <span>{insight.publishDate}</span>
             </span>
+            <span className="text-slate-600 flex items-center gap-1 font-mono-num">
+              <Clock className="w-3.5 h-3.5 text-[#064E3B]" />
+              <span>{readingMinutes} دقائق قراءة</span>
+            </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -231,7 +362,7 @@ export function InsightInvestigationModal({
               }`}
             >
               <Zap className="w-3.5 h-3.5" />
-              <span>{executiveMode ? 'عرض التحليل الهندسي الكامل' : 'ملخص تنفيذي (< ٦٠ ثانية)'}</span>
+              <span>{executiveMode ? 'عرض التحليل الهندسي الكامل' : 'ملخص تنفيذي (60 ثانية)'}</span>
             </button>
 
             <button
@@ -264,36 +395,149 @@ export function InsightInvestigationModal({
             </div>
           )}
 
-          {/* Executive Summary Card (Always shown in Executive Mode, or prominent at top) */}
+          {/* Executive Summary Card (Enhancement #10: 60-Second Executive Mode) */}
           <div className="bg-[#0B1120] text-white rounded-2xl p-5 border border-[#C59B38]/40 space-y-4">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-xs font-bold text-[#E5C158] flex items-center gap-1.5">
                 <Clock className="w-4 h-4" />
-                <span>الوضع التنفيذي السريع — قراءة أقل من ٦٠ ثانية</span>
+                <span>ملخص تنفيذي (60 ثانية) — لصناع القرار وقيادات المواقع</span>
               </div>
               <span className="text-[11px] text-slate-400">موجه للإدارة العليا ومشرفي المواقع</span>
             </div>
 
             <div className="grid md:grid-cols-3 gap-3.5 text-xs">
               <div className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1">
-                <div className="font-bold text-[#E5C158]">١. التغيير / الحدث الجوهري</div>
+                <div className="font-bold text-[#E5C158]">١. التحديث الرئيسي</div>
                 <p className="text-slate-200 leading-relaxed">
                   {insight.executiveSummary.keyChange}
                 </p>
               </div>
               <div className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1">
-                <div className="font-bold text-[#E5C158]">٢. الأثر على التشغيل والأعمال</div>
+                <div className="font-bold text-[#E5C158]">٢. أثر الأعمال والتشغيل</div>
                 <p className="text-slate-200 leading-relaxed">
                   {insight.executiveSummary.businessImpact}
                 </p>
               </div>
               <div className="p-3.5 rounded-xl bg-emerald-950/60 border border-[#064E3B] space-y-1">
-                <div className="font-bold text-emerald-300">٣. الإجراء التنفيذي المطلوب</div>
+                <div className="font-bold text-emerald-300">٣. الإجراء المطلوب</div>
                 <p className="text-emerald-50 leading-relaxed">
                   {insight.executiveSummary.requiredAction}
                 </p>
               </div>
             </div>
+          </div>
+
+          {/* ENHANCEMENT #6: SMART PODCAST INTEGRATION (1m / 3m / Full Audio Summary) */}
+          <div
+            ref={audioPanelRef}
+            className="bg-[#F6F7F8] border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-0.5">
+                <div className="text-xs font-bold text-[#064E3B] flex items-center gap-1.5">
+                  <Headphones className="w-4 h-4 text-[#C59B38]" />
+                  <span>🎧 الاستماع للملخص الصوتي (Smart Podcast Integration)</span>
+                </div>
+                <p className="text-[11px] text-slate-600">
+                  اختر مدة الإيجاز الصوتي للاستماع الفوري في الموقع أو أثناء التنقل.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => onPlayLinkedPodcast(insight.relatedPodcastId)}
+                className="px-3 py-1.5 rounded-lg bg-[#0F172A] text-[#E5C158] text-[11px] font-semibold hover:bg-slate-800 flex items-center gap-1.5"
+              >
+                <Volume2 className="w-3.5 h-3.5" />
+                <span>الاستماع للحلقة المرتبطة بالبودكاست</span>
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              {(
+                [
+                  { id: '1m', label: 'ملخص ١ دقيقة' },
+                  { id: '3m', label: 'ملخص ٣ دقائق' },
+                  { id: 'full', label: 'نسخة البودكاست الكاملة' },
+                ] as const
+              ).map((tierBtn) => (
+                <button
+                  key={tierBtn.id}
+                  type="button"
+                  onClick={() => {
+                    setAudioTier(tierBtn.id);
+                    stopBrowserSpeech();
+                  }}
+                  className={`px-3 py-1.5 rounded-lg border font-semibold transition-colors ${
+                    audioTier === tierBtn.id
+                      ? 'bg-[#064E3B] text-white border-[#064E3B]'
+                      : 'bg-white text-slate-700 border-slate-200 hover:border-[#064E3B]/45'
+                  }`}
+                >
+                  {tierBtn.label}
+                </button>
+              ))}
+
+              <button
+                type="button"
+                disabled={audioLoading}
+                onClick={() => void handlePlaySmartAudio(audioTier)}
+                className="px-4 py-1.5 rounded-lg bg-[#C59B38] hover:bg-[#E5C158] text-[#0B1120] font-bold flex items-center gap-1.5 disabled:opacity-60"
+              >
+                {audioLoading ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>جارٍ تجهيز الصوت...</span>
+                  </>
+                ) : (
+                  <>
+                    <Headphones className="w-3.5 h-3.5" />
+                    <span>تشغيل الآن</span>
+                  </>
+                )}
+              </button>
+
+              {speechPlaying && (
+                <button
+                  type="button"
+                  onClick={stopBrowserSpeech}
+                  className="px-3 py-1.5 rounded-lg bg-red-50 border border-red-200 text-red-700 font-semibold flex items-center gap-1"
+                >
+                  <Square className="w-3 h-3 fill-current" />
+                  <span>إيقاف</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setShowAudioScript((v) => !v)}
+                className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 font-semibold hover:bg-slate-50 mr-auto"
+              >
+                {showAudioScript ? 'إخفاء النص الصوتي' : 'عرض النص الصوتي'}
+              </button>
+            </div>
+
+            {audioUrlsByTier[audioTier] && (
+              <audio
+                key={audioUrlsByTier[audioTier]}
+                controls
+                autoPlay
+                src={audioUrlsByTier[audioTier]}
+                className="w-full h-10"
+              />
+            )}
+
+            {audioNotice && (
+              <div className="text-[11px] text-[#064E3B] font-medium bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-1.5">
+                {audioNotice}
+              </div>
+            )}
+
+            {showAudioScript && (
+              <div className="p-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-700 leading-relaxed whitespace-pre-line">
+                {activeTierScript}
+              </div>
+            )}
           </div>
 
           {/* Full Detailed Analysis when NOT restricted solely to Executive Mode */}
@@ -587,10 +831,64 @@ export function InsightInvestigationModal({
                   </div>
                 </div>
               </div>
+              {/* ENHANCEMENT #5: WHAT DOES THIS MEAN FOR YOU? ("ماذا يعني هذا بالنسبة لك؟") */}
+              <div className="p-5 rounded-2xl bg-white border border-slate-200 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <Users className="w-4 h-4 text-[#064E3B]" />
+                    <span>ماذا يعني هذا بالنسبة لك؟ — إجراءات عملية حسب الدور الوظيفي</span>
+                  </h3>
+                  <span className="text-[11px] text-slate-500">
+                    توجيهات موجزة قابلة للتطبيق الفوري لكل مسؤول في الموقع
+                  </span>
+                </div>
+
+                <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+                  <div className="p-3.5 rounded-xl bg-[#F6F7F8] border border-slate-200 space-y-1.5">
+                    <div className="font-bold text-[#064E3B] flex items-center gap-1.5">
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      <span>مهندسو السلامة</span>
+                    </div>
+                    <p className="text-slate-700 leading-relaxed">{roleImplications.safetyEngineers}</p>
+                  </div>
+
+                  <div className="p-3.5 rounded-xl bg-[#F6F7F8] border border-slate-200 space-y-1.5">
+                    <div className="font-bold text-[#0F172A] flex items-center gap-1.5">
+                      <Briefcase className="w-3.5 h-3.5 text-[#C59B38]" />
+                      <span>مديرو المشاريع</span>
+                    </div>
+                    <p className="text-slate-700 leading-relaxed">{roleImplications.projectManagers}</p>
+                  </div>
+
+                  <div className="p-3.5 rounded-xl bg-[#F6F7F8] border border-slate-200 space-y-1.5">
+                    <div className="font-bold text-slate-900 flex items-center gap-1.5">
+                      <HardHat className="w-3.5 h-3.5 text-[#064E3B]" />
+                      <span>المقاولون</span>
+                    </div>
+                    <p className="text-slate-700 leading-relaxed">{roleImplications.contractors}</p>
+                  </div>
+
+                  <div className="p-3.5 rounded-xl bg-[#F6F7F8] border border-slate-200 space-y-1.5">
+                    <div className="font-bold text-slate-900 flex items-center gap-1.5">
+                      <Users className="w-3.5 h-3.5 text-[#064E3B]" />
+                      <span>المشرفون الميدانيون</span>
+                    </div>
+                    <p className="text-slate-700 leading-relaxed">{roleImplications.supervisors}</p>
+                  </div>
+
+                  <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-[#064E3B]/25 space-y-1.5">
+                    <div className="font-bold text-[#064E3B] flex items-center gap-1.5">
+                      <Building2 className="w-3.5 h-3.5" />
+                      <span>إدارة الشركة</span>
+                    </div>
+                    <p className="text-slate-800 leading-relaxed">{roleImplications.companyManagement}</p>
+                  </div>
+                </div>
+              </div>
             </>
           )}
 
-          {/* Smart Tool Integration ("أدوات مرتبطة") */}
+          {/* ENHANCEMENT #7: AI TOOL CONNECTIONS ("أدوات مرتبطة": HIRA, JSA, Toolbox Talk, Emergency Plan, PPE Matrix) */}
           <div className="p-5 rounded-2xl bg-[#0F172A] text-white border border-[#C59B38]/40 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-sm font-bold text-[#E5C158]">
@@ -609,7 +907,7 @@ export function InsightInvestigationModal({
                 className="px-3 py-2.5 rounded-xl bg-[#064E3B] hover:bg-[#047857] text-white font-semibold transition-colors flex items-center justify-center gap-1.5"
               >
                 <Sparkles className="w-3.5 h-3.5 text-[#E5C158]" />
-                <span>توليد HIRA مشابه</span>
+                <span>توليد HIRA</span>
               </button>
 
               <button
@@ -618,7 +916,16 @@ export function InsightInvestigationModal({
                 className="px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 font-semibold transition-colors flex items-center justify-center gap-1.5"
               >
                 <ClipboardList className="w-3.5 h-3.5 text-[#E5C158]" />
-                <span>توليد JSA لهذا النشاط</span>
+                <span>توليد JSA</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onLaunchTool(buildPrefill('toolbox_talk'))}
+                className="px-3 py-2.5 rounded-xl bg-[#C59B38] hover:bg-[#E5C158] text-[#0B1120] font-bold transition-colors flex items-center justify-center gap-1.5"
+              >
+                <Users className="w-3.5 h-3.5" />
+                <span>محاضرة Toolbox Talk</span>
               </button>
 
               <button
@@ -627,7 +934,7 @@ export function InsightInvestigationModal({
                 className="px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 font-semibold transition-colors flex items-center justify-center gap-1.5"
               >
                 <Flame className="w-3.5 h-3.5 text-[#E5C158]" />
-                <span>إنشاء خطة طوارئ</span>
+                <span>خطة الاستجابة للطوارئ</span>
               </button>
 
               <button
@@ -636,33 +943,39 @@ export function InsightInvestigationModal({
                 className="px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 font-semibold transition-colors flex items-center justify-center gap-1.5"
               >
                 <Award className="w-3.5 h-3.5 text-[#E5C158]" />
-                <span>إنشاء مصفوفة PPE</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => onPlayLinkedPodcast(insight.relatedPodcastId)}
-                className="px-3 py-2.5 rounded-xl bg-[#C59B38] hover:bg-[#E5C158] text-[#0B1120] font-bold transition-colors flex items-center justify-center gap-1.5"
-              >
-                <Headphones className="w-3.5 h-3.5" />
-                <span>الاستماع للبودكاست</span>
+                <span>مصفوفة مهمات PPE</span>
               </button>
             </div>
           </div>
 
-          {/* Mandatory Verified Article Footer */}
+          {/* ENHANCEMENT #8: TRUST CENTER MANDATORY VERIFIED ARTICLE FOOTER */}
           <footer className="border-t border-slate-200 pt-5 space-y-4">
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
               <div className="p-3 rounded-lg bg-[#F6F7F8] border border-slate-200">
-                <div className="text-slate-500">تاريخ النشر / آخر تحديث</div>
+                <div className="text-slate-500">تاريخ آخر مراجعة / النشر</div>
                 <div className="font-mono-num font-bold text-slate-900 mt-0.5">
-                  {insight.publishDate} · تحديث: {insight.lastUpdatedAt}
+                  آخر مراجعة: {insight.lastUpdatedAt} · نُشر: {insight.publishDate}
                 </div>
               </div>
 
               <div className="p-3 rounded-lg bg-[#F6F7F8] border border-slate-200">
-                <div className="text-slate-500">مؤشر ثقة Safe Era (0–100)</div>
-                <div className="flex items-center gap-2 mt-1">
+                <div className="text-slate-500">المحرر المراجع المعتمد</div>
+                <div className="font-bold text-slate-900 mt-0.5">{insight.reviewerName}</div>
+              </div>
+
+              <div className="p-3 rounded-lg bg-[#F6F7F8] border border-slate-200">
+                <div className="text-slate-500">عدد المصادر الرسمية</div>
+                <div className="font-mono-num font-bold text-[#064E3B] mt-0.5">
+                  {insight.sources.length} مصدر رسمي مستقل
+                </div>
+              </div>
+
+              <div className="p-3 rounded-lg bg-[#F6F7F8] border border-slate-200 space-y-1">
+                <div className="text-slate-500">حالة التحقق ومؤشر الثقة</div>
+                <div className={`inline-block px-2 py-0.5 rounded border text-[10px] font-bold ${verificationStatus.toneClass}`}>
+                  {verificationStatus.label}
+                </div>
+                <div className="flex items-center gap-2 pt-0.5">
                   <div className="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden">
                     <div
                       className={`h-full ${
@@ -675,18 +988,6 @@ export function InsightInvestigationModal({
                     {insight.trustScore}/100
                   </span>
                 </div>
-              </div>
-
-              <div className="p-3 rounded-lg bg-[#F6F7F8] border border-slate-200">
-                <div className="text-slate-500">عدد المصادر الرسمية الموثقة</div>
-                <div className="font-mono-num font-bold text-[#064E3B] mt-0.5">
-                  {insight.sources.length} مصدر مستقل معتمد
-                </div>
-              </div>
-
-              <div className="p-3 rounded-lg bg-[#F6F7F8] border border-slate-200">
-                <div className="text-slate-500">المراجع الإداري المعتمد</div>
-                <div className="font-bold text-slate-900 mt-0.5">{insight.reviewerName}</div>
               </div>
             </div>
 

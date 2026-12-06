@@ -160,7 +160,7 @@ service cloud.firestore {
       return data.keys().hasAll(['userId', 'docType', 'title', 'payload', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly(['userId', 'docType', 'title', 'payload', 'createdAt', 'updatedAt'])
         && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
-        && data.docType in ['jsa', 'ppe', 'incident', 'safety_plan', 'emergency_plan']
+        && data.docType in ['jsa', 'ppe', 'incident', 'toolbox_talk', 'safety_plan', 'emergency_plan']
         && data.title is string && data.title.size() >= 2 && data.title.size() <= 220
         && data.payload is map
         && data.createdAt is timestamp
@@ -215,11 +215,11 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'id', 'slug', 'metaTitle', 'metaDescription', 'headline', 'summary', 'coverImage',
           'category', 'industries', 'interests', 'publishDate', 'lastUpdatedAt', 'status',
-          'scheduledAt', 'isFeatured', 'isWeeklyIncident', 'relatedPodcastId',
+          'scheduledAt', 'isFeatured', 'isWeeklyIncident', 'relatedPodcastId', 'readingMinutes',
           'trustScore', 'confidenceLevel', 'preliminaryNotice', 'rejectedLowTrust',
           'sources', 'reviewerName', 'facts', 'analysis', 'hypotheses',
           'whatHappened', 'timeline', 'directCauses', 'contributingFactors', 'rootCauseNodes',
-          'correctiveActions', 'preventiveActions', 'lessonsLearned',
+          'correctiveActions', 'preventiveActions', 'lessonsLearned', 'roleImplications',
           'executiveSummary', 'shortBulletin', 'podcastScript', 'telegramPost', 'socialSummary',
           'alertCategory', 'alertPriority', 'watchStatus', 'impactAnalysis', 'standardDiff',
           'weeklyQuiz', 'revisionHistory', 'createdAt', 'updatedAt'
@@ -233,7 +233,7 @@ service cloud.firestore {
         && (!('coverImage' in data) || data.coverImage == null || (data.coverImage is string && data.coverImage.size() <= 400))
         && data.category in ['incidents', 'standards', 'regulations', 'case_studies', 'lessons', 'statistics']
         && (!('industries' in data) || (data.industries is list && data.industries.size() <= 12))
-        && (!('interests' in data) || (data.interests is list && data.interests.size() <= 12))
+        && (!('interests' in data) || (data.interests is list && data.interests.size() <= 14))
         && (!('publishDate' in data) || (data.publishDate is string && data.publishDate.size() <= 64))
         && (!('lastUpdatedAt' in data) || (data.lastUpdatedAt is string && data.lastUpdatedAt.size() <= 64))
         && data.status in ['draft', 'under_review', 'approved', 'published']
@@ -241,6 +241,7 @@ service cloud.firestore {
         && (!('isFeatured' in data) || data.isFeatured is bool)
         && (!('isWeeklyIncident' in data) || data.isWeeklyIncident is bool)
         && (!('relatedPodcastId' in data) || data.relatedPodcastId == null || (data.relatedPodcastId is string && data.relatedPodcastId.size() <= 64))
+        && (!('readingMinutes' in data) || (data.readingMinutes is number && data.readingMinutes >= 1 && data.readingMinutes <= 60))
         && data.trustScore is number && data.trustScore >= 0 && data.trustScore <= 100
         && data.confidenceLevel in ['high', 'medium', 'developing']
         && (!('preliminaryNotice' in data) || data.preliminaryNotice == null || (data.preliminaryNotice is string && data.preliminaryNotice.size() <= 200))
@@ -258,6 +259,7 @@ service cloud.firestore {
         && (!('correctiveActions' in data) || (data.correctiveActions is list && data.correctiveActions.size() <= 25))
         && (!('preventiveActions' in data) || (data.preventiveActions is list && data.preventiveActions.size() <= 25))
         && (!('lessonsLearned' in data) || (data.lessonsLearned is list && data.lessonsLearned.size() <= 25))
+        && (!('roleImplications' in data) || data.roleImplications == null || data.roleImplications is map)
         && (!('executiveSummary' in data) || data.executiveSummary is map)
         && (!('shortBulletin' in data) || (data.shortBulletin is string && data.shortBulletin.size() <= 1500))
         && (!('podcastScript' in data) || (data.podcastScript is string && data.podcastScript.size() <= 6000))
@@ -278,7 +280,7 @@ service cloud.firestore {
       return data.keys().hasAll(['userId', 'interests', 'updatedAt'])
         && data.keys().hasOnly(['userId', 'interests', 'updatedAt'])
         && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
-        && data.interests is list && data.interests.size() <= 12
+        && data.interests is list && data.interests.size() <= 14
         && data.updatedAt is timestamp;
     }
 

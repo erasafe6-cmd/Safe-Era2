@@ -49,7 +49,7 @@ export function sanitizeInsightForFirestore(insight: KnowledgeInsight): Record<s
     summary: String(insight.summary).slice(0, 800),
     category: insight.category,
     industries: (insight.industries || []).slice(0, 9),
-    interests: (insight.interests || []).slice(0, 9),
+    interests: (insight.interests || []).slice(0, 14),
     publishDate: String(insight.publishDate || new Date().toISOString().slice(0, 10)),
     lastUpdatedAt: String(insight.lastUpdatedAt || new Date().toISOString().slice(0, 10)),
     status: insight.status,
@@ -103,6 +103,18 @@ export function sanitizeInsightForFirestore(insight: KnowledgeInsight): Record<s
     revisionHistory: (insight.revisionHistory || []).slice(0, 20),
     updatedAt: serverTimestamp(),
   };
+  if (typeof insight.readingMinutes === 'number' && insight.readingMinutes >= 1) {
+    clean.readingMinutes = Math.min(30, Math.max(1, Math.round(insight.readingMinutes)));
+  }
+  if (insight.roleImplications) {
+    clean.roleImplications = {
+      safetyEngineers: String(insight.roleImplications.safetyEngineers || '').slice(0, 500),
+      projectManagers: String(insight.roleImplications.projectManagers || '').slice(0, 500),
+      contractors: String(insight.roleImplications.contractors || '').slice(0, 500),
+      supervisors: String(insight.roleImplications.supervisors || '').slice(0, 500),
+      companyManagement: String(insight.roleImplications.companyManagement || '').slice(0, 500),
+    };
+  }
   if (insight.weeklyQuiz && insight.weeklyQuiz.length > 0) {
     clean.weeklyQuiz = insight.weeklyQuiz.slice(0, 8);
   }

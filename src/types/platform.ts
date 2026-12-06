@@ -114,7 +114,7 @@ export interface GeneratedSafetyPlan {
 export interface SafetyDocument {
   id: string;
   userId: string;
-  docType: 'jsa' | 'ppe' | 'incident' | 'safety_plan' | 'emergency_plan';
+  docType: 'jsa' | 'ppe' | 'incident' | 'toolbox_talk' | 'safety_plan' | 'emergency_plan';
   title: string;
   payload: Record<string, unknown>;
   createdAt?: unknown;
@@ -264,7 +264,11 @@ export type WatchInterest =
   | 'environmental'
   | 'occupational_health'
   | 'iso_standards'
-  | 'osha_standards';
+  | 'osha_standards'
+  | 'nfpa_updates'
+  | 'accident_investigations'
+  | 'safety_bulletins'
+  | 'legal_regulatory';
 
 export type InsightConfidenceLevel = 'high' | 'medium' | 'developing';
 
@@ -323,6 +327,14 @@ export interface WeeklyIncidentQuizQuestion {
   explanation: string;
 }
 
+export interface RoleImplications {
+  safetyEngineers: string;
+  projectManagers: string;
+  contractors: string;
+  supervisors: string;
+  companyManagement: string;
+}
+
 export interface KnowledgeInsight {
   id: string;
   slug: string;
@@ -341,6 +353,7 @@ export interface KnowledgeInsight {
   isFeatured: boolean;
   isWeeklyIncident: boolean;
   relatedPodcastId?: string;
+  readingMinutes?: number;
   // Verified Sources & Fact-Checking
   trustScore: number;
   confidenceLevel: InsightConfidenceLevel;
@@ -361,6 +374,8 @@ export interface KnowledgeInsight {
   correctiveActions: string[];
   preventiveActions: string[];
   lessonsLearned: string[];
+  // What Does This Mean For You (Role-specific action items)
+  roleImplications?: RoleImplications;
   // Automation Outputs
   executiveSummary: ExecutiveSummaryBrief;
   shortBulletin: string;
@@ -387,7 +402,7 @@ export interface UserAlertPreferences {
 
 export interface ToolPrefillContext {
   id: string;
-  target: 'hira' | 'jsa' | 'ppe' | 'emergency_plan';
+  target: 'hira' | 'jsa' | 'toolbox_talk' | 'ppe' | 'emergency_plan';
   activity: string;
   siteType: string;
   equipment: string;

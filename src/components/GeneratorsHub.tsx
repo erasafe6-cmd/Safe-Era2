@@ -8,6 +8,7 @@ import {
   Loader2,
   Printer,
   ShieldAlert,
+  Users,
 } from 'lucide-react';
 import { addDoc, collection } from 'firebase/firestore';
 import type { GeneratedRiskReport, ToolPrefillContext } from '../types/platform';
@@ -25,7 +26,7 @@ interface GeneratorsHubProps {
   onSignInPrompt: () => void;
 }
 
-type GeneratorType = 'jsa' | 'ppe' | 'incident';
+type GeneratorType = 'jsa' | 'ppe' | 'incident' | 'toolbox_talk';
 
 function getRiskLabel(score: number) {
   if (score >= 15) {
@@ -54,6 +55,8 @@ export function GeneratorsHub({ user, prefillContext, onSignInPrompt }: Generato
     if (!prefillContext) return;
     if (prefillContext.target === 'ppe') {
       setGeneratorType('ppe');
+    } else if (prefillContext.target === 'toolbox_talk') {
+      setGeneratorType('toolbox_talk');
     } else if (prefillContext.target === 'jsa' || prefillContext.target === 'hira') {
       setGeneratorType('jsa');
     } else {
@@ -185,6 +188,18 @@ export function GeneratorsHub({ user, prefillContext, onSignInPrompt }: Generato
           <ShieldAlert className="w-4 h-4" />
           <span>مولد تحليل الحوادث والوشيكات</span>
         </button>
+        <button
+          type="button"
+          onClick={() => setGeneratorType('toolbox_talk')}
+          className={`px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
+            generatorType === 'toolbox_talk'
+              ? 'bg-[#064E3B] text-white'
+              : 'text-slate-700 hover:bg-white/70'
+          }`}
+        >
+          <Users className="w-4 h-4" />
+          <span>مولد محاضرة السلامة (Toolbox Talk)</span>
+        </button>
       </div>
 
       <div className="grid lg:grid-cols-12 gap-6 items-start">
@@ -275,7 +290,11 @@ export function GeneratorsHub({ user, prefillContext, onSignInPrompt }: Generato
                 <span>جارٍ التحليل وفق معايير السلامة...</span>
               </>
             ) : (
-              <span>توليد التحليل الهندسي</span>
+              <span>
+                {generatorType === 'toolbox_talk'
+                  ? 'توليد محاضرة Toolbox Talk'
+                  : 'توليد التحليل الهندسي'}
+              </span>
             )}
           </button>
         </form>

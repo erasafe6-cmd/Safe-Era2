@@ -1,12 +1,19 @@
 import constructionCover from '../assets/images/construction_site_hazards_1796465988790.jpg';
 import podcastCover from '../assets/images/safety_podcast_mobile_1796465988287.jpg';
 import inspectionCover from '../assets/images/site_ppe_inspection_1796465989152.jpg';
+import excavationCover from '../assets/images/excavation_incident_cover_1796554795828.jpg';
+import craneCover from '../assets/images/crane_lifting_cover_1796554795334.jpg';
+import heightsCover from '../assets/images/heights_fall_cover_1796554796524.jpg';
+import confinedCover from '../assets/images/confined_space_cover_1796554796952.jpg';
+import standardsCover from '../assets/images/standards_compliance_cover_1796554797036.jpg';
+import statisticsCover from '../assets/images/safety_statistics_cover_1796554798336.jpg';
 import type {
   AlertCategory,
   AlertPriority,
   InsightCategory,
   InsightIndustryFilter,
   KnowledgeInsight,
+  RoleImplications,
   WatchInterest,
 } from '../types/platform';
 
@@ -80,7 +87,82 @@ export const WATCH_INTEREST_LABELS: Record<WatchInterest, string> = {
   occupational_health: 'الصحة المهنية والإجهاد الحراري',
   iso_standards: 'معايير ISO 45001 / 14001',
   osha_standards: 'معايير وتشريعات OSHA',
+  nfpa_updates: 'تحديثات أكواد NFPA',
+  accident_investigations: 'تحقيقات الحوادث الجسيمة',
+  safety_bulletins: 'نشرات السلامة والوقاية',
+  legal_regulatory: 'التعديلات القانونية والتشريعية',
 };
+
+export interface OfficialAlertFeedConfig {
+  key: WatchInterest;
+  label: string;
+  enLabel: string;
+  matcher: (insight: KnowledgeInsight) => boolean;
+}
+
+export const OFFICIAL_ALERT_FEEDS: OfficialAlertFeedConfig[] = [
+  {
+    key: 'osha_standards',
+    label: 'تحديثات OSHA',
+    enLabel: 'OSHA Updates',
+    matcher: (ins) =>
+      ins.alertCategory === 'osha_update' ||
+      ins.interests.includes('osha_standards') ||
+      ins.standardDiff?.standard === 'OSHA' ||
+      ins.sources.some((s) => /osha\.gov|osha/i.test(`${s.name} ${s.url}`)),
+  },
+  {
+    key: 'iso_standards',
+    label: 'تحديثات ISO',
+    enLabel: 'ISO Updates',
+    matcher: (ins) =>
+      ins.alertCategory === 'iso_update' ||
+      ins.interests.includes('iso_standards') ||
+      ins.standardDiff?.standard === 'ISO 45001' ||
+      ins.standardDiff?.standard === 'ISO 14001' ||
+      ins.sources.some((s) => /iso\.org|\biso\b/i.test(`${s.name} ${s.url}`)),
+  },
+  {
+    key: 'nfpa_updates',
+    label: 'تحديثات NFPA',
+    enLabel: 'NFPA Updates',
+    matcher: (ins) =>
+      ins.alertCategory === 'nfpa_update' ||
+      ins.interests.includes('nfpa_updates') ||
+      ins.standardDiff?.standard === 'NFPA' ||
+      ins.sources.some((s) => /nfpa\.org|\bnfpa\b/i.test(`${s.name} ${s.url}`)),
+  },
+  {
+    key: 'accident_investigations',
+    label: 'تحقيقات الحوادث',
+    enLabel: 'Accident Investigations',
+    matcher: (ins) =>
+      ins.category === 'incidents' ||
+      ins.isWeeklyIncident ||
+      ins.alertCategory === 'major_incident' ||
+      ins.interests.includes('accident_investigations'),
+  },
+  {
+    key: 'safety_bulletins',
+    label: 'نشرات السلامة',
+    enLabel: 'Safety Bulletins',
+    matcher: (ins) =>
+      ins.category === 'lessons' ||
+      ins.category === 'case_studies' ||
+      ins.category === 'statistics' ||
+      ins.alertCategory === 'global_bulletin' ||
+      ins.interests.includes('safety_bulletins'),
+  },
+  {
+    key: 'legal_regulatory',
+    label: 'التعديلات القانونية والتشريعية',
+    enLabel: 'Legal & Regulatory Changes',
+    matcher: (ins) =>
+      ins.category === 'regulations' ||
+      ins.alertCategory === 'labor_law' ||
+      ins.interests.includes('legal_regulatory'),
+  },
+];
 
 export const PRIORITY_META: Record<
   AlertPriority,
@@ -103,20 +185,181 @@ export const PRIORITY_META: Record<
   },
 };
 
+// Dynamic Visual Intelligence: Automatic category & hazard-context cover resolution
 export function resolveInsightCoverImage(insight: KnowledgeInsight): string {
-  if (insight.coverImage && (insight.coverImage.startsWith('/') || insight.coverImage.startsWith('http'))) {
-    return insight.coverImage;
+  const haystack = `${insight.headline} ${insight.summary} ${insight.whatHappened || ''} ${(insight.industries || []).join(' ')}`.toLowerCase();
+
+  // Specific hazard sub-scenes (excavation, crane failures, falls from height, confined space)
+  if (
+    insight.industries?.includes('excavation') ||
+    /خندق|حفر|trench|excavat|cave-in/.test(haystack)
+  ) {
+    return excavationCover;
   }
+  if (
+    insight.industries?.includes('lifting') ||
+    /رافعة|ونش|أحمال|رفع|crane|rigging|loler|hoist/.test(haystack)
+  ) {
+    return craneCover;
+  }
+  if (/مرتفع|سقال|سقوط|fall|scaffold|harness|1926\.501/.test(haystack)) {
+    return heightsCover;
+  }
+  if (
+    insight.industries?.includes('confined_space') ||
+    /محصور|خزان|مانهول|confined|gas monitor/.test(haystack)
+  ) {
+    return confinedCover;
+  }
+
+  // Category-level automatic visual routing
   switch (insight.category) {
-    case 'incidents':
-    case 'case_studies':
-      return constructionCover;
+    case 'statistics':
+      return statisticsCover;
     case 'standards':
+      return standardsCover;
     case 'regulations':
       return inspectionCover;
-    default:
+    case 'lessons':
       return podcastCover;
+    case 'case_studies':
+      return constructionCover;
+    case 'incidents':
+      return excavationCover;
+    default:
+      if (insight.coverImage && (insight.coverImage.startsWith('/') || insight.coverImage.startsWith('http'))) {
+        return insight.coverImage;
+      }
+      return standardsCover;
   }
+}
+
+export function extractSourceBadges(insight: KnowledgeInsight): string[] {
+  const badges: string[] = [];
+  const pushUnique = (badge: string) => {
+    if (!badges.includes(badge)) badges.push(badge);
+  };
+  const corpus = [
+    ...insight.sources.map((s) => `${s.name} ${s.url} ${s.authorityType || ''}`),
+    insight.standardDiff?.standard || '',
+    ...(insight.impactAnalysis?.relatedStandards || []),
+  ]
+    .join(' ')
+    .toLowerCase();
+
+  if (/osha\.europa\.eu|eu-osha/.test(corpus)) pushUnique('EU-OSHA');
+  if (/osha\.gov|\bosha\b/.test(corpus)) pushUnique('OSHA');
+  if (/nfpa\.org|\bnfpa\b/.test(corpus)) pushUnique('NFPA');
+  if (/iso\.org|\biso\b/.test(corpus)) pushUnique('ISO');
+  if (/ilo\.org|\bilo\b/.test(corpus)) pushUnique('ILO');
+  if (/niosh|cdc\.gov\/niosh/.test(corpus)) pushUnique('NIOSH');
+  if (/hse\.gov\.uk|hse uk|loler/.test(corpus)) pushUnique('HSE UK');
+  if (/csb\.gov|\bcsb\b/.test(corpus)) pushUnique('CSB');
+  if (/manpower\.gov\.eg|وزارة العمل/.test(corpus)) pushUnique('وزارة العمل');
+
+  return badges.slice(0, 5);
+}
+
+export function estimateReadingMinutes(insight: KnowledgeInsight): number {
+  if (typeof insight.readingMinutes === 'number' && insight.readingMinutes >= 1) {
+    return insight.readingMinutes;
+  }
+  const wordCount = [
+    insight.summary,
+    insight.whatHappened,
+    insight.analysis,
+    ...(insight.facts || []),
+    ...(insight.lessonsLearned || []),
+    ...(insight.preventiveActions || []),
+  ]
+    .join(' ')
+    .trim()
+    .split(/\s+/).length;
+  return Math.max(2, Math.min(8, Math.round(wordCount / 95)));
+}
+
+export function getVerificationStatusLabel(insight: KnowledgeInsight): {
+  label: string;
+  toneClass: string;
+} {
+  if (insight.trustScore >= 85 && insight.sources.length >= 2) {
+    return {
+      label: 'موثّق ومتحقق منه (مصادر رسمية متعددة)',
+      toneClass: 'text-[#064E3B] bg-emerald-50 border-emerald-200',
+    };
+  }
+  if (insight.trustScore >= 80) {
+    return {
+      label: 'متحقق منه ومعتمد للنشر',
+      toneClass: 'text-[#064E3B] bg-emerald-50 border-emerald-200',
+    };
+  }
+  return {
+    label: 'معلومة أولية قيد التحقق',
+    toneClass: 'text-amber-800 bg-amber-50 border-amber-200',
+  };
+}
+
+export function resolveRoleImplications(insight: KnowledgeInsight): RoleImplications {
+  if (insight.roleImplications) {
+    return insight.roleImplications;
+  }
+  const primaryAction =
+    insight.impactAnalysis?.requiredActions?.[0] ||
+    insight.preventiveActions?.[0] ||
+    'مراجعة الضوابط الهندسية والإدارية ذات الصلة فوراً.';
+  const corrective =
+    insight.correctiveActions?.[0] || 'التحقق الميداني من تفعيل نقاط الفحص قبل التشغيل.';
+  const deadlineText = insight.impactAnalysis?.deadline || 'فوراً';
+  const standardsText = insight.impactAnalysis?.relatedStandards?.join(' / ') || 'OSHA & ISO 45001';
+
+  return {
+    safetyEngineers: `حدّث تقييم المخاطر (HIRA/JSA) وفق ${standardsText} وتأكد من تنفيذ: ${primaryAction}`,
+    projectManagers: `راجع الجدول الزمني للموقع وأدرج متطلبات الامتثال (${deadlineText}) دون التنازل عن بوابات التوقف الآمن.`,
+    contractors: `التزم بتوفير المعدات والتدعيم ومهمات الوقاية المعتمدة وتأمين تصاريح العمل قبل نزول الفرق الميدانية.`,
+    supervisors: `نفّذ فحص ما قبل الوردية وتابع التزام العمالة ميدانياً بـ: ${corrective}`,
+    companyManagement: `اعتمد الموارد والميزانية اللازمة لإغلاق فجوات الامتثال وتابع تقارير المراجعة الدورية لتجنب التوقف أو الغرامات.`,
+  };
+}
+
+export function buildPodcastTierScripts(insight: KnowledgeInsight): {
+  oneMin: string;
+  threeMin: string;
+  full: string;
+} {
+  const exec = insight.executiveSummary;
+  const roles = resolveRoleImplications(insight);
+  const oneMin = [
+    `ملخص دقيقة واحدة من Safe Era حول: ${insight.headline}.`,
+    `أهم مستجد: ${exec.keyChange}.`,
+    `الأثر العملي: ${exec.businessImpact}.`,
+    `الإجراء الفوري المطلوب: ${exec.requiredAction}.`,
+  ].join(' ');
+
+  const threeMin = [
+    `أهلاً بكم في الموجز المهني من مركز معرفة Safe Era.`,
+    `نستعرض اليوم: ${insight.headline}.`,
+    insight.summary,
+    insight.facts.length ? `أبرز الوقائع المؤكدة: ${insight.facts.slice(0, 3).join('، ')}.` : '',
+    `التحليل الهندسي: ${insight.analysis}`,
+    `ماذا يعني ذلك للمشرفين ومهندسي السلامة؟ ${roles.safetyEngineers}، وعلى المشرفين: ${roles.supervisors}.`,
+    insight.lessonsLearned[0] ? `الدرس الذهبي المستفاد: ${insight.lessonsLearned[0]}` : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  const full = [
+    insight.podcastScript || threeMin,
+    insight.whatHappened ? `تفاصيل السرد الميداني: ${insight.whatHappened}` : '',
+    insight.directCauses.length ? `الأسباب المباشرة: ${insight.directCauses.join('؛ ')}.` : '',
+    insight.preventiveActions.length
+      ? `الإجراءات الوقائية المعتمدة لمنع التكرار: ${insight.preventiveActions.join('؛ ')}.`
+      : '',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+
+  return { oneMin, threeMin, full };
 }
 
 export const SEED_INSIGHTS: KnowledgeInsight[] = [
@@ -129,10 +372,18 @@ export const SEED_INSIGHTS: KnowledgeInsight[] = [
     headline: 'تحقيق حادث الأسبوع: انهيار مفاجئ في خندق حفر بعمق ٣.٢ متر أثناء تمديد خطوط الخدمات',
     summary:
       'تحليل شامل لحادث انهيار تربة رملية غير مدعّمة أدى إلى احتجاز عاملين، يستعرض خط الزمن والأسباب الجذرية وفق معيار OSHA 1926 Subpart P وخطة منع التكرار.',
-    coverImage: constructionCover,
+    coverImage: excavationCover,
     category: 'incidents',
     industries: ['excavation', 'construction'],
-    interests: ['construction', 'osha_standards'],
+    interests: ['construction', 'osha_standards', 'accident_investigations'],
+    readingMinutes: 5,
+    roleImplications: {
+      safetyEngineers: 'اعتماد تصريح حفر منفصل لكل قطاع يتجاوز ١.٢ م ومراجعة نوع التربة وحسابات التدعيم يومياً.',
+      projectManagers: 'تأمين صناديق الحماية والسلالم ضمن خطة توريد الموقع قبل موعد بدء الحفر لمنع ضغط الجدول الزمني.',
+      contractors: 'الامتناع التام عن إنزال أي عامل في خندق غير مدعّم وتحديد مسار حركة المعدات بعيداً عن الحافة.',
+      supervisors: 'فحص جدران الخندق بعد كل هطول أمطار أو اهتزازات وتوثيق قائمة فحص الشخص المختص قبل الوردية.',
+      companyManagement: 'تفعيل صلاحية إيقاف العمل الفوري (Stop Work Authority) وحماية المشرفين عند رفض البدء دون تدعيم.',
+    },
     publishDate: '2026-05-18',
     lastUpdatedAt: '2026-05-20',
     status: 'published',
@@ -312,10 +563,18 @@ export const SEED_INSIGHTS: KnowledgeInsight[] = [
     headline: '📜 تحديث OSHA التنظيمي: التزامات جديدة لخطط الوقاية من الإجهاد الحراري في بيئات العمل الداخلية والخارجية',
     summary:
       'مراجعة شاملة لمتطلبات عتبات الحرارة المفعّلة (٨٠°F و ٩٠°F) وبرامج التأقلم التدريجي، مع جدول مقارنة المتطلب السابق والجديد وأثره على المصانع والمواقع.',
-    coverImage: inspectionCover,
+    coverImage: standardsCover,
     category: 'standards',
     industries: ['construction', 'manufacturing', 'oil_gas'],
-    interests: ['osha_standards', 'occupational_health', 'construction'],
+    interests: ['osha_standards', 'occupational_health', 'construction', 'safety_bulletins'],
+    readingMinutes: 4,
+    roleImplications: {
+      safetyEngineers: 'إعداد وثيقة HIIPP مكتوبة وربط تنبيهات الوردية بقراءات مؤشر الحرارة عند ٨٠°F و ٩٠°F.',
+      projectManagers: 'جدولة الأعمال الشاقة في الساعات الصباحية المبكرة وتخصيص ميزانية لمظلات التبريد ومياه الشرب.',
+      contractors: 'تطبيق برنامج التأقلم التدريجي (٧–١٤ يوماً) للعمالة الجديدة وتوفير مراقبة متبادلة للأعراض.',
+      supervisors: 'تفعيل استراحات كل ساعتين عند تجاوز ٩٠°F ومراقبة علامات الإعياء الحراري لدى الطاقم الجدد.',
+      companyManagement: 'اعتماد سياسة الإيقاف المؤقت للأعمال المكشوفة وقت الذروة وتوفير وحدات تبريد وإسعاف أولي سريع.',
+    },
     publishDate: '2026-05-14',
     lastUpdatedAt: '2026-05-19',
     status: 'published',
@@ -455,10 +714,18 @@ export const SEED_INSIGHTS: KnowledgeInsight[] = [
     headline: '📚 تحديث ISO 45001 و ISO 14001: كيف تدمج مخاطر تغير المناخ في نظام إدارة السلامة والبيئة قبل التدقيق القادم؟',
     summary:
       'تفكيك عملي لتعديلات البنود ٤.١ و ٤.٢ في مواصفات الأيزو لإلزام المنشآت بتقييم أثر الظواهر المناخية المتطرفة على سلامة العاملين واستمرارية الأعمال.',
-    coverImage: podcastCover,
+    coverImage: standardsCover,
     category: 'standards',
     industries: ['manufacturing', 'oil_gas', 'construction'],
     interests: ['iso_standards', 'environmental', 'occupational_health'],
+    readingMinutes: 4,
+    roleImplications: {
+      safetyEngineers: 'تحديث وثيقة تحليل السياق (٤.١) وسجل الأطراف المعنية (٤.٢) ومصفوفة المخاطر بالمخاطر المناخية.',
+      projectManagers: 'إدراج سيناريوهات الطقس المتطرف والعواصف وانقطاع التبريد في خطط استمرارية المشروع.',
+      contractors: 'مواءمة خطط الطوارئ الميدانية مع اشتراطات المنشأة الخاصة بالعواصف والسيول والحرارة المرتفعة.',
+      supervisors: 'تنفيذ مناورات الاستجابة لحالات الطقس المفاجئة والتحقق من جاهزية نقاط التجمع الآمنة.',
+      companyManagement: 'إدراج تقييم مرونة تغير المناخ في جدول أعمال مراجعة الإدارة العليا السنوية (Clause 9.3).',
+    },
     publishDate: '2026-05-09',
     lastUpdatedAt: '2026-05-17',
     status: 'published',
@@ -598,7 +865,15 @@ export const SEED_INSIGHTS: KnowledgeInsight[] = [
     coverImage: inspectionCover,
     category: 'case_studies',
     industries: ['electrical', 'fire_safety', 'manufacturing'],
-    interests: ['electrical', 'fire_safety'],
+    interests: ['electrical', 'fire_safety', 'nfpa_updates', 'safety_bulletins'],
+    readingMinutes: 4,
+    roleImplications: {
+      safetyEngineers: 'مراجعة ملصقات Arc Flash على كافة اللوحات وتشديد إجراءات تصريح العمل الساخن الاستثنائي EEWP.',
+      projectManagers: 'تخصيص نوافذ إغلاق كهربائية مخططة أثناء الصيانة بدلاً من مطالبة الفنيين بالفحص تحت الجهد.',
+      contractors: 'تزويد الفنيين بأدوات معزولة ١٠٠٠ فولت وأجهزة فحص CAT III/IV وبدلات مقاومة القوس وفق Cal/cm².',
+      supervisors: 'التأكد من تطبيق القفل والتعليق الشخصي LOTO واختبار Live-Dead-Live قبل فتح أي لوحة.',
+      companyManagement: 'الاستثمار في تركيب نوافذ الفحص الحراري (IR Windows) لتقليل تعريض الفنيين لخطر القوس الكهربائي.',
+    },
     publishDate: '2026-05-05',
     lastUpdatedAt: '2026-05-16',
     status: 'published',
@@ -736,10 +1011,18 @@ export const SEED_INSIGHTS: KnowledgeInsight[] = [
     headline: '📊 إحصائيات منظمة العمل الدولية (ILO): مؤشرات التعرض الكيميائي والوقاية بالاستبدال والتهوية الموضعية',
     summary:
       'قراءة رقمية في تقارير ILO و EU-OSHA حول الأمراض التنفسية والكيميائية في الصناعة، وتوصيات تطبيق هرم السيطرة وبطاقات السلامة SDS المحدثة.',
-    coverImage: podcastCover,
+    coverImage: statisticsCover,
     category: 'statistics',
     industries: ['chemical_safety', 'confined_space', 'manufacturing'],
-    interests: ['environmental', 'occupational_health', 'oil_gas'],
+    interests: ['environmental', 'occupational_health', 'oil_gas', 'safety_bulletins'],
+    readingMinutes: 3,
+    roleImplications: {
+      safetyEngineers: 'جرد المواد الكيميائية وربطها بنشرات SDS من ١٦ قسماً ومراجعة قياسات حدود التعرض المهني OEL.',
+      projectManagers: 'تفعيل بوابة مراجعة HSE على طلبات شراء الكيماويات لاختيار البدائل المائية الأقل سمية.',
+      contractors: 'تأمين فحص أجهزة قياس الغازات والمعايرة اليومية وتوفير مهمات الوقاية التنفسية المناسبة لنوع البخار.',
+      supervisors: 'التأكد من تشغيل أنظمة السحب الموضعي LEV قبل بدء الطلاء أو الخلط وإتاحة ملخصات SDS باللغة العربية.',
+      companyManagement: 'تمويل تحديث وحدات التهوية الصناعية وإدراج مؤشرات الصحة المهنية الدورية في لوحة قياس الأداء.',
+    },
     publishDate: '2026-05-01',
     lastUpdatedAt: '2026-05-14',
     status: 'published',
@@ -873,10 +1156,18 @@ export const SEED_INSIGHTS: KnowledgeInsight[] = [
     headline: '🔍 الدروس المستفادة (تنبيه أولي): فحص حبال الرفع والتأكد من مركز الثقل قبل رفع الأحمال الثقيلة',
     summary:
       'نشرة دروس مستفادة وتحذير ميداني من حوادث سقوط الأحمال المعلقة، موثقة بمصدر رسمي أولي وتوضح ضوابط منطقة الخطر المحظورة أسفل الونش.',
-    coverImage: constructionCover,
+    coverImage: craneCover,
     category: 'lessons',
     industries: ['lifting', 'construction', 'oil_gas'],
-    interests: ['construction', 'osha_standards'],
+    interests: ['construction', 'osha_standards', 'accident_investigations', 'safety_bulletins'],
+    readingMinutes: 3,
+    roleImplications: {
+      safetyEngineers: 'تدقيق خطط الرفع الحرجة (Lift Plans) وشهادات الفحص الدوري LOLER لأشرطة وأسلاك الرفع.',
+      projectManagers: 'تحديد أوقات ومناطق الرفع الثقيل بعيداً عن ساعات ذروة مرور العمالة داخل الموقع.',
+      contractors: 'توفير واقيات الحواف الحادة (Edge Protectors) وحبال التوجيه Tag Lines واستبعاد أي حبل متآكل فوراً.',
+      supervisors: 'فرض عزل منطقة السقوط أسفل الحمل المعلق (Line of Fire) ومنع أي عامل من الوقوف أسفل الونش.',
+      companyManagement: 'التعاقد مع جهات فحص معتمدة لمعدات الرفع وفرض تدريب وتأهيل إلزامي لعمال التصبين Riggers.',
+    },
     publishDate: '2026-05-19',
     lastUpdatedAt: '2026-05-19',
     status: 'published',
@@ -1003,20 +1294,15 @@ export const SEED_INSIGHTS: KnowledgeInsight[] = [
     coverImage: inspectionCover,
     category: 'regulations',
     industries: ['manufacturing', 'construction', 'fire_safety', 'oil_gas'],
-    interests: ['labor_law' as never, 'fire_safety', 'manufacturing', 'occupational_health'].filter(
-      (x) =>
-        [
-          'construction',
-          'manufacturing',
-          'oil_gas',
-          'fire_safety',
-          'electrical',
-          'environmental',
-          'occupational_health',
-          'iso_standards',
-          'osha_standards',
-        ].includes(x),
-    ) as WatchInterest[],
+    interests: ['legal_regulatory', 'fire_safety', 'manufacturing', 'occupational_health'],
+    readingMinutes: 4,
+    roleImplications: {
+      safetyEngineers: 'إعداد ملف القياسات البيئية ومحاضر لجنة السلامة الشهرية وتوثيق زمن مناورات الإخلاء نصف السنوية.',
+      projectManagers: 'جدولة تجارب الإخلاء ومراجعات الامتثال التشريعي ضمن تقويم المشروع دون تأجيل.',
+      contractors: 'إلزام ممثلي المقاولين بحضور اجتماعات لجنة السلامة وتقديم إحصائيات الإصابات الشهرية بانتظام.',
+      supervisors: 'تدريب فرق الطوارئ داخل كل قسم على مسارات الهروب ونقاط التجمع وتحديث لوحات الأرقام الطارئة.',
+      companyManagement: 'رئاسة اجتماع لجنة السلامة العليا وضمان إغلاق الملاحظات التشريعية لحماية التراخيص التشغيلية.',
+    },
     publishDate: '2026-05-03',
     lastUpdatedAt: '2026-05-15',
     status: 'published',
