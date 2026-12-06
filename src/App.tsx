@@ -9,6 +9,7 @@ import {
   Moon,
   ShieldCheck,
   Sun,
+  UserCog,
   Wrench,
 } from 'lucide-react';
 import {
@@ -59,6 +60,7 @@ import type {
   QuizAttempt,
   SafetyDocument,
   ToolPrefillContext,
+  UserProfile,
   WatchInterest,
 } from './types/platform';
 import { HeroPromoPlayer } from './components/HeroPromoPlayer';
@@ -78,6 +80,7 @@ import { CredentialStudioModal } from './components/CredentialStudioModal';
 import { NotificationsDrawer } from './components/NotificationsDrawer';
 import { AuthModal, type ProfileRegistrationDraft } from './components/AuthModal';
 import { CommunitySection } from './components/CommunitySection';
+import { SubscriberProfileModal } from './components/SubscriberProfileModal';
 
 const PENDING_DRAFT_KEY = 'safe_era_pending_profile_draft';
 
@@ -85,6 +88,8 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [displayName, setDisplayName] = useState('');
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
   const [authErrorInfo, setAuthErrorInfo] = useState<ParsedAuthError | null>(null);
@@ -317,6 +322,10 @@ export default function App() {
   }
 
   async function handlePublishLessonToTelegram(item: CatalogItem) {
+    if (!user || !adminMode) {
+      showToast('النشر على قناة تليجرام مقتصر على مالك المنصة فقط.');
+      return;
+    }
     setPublishingTelegramId(item.id);
     setTelegramStatusByItem((prev) => {
       if (!prev[item.id]) return prev;
@@ -325,9 +334,13 @@ export default function App() {
       return next;
     });
     try {
+      const idToken = await user.getIdToken();
       const res = await fetch('/api/telegram/publish-episode', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
         body: JSON.stringify({
           episodeId: item.id,
           title: item.title,
@@ -488,6 +501,14 @@ export default function App() {
       setAuthReady(true);
       if (!fbUser) {
         setDisplayName('');
+        setUserProfile(null);
+        setProfileModalOpen(false);
+        try {
+          localStorage.removeItem('safe_era_english_name');
+          localStorage.removeItem('safe_era_user_photo');
+        } catch {
+          // Ignore storage errors
+        }
         setAttempts([]);
         setEntitlements([]);
         setPaymentRequests([]);
@@ -541,13 +562,14 @@ export default function App() {
         const statsSnap = await getDoc(statsRef);
 
         if (!snap.exists()) {
+          const resolvedCode = studentCode || fbUser.uid.slice(0, 3).toUpperCase();
           const newUserPayload = {
             uid: fbUser.uid,
             displayName: fallbackName.slice(0, 120),
             email: (fbUser.email || '').slice(0, 160),
             role: adminFlag ? 'admin' : 'member',
             specialty: (customSpecialty || 'السلامة والصحة المهنية').slice(0, 120),
-            studentCode: studentCode || fbUser.uid.slice(0, 3).toUpperCase(),
+            studentCode: resolvedCode,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           };
@@ -562,14 +584,27 @@ export default function App() {
           } else {
             await setDoc(userRef, newUserPayload);
           }
+          setUserProfile({
+            uid: fbUser.uid,
+            displayName: newUserPayload.displayName,
+            email: newUserPayload.email,
+            role: adminFlag ? 'admin' : 'member',
+            specialty: newUserPayload.specialty,
+            studentCode: resolvedCode,
+          });
         } else {
           const data = snap.data() as {
             displayName?: string;
-            role?: string;
-            specialty?: string;
+            englishName?: string | null;
+            role?: 'member' | 'admin';
+            specialty?: string | null;
+            jobTitle?: string | null;
+            photoUrl?: string | null;
             studentCode?: string;
           };
           const resolvedDisplay = customName || data.displayName || fallbackName;
+          const resolvedSpecialty = customSpecialty || data.specialty || 'السلامة والصحة المهنية';
+          const resolvedCode = data.studentCode || studentCode;
           setDisplayName(resolvedDisplay);
           if (data.studentCode) {
             setStudentCode(data.studentCode);
@@ -579,6 +614,32 @@ export default function App() {
               // Ignore
             }
           }
+          try {
+            if (data.englishName) {
+              localStorage.setItem('safe_era_english_name', data.englishName);
+            } else {
+              localStorage.removeItem('safe_era_english_name');
+            }
+            if (data.photoUrl) {
+              localStorage.setItem('safe_era_user_photo', data.photoUrl);
+            } else {
+              localStorage.removeItem('safe_era_user_photo');
+            }
+          } catch {
+            // Ignore storage errors
+          }
+
+          setUserProfile({
+            uid: fbUser.uid,
+            displayName: resolvedDisplay,
+            englishName: data.englishName || undefined,
+            email: fbUser.email || '',
+            role: adminFlag ? 'admin' : data.role || 'member',
+            specialty: resolvedSpecialty,
+            jobTitle: data.jobTitle || undefined,
+            photoUrl: data.photoUrl || undefined,
+            studentCode: resolvedCode,
+          });
 
           const updates: Record<string, unknown> = {};
           if (!data.studentCode && studentCode) {
@@ -1191,6 +1252,24 @@ export default function App() {
               <>
                 <button
                   type="button"
+                  onClick={() => setProfileModalOpen(true)}
+                  aria-label="إدارة الملف الشخصي للشهادات"
+                  title="إدارة الاسم العربي والإنجليزي والصورة للشهادات"
+                  className="px-2.5 py-2 rounded-lg border border-[#064E3B]/30 bg-[#064E3B]/5 text-[#064E3B] text-xs font-semibold hover:bg-[#064E3B]/10 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                >
+                  {userProfile?.photoUrl ? (
+                    <img
+                      src={userProfile.photoUrl}
+                      alt={displayName}
+                      className="w-4 h-4 rounded-full object-cover border border-[#C59B38]"
+                    />
+                  ) : (
+                    <UserCog className="w-3.5 h-3.5" />
+                  )}
+                  <span className="hidden sm:inline">ملفي الشخصي</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => setNotifOpen(true)}
                   aria-label="عرض التنبيهات"
                   className="relative p-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors"
@@ -1464,11 +1543,13 @@ export default function App() {
           <CredentialsWallet
             user={user}
             userName={displayName}
+            userProfile={userProfile}
             items={catalogItems}
             credentials={credentials}
             attempts={attempts}
             safetyDocs={safetyDocs}
             onSignInPrompt={() => void handleSignIn()}
+            onOpenProfile={() => setProfileModalOpen(true)}
             onOpenCredential={(cred) => setActiveCredential(cred)}
             onResumeQuiz={(item) => setQuizItem(item)}
           />
@@ -1547,10 +1628,12 @@ export default function App() {
           item={quizItem}
           user={user}
           userName={displayName}
+          userProfile={userProfile}
           existingAttempt={attemptsMap[quizItem.id]}
           hasEntitlement={Boolean(entitlementsMap[quizItem.id])}
           existingCredential={credentialsMap[quizItem.id]}
           onClose={() => setQuizItem(null)}
+          onOpenProfile={() => setProfileModalOpen(true)}
           onOpenPayment={(it, mode = 'self_paced') => {
             setPaymentMode(mode);
             setPaymentItem(it);
@@ -1579,8 +1662,31 @@ export default function App() {
 
       {activeCredential && (
         <CredentialStudioModal
-          credential={activeCredential}
+          credential={credentials.find((c) => c.id === activeCredential.id) || activeCredential}
+          userProfile={userProfile}
           onClose={() => setActiveCredential(null)}
+          onOpenProfile={() => setProfileModalOpen(true)}
+        />
+      )}
+
+      {user && (
+        <SubscriberProfileModal
+          open={profileModalOpen}
+          user={user}
+          profile={userProfile}
+          studentCode={studentCode}
+          credentials={credentials}
+          onClose={() => setProfileModalOpen(false)}
+          onSaved={(updated, syncedCount) => {
+            setUserProfile(updated);
+            setDisplayName(updated.displayName);
+            setProfileModalOpen(false);
+            showToast(
+              syncedCount > 0
+                ? `تم حفظ ملفك الشخصي وتحديث ${syncedCount} شهادة سابقة تلقائياً ✅`
+                : 'تم حفظ بيانات ملفك الشخصي وصورتك للشهادات بنجاح ✅',
+            );
+          }}
         />
       )}
 

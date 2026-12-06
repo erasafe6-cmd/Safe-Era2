@@ -33,6 +33,7 @@ export interface CourseAudioTrack {
 interface CourseGatewayModalProps {
   item: CatalogItem;
   user: User | null;
+  isAdmin?: boolean;
   userName: string;
   studentCode: string;
   credential?: IssuedCredential;
@@ -48,6 +49,7 @@ interface CourseGatewayModalProps {
 export function CourseGatewayModal({
   item,
   user,
+  isAdmin = false,
   userName,
   studentCode,
   credential,
@@ -255,12 +257,17 @@ export function CourseGatewayModal({
   }
 
   async function handlePublishCurrentTrackTelegram() {
+    if (!user || !isAdmin) return;
     setPublishingTrack(true);
     setTrackTgNotice(null);
     try {
+      const idToken = await user.getIdToken();
       const res = await fetch('/api/telegram/publish-episode', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
         body: JSON.stringify({
           episodeId: currentTrack.id,
           title: `${item.title} — ${currentTrack.title}`,
@@ -460,19 +467,21 @@ export function CourseGatewayModal({
                     <span>تحميل الصوت</span>
                   </button>
 
-                  <button
-                    type="button"
-                    disabled={publishingTrack || generatingTrack}
-                    onClick={() => void handlePublishCurrentTrackTelegram()}
-                    className="px-3 py-1.5 rounded-lg border border-[#064E3B] bg-[#064E3B]/10 text-[#064E3B] text-xs font-semibold hover:bg-[#064E3B]/20 disabled:opacity-50 transition-colors flex items-center gap-1"
-                  >
-                    {publishingTrack ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <Send className="w-3.5 h-3.5" />
-                    )}
-                    <span>نشر تليجرام</span>
-                  </button>
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      disabled={publishingTrack || generatingTrack}
+                      onClick={() => void handlePublishCurrentTrackTelegram()}
+                      className="px-3 py-1.5 rounded-lg border border-[#064E3B] bg-[#064E3B]/10 text-[#064E3B] text-xs font-semibold hover:bg-[#064E3B]/20 disabled:opacity-50 transition-colors flex items-center gap-1"
+                    >
+                      {publishingTrack ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Send className="w-3.5 h-3.5" />
+                      )}
+                      <span>نشر تليجرام</span>
+                    </button>
+                  )}
                 </div>
               </div>
 

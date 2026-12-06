@@ -5,9 +5,12 @@ export type EnrollmentMode = 'self_paced' | 'live_instructor';
 export interface UserProfile {
   uid: string;
   displayName: string;
+  englishName?: string;
   email: string;
   role: 'member' | 'admin';
   specialty?: string;
+  jobTitle?: string;
+  photoUrl?: string;
   studentCode?: string;
 }
 

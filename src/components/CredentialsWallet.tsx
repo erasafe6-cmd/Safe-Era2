@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Award, BadgeCheck, BookOpenCheck, Eye, FileText, RefreshCw, ShieldCheck, X } from 'lucide-react';
+import { Award, BadgeCheck, BookOpenCheck, Camera, Eye, FileText, RefreshCw, ShieldCheck, UserCog, X } from 'lucide-react';
 import type { CatalogItem } from '../data/seedCatalog';
-import type { IssuedCredential, QuizAttempt, SafetyDocument } from '../types/platform';
+import type { IssuedCredential, QuizAttempt, SafetyDocument, UserProfile } from '../types/platform';
 import type { User } from '../lib/firebase';
 import { CourseStudyPackPanel } from './CourseStudyPackPanel';
 import {
@@ -13,11 +13,13 @@ import {
 interface CredentialsWalletProps {
   user: User | null;
   userName: string;
+  userProfile?: UserProfile | null;
   items: CatalogItem[];
   credentials: IssuedCredential[];
   attempts: QuizAttempt[];
   safetyDocs: SafetyDocument[];
   onSignInPrompt: () => void;
+  onOpenProfile?: () => void;
   onOpenCredential: (cred: IssuedCredential) => void;
   onResumeQuiz: (item: CatalogItem) => void;
 }
@@ -40,11 +42,13 @@ const SAMPLE_CREDENTIAL: IssuedCredential = {
 export function CredentialsWallet({
   user,
   userName,
+  userProfile,
   items,
   credentials,
   attempts,
   safetyDocs,
   onSignInPrompt,
+  onOpenProfile,
   onOpenCredential,
   onResumeQuiz,
 }: CredentialsWalletProps) {
@@ -96,15 +100,74 @@ export function CredentialsWallet({
 
   return (
     <section id="wallet" className="max-w-6xl mx-auto px-4 sm:px-6 py-12 space-y-8">
-      <div className="space-y-1.5">
-        <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
-          محفظة الاعتمادات والشهادات والخطط
-        </h2>
-        <p className="text-sm text-slate-600 max-w-2xl">
-          تُحفظ هنا جميع الشهادات المعتمدة وكارنيهات Safe Era واستيكرات الخوذة الصادرة لك،
-          إضافة إلى الاختبارات التي تحتاج لتصحيح نقاطها ووثائق المخاطر وخطط الطوارئ.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-1.5">
+          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
+            محفظة الاعتمادات والشهادات والخطط
+          </h2>
+          <p className="text-sm text-slate-600 max-w-2xl">
+            تُحفظ هنا جميع الشهادات المعتمدة وكارنيهات Safe Era واستيكرات الخوذة الصادرة لك،
+            إضافة إلى الاختبارات التي تحتاج لتصحيح نقاطها ووثائق المخاطر وخطط الطوارئ.
+          </p>
+        </div>
+
+        {user && onOpenProfile && (
+          <button
+            type="button"
+            onClick={onOpenProfile}
+            className="px-4 py-2.5 rounded-xl bg-[#0F172A] text-[#E5C158] border border-[#C59B38]/40 text-xs font-bold hover:bg-slate-800 transition-colors flex items-center gap-2 shrink-0"
+          >
+            <UserCog className="w-4 h-4" />
+            <span>إدارة الملف الشخصي للشهادات</span>
+          </button>
+        )}
       </div>
+
+      {user && onOpenProfile && (
+        <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-12 h-14 rounded-lg border border-[#C59B38] bg-[#F6F7F8] overflow-hidden flex items-center justify-center shrink-0">
+              {userProfile?.photoUrl ? (
+                <img
+                  src={userProfile.photoUrl}
+                  alt={userProfile.displayName || userName}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <Camera className="w-5 h-5 text-slate-400" />
+              )}
+            </div>
+            <div className="min-w-0 space-y-0.5">
+              <div className="text-xs text-[#064E3B] font-bold">
+                بيانات الشهادة والكارنيه المربوطة بحسابك
+              </div>
+              <div className="text-sm font-bold text-slate-900 truncate">
+                {userProfile?.displayName || userName}
+                {userProfile?.englishName && (
+                  <span className="text-xs font-semibold text-slate-500 uppercase mr-2 ltr-inline">
+                    ({userProfile.englishName})
+                  </span>
+                )}
+              </div>
+              <div className="text-xs text-slate-500 truncate">
+                {userProfile?.jobTitle ? `${userProfile.jobTitle} · ` : ''}
+                {userProfile?.specialty || 'السلامة والصحة المهنية'}
+                {!userProfile?.photoUrl || !userProfile?.englishName
+                  ? ' · يُنصح باستكمال الاسم الإنجليزي والصورة الشخصية لتجهيز الكارنيه'
+                  : ' · مكتمل وجاهز للتحديث التلقائي على كل الشهادات'}
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onOpenProfile}
+            className="px-3.5 py-2 rounded-lg border border-[#064E3B] text-[#064E3B] text-xs font-semibold hover:bg-[#064E3B]/5 transition-colors shrink-0"
+          >
+            تعديل البيانات والصورة
+          </button>
+        </div>
+      )}
 
       {/* Live Interactive Credential Showcase */}
       <div className="bg-[#0B1120] border border-[#C59B38]/35 rounded-2xl p-5 sm:p-6 text-white space-y-5 shadow-lg">

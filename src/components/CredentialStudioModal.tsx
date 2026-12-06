@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent } from 'react';
+import { useEffect, useState, type ChangeEvent } from 'react';
 import {
   AlertCircle,
   Award,
@@ -8,9 +8,10 @@ import {
   Printer,
   ShieldCheck,
   Trash2,
+  UserCog,
   X,
 } from 'lucide-react';
-import type { IssuedCredential } from '../types/platform';
+import type { IssuedCredential, UserProfile } from '../types/platform';
 import {
   downloadCertificatePng,
   downloadHelmetStickerPng,
@@ -19,12 +20,19 @@ import {
 
 interface CredentialStudioModalProps {
   credential: IssuedCredential;
+  userProfile?: UserProfile | null;
   onClose: () => void;
+  onOpenProfile?: () => void;
 }
 
 const USER_PHOTO_KEY = 'safe_era_user_photo';
 
-export function CredentialStudioModal({ credential, onClose }: CredentialStudioModalProps) {
+export function CredentialStudioModal({
+  credential,
+  userProfile,
+  onClose,
+  onOpenProfile,
+}: CredentialStudioModalProps) {
   const [activeTab, setActiveTab] = useState<'certificate' | 'id_card' | 'helmet_sticker'>(
     'certificate',
   );
@@ -32,6 +40,7 @@ export function CredentialStudioModal({ credential, onClose }: CredentialStudioM
   const [photoError, setPhotoError] = useState<string | null>(null);
 
   const studentCode = (
+    userProfile?.studentCode ||
     credential.studentCode ||
     localStorage.getItem('safe_era_student_code') ||
     '821'
@@ -46,18 +55,43 @@ export function CredentialStudioModal({ credential, onClose }: CredentialStudioM
     .toUpperCase();
 
   const compositeCode = `${courseShortCode}-${studentCode}`;
+  const resolvedArabicName = (userProfile?.displayName || credential.userName || '').trim();
 
   const [englishName, setEnglishName] = useState<string>(() => {
     return (
       credential.certEnglishName ||
+      userProfile?.englishName ||
       localStorage.getItem('safe_era_english_name') ||
       ''
     );
   });
 
   const [userPhotoUrl, setUserPhotoUrl] = useState<string>(() => {
-    return credential.userPhotoUrl || localStorage.getItem(USER_PHOTO_KEY) || '';
+    return (
+      credential.userPhotoUrl ||
+      userProfile?.photoUrl ||
+      localStorage.getItem(USER_PHOTO_KEY) ||
+      ''
+    );
   });
+
+  useEffect(() => {
+    const nextEnglish =
+      credential.certEnglishName ||
+      userProfile?.englishName ||
+      localStorage.getItem('safe_era_english_name') ||
+      '';
+    setEnglishName(nextEnglish);
+  }, [credential.certEnglishName, userProfile?.englishName]);
+
+  useEffect(() => {
+    const nextPhoto =
+      credential.userPhotoUrl ||
+      userProfile?.photoUrl ||
+      localStorage.getItem(USER_PHOTO_KEY) ||
+      '';
+    setUserPhotoUrl(nextPhoto);
+  }, [credential.userPhotoUrl, userProfile?.photoUrl]);
 
   const issuedDate = (() => {
     const c = credential.createdAt as { toDate?: () => Date } | undefined;
@@ -71,6 +105,7 @@ export function CredentialStudioModal({ credential, onClose }: CredentialStudioM
 
   const effectiveCredential: IssuedCredential = {
     ...credential,
+    userName: resolvedArabicName,
     studentCode,
     compositeCode,
     certEnglishName: englishName.trim() || undefined,
@@ -185,6 +220,16 @@ export function CredentialStudioModal({ credential, onClose }: CredentialStudioM
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-2 shrink-0 text-xs font-semibold">
+              {onOpenProfile && (
+                <button
+                  type="button"
+                  onClick={onOpenProfile}
+                  className="px-2.5 py-1 rounded-lg bg-[#0F172A] text-[#E5C158] hover:bg-slate-800 transition-colors flex items-center gap-1"
+                >
+                  <UserCog className="w-3.5 h-3.5" />
+                  <span>تعديل الملف الشخصي</span>
+                </button>
+              )}
               <span className="text-[#064E3B]">
                 كود المشترك: <span className="font-mono-num font-bold ltr-inline">{studentCode}</span>
               </span>
@@ -372,7 +417,7 @@ export function CredentialStudioModal({ credential, onClose }: CredentialStudioM
                   <div className="text-2xl font-bold text-[#064E3B]">شهادة إتمام واعتماد مهني</div>
                   <p className="text-sm text-slate-600">تشهد منصة Safe Era بأن المتدرب / المهندس:</p>
                   <div className="text-3xl font-bold text-slate-900 pb-1 max-w-md mx-auto">
-                    {credential.userName}
+                    {resolvedArabicName}
                   </div>
                   {englishName && (
                     <div className="text-lg font-bold text-[#064E3B] font-mono-num uppercase tracking-wider pb-2 border-b border-[#C59B38] max-w-md mx-auto">
@@ -438,7 +483,7 @@ export function CredentialStudioModal({ credential, onClose }: CredentialStudioM
                   <div>
                     <div className="text-xs text-slate-500">اسم المتدرب / Trainee Name</div>
                     <div className="text-xl font-bold text-slate-900 mt-0.5">
-                      {credential.userName}
+                      {resolvedArabicName}
                     </div>
                     {englishName && (
                       <div className="text-xs font-bold text-[#064E3B] uppercase mt-0.5">
@@ -488,7 +533,7 @@ export function CredentialStudioModal({ credential, onClose }: CredentialStudioM
                   SAFE ERA CERTIFIED
                 </div>
                 <div className="text-white text-sm font-bold leading-tight">
-                  {credential.userName}
+                  {resolvedArabicName}
                 </div>
                 {englishName && (
                   <div className="text-slate-300 text-[10px] font-semibold uppercase">

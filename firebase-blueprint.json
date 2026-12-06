@@ -7,9 +7,12 @@
       "properties": {
         "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "englishName": { "type": "string", "maxLength": 120 },
         "email": { "type": "string", "format": "email", "maxLength": 160 },
         "role": { "type": "string", "enum": ["member", "admin"] },
         "specialty": { "type": "string", "maxLength": 120 },
+        "jobTitle": { "type": "string", "maxLength": 120 },
+        "photoUrl": { "type": "string", "maxLength": 250000 },
         "studentCode": { "type": "string", "maxLength": 10 },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -112,6 +115,7 @@
         "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "userName": { "type": "string", "minLength": 1, "maxLength": 120 },
         "certEnglishName": { "type": "string", "maxLength": 120 },
+        "userPhotoUrl": { "type": "string", "maxLength": 250000 },
         "studentCode": { "type": "string", "maxLength": 10 },
         "compositeCode": { "type": "string", "maxLength": 20 },
         "itemId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },

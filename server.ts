@@ -77,57 +77,65 @@ interface AuthenticatedRequest extends Request {
   verifiedUser?: VerifiedUser;
 }
 
+async function resolveVerifiedUserFromRequest(
+  req: Request,
+): Promise<{ user?: VerifiedUser; status?: number; error?: string }> {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return { status: 401, error: 'يرجى تسجيل الدخول أولاً لتنفيذ هذا الإجراء.' };
+  }
+  const idToken = authHeader.slice('Bearer '.length).trim();
+  if (!idToken || idToken.length > 8192) {
+    return { status: 401, error: 'رمز الجلسة غير صالح.' };
+  }
+  if (!firebaseConfig.apiKey) {
+    return { status: 500, error: 'إعدادات المصادقة غير مكتملة على الخادم.' };
+  }
+  const lookupRes = await fetch(
+    `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(firebaseConfig.apiKey)}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idToken }),
+    },
+  );
+  if (!lookupRes.ok) {
+    return { status: 401, error: 'انتهت صلاحية الجلسة أو تعذر التحقق من الهوية.' };
+  }
+  const lookupData = (await lookupRes.json()) as {
+    users?: Array<{
+      localId?: string;
+      email?: string;
+      emailVerified?: boolean;
+      displayName?: string;
+    }>;
+  };
+  const fbUser = lookupData.users?.[0];
+  if (!fbUser?.localId || !fbUser?.email) {
+    return { status: 401, error: 'لم يتم العثور على بيانات الحساب.' };
+  }
+  return {
+    user: {
+      uid: fbUser.localId,
+      email: fbUser.email,
+      emailVerified: Boolean(fbUser.emailVerified),
+      displayName: fbUser.displayName || fbUser.email.split('@')[0],
+    },
+  };
+}
+
 async function verifyFirebaseUser(
   req: AuthenticatedRequest,
   res: Response,
   next: NextFunction,
 ) {
   try {
-    const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      res.status(401).json({ error: 'يرجى تسجيل الدخول أولاً لتنفيذ هذا الإجراء.' });
+    const resolved = await resolveVerifiedUserFromRequest(req);
+    if (!resolved.user) {
+      res.status(resolved.status || 401).json({ error: resolved.error || 'تعذر التحقق من صلاحية الحساب.' });
       return;
     }
-    const idToken = authHeader.slice('Bearer '.length).trim();
-    if (!idToken || idToken.length > 8192) {
-      res.status(401).json({ error: 'رمز الجلسة غير صالح.' });
-      return;
-    }
-    if (!firebaseConfig.apiKey) {
-      res.status(500).json({ error: 'إعدادات المصادقة غير مكتملة على الخادم.' });
-      return;
-    }
-    const lookupRes = await fetch(
-      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(firebaseConfig.apiKey)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ idToken }),
-      },
-    );
-    if (!lookupRes.ok) {
-      res.status(401).json({ error: 'انتهت صلاحية الجلسة أو تعذر التحقق من الهوية.' });
-      return;
-    }
-    const lookupData = (await lookupRes.json()) as {
-      users?: Array<{
-        localId?: string;
-        email?: string;
-        emailVerified?: boolean;
-        displayName?: string;
-      }>;
-    };
-    const fbUser = lookupData.users?.[0];
-    if (!fbUser?.localId || !fbUser?.email) {
-      res.status(401).json({ error: 'لم يتم العثور على بيانات الحساب.' });
-      return;
-    }
-    req.verifiedUser = {
-      uid: fbUser.localId,
-      email: fbUser.email,
-      emailVerified: Boolean(fbUser.emailVerified),
-      displayName: fbUser.displayName || fbUser.email.split('@')[0],
-    };
+    req.verifiedUser = resolved.user;
     next();
   } catch (err) {
     console.error('Auth verification error:', err);
@@ -742,9 +750,17 @@ ${modulesText}
     });
   });
 
-  // Send a test message ping to the Telegram channel to verify bot credentials & connection
-  app.post('/api/telegram/test-connection', async (_req: Request, res: Response) => {
+  // Send a test message ping to the Telegram channel (Owner/Admin only)
+  app.post('/api/telegram/test-connection', verifyFirebaseUser, async (req: AuthenticatedRequest, res: Response) => {
     try {
+      if (!isVerifiedAdmin(req.verifiedUser)) {
+        res.status(403).json({
+          ok: false,
+          error: 'صلاحيات مالك المنصة مطلوبة لإرسال رسائل اختبار عبر تليغرام.',
+        });
+        return;
+      }
+
       const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
       const channelId = process.env.TELEGRAM_CHANNEL_ID?.trim();
       if (!token || !channelId) {
@@ -811,6 +827,14 @@ ${modulesText}
   app.post('/api/podcast/generate-audio', async (req: Request, res: Response) => {
     try {
       const { episodeId, title, script, description, categoryLabel, autoPublishTelegram } = req.body || {};
+      if (autoPublishTelegram) {
+        const resolved = await resolveVerifiedUserFromRequest(req);
+        if (!resolved.user || !isVerifiedAdmin(resolved.user)) {
+          res.status(403).json({ error: 'صلاحيات مالك المنصة مطلوبة للنشر التلقائي على تليغرام.' });
+          return;
+        }
+      }
+
       const safeId = sanitizeSafeId(episodeId);
       const seeded = SEED_CATALOG.find((item) => item.id === safeId);
 
@@ -924,9 +948,17 @@ ${cleanQuestion.slice(0, 800)}
     }
   });
 
-  // Publish single episode audio directly to Telegram channel
-  app.post('/api/telegram/publish-episode', async (req: Request, res: Response) => {
+  // Publish single episode audio directly to Telegram channel (Owner/Admin only)
+  app.post('/api/telegram/publish-episode', verifyFirebaseUser, async (req: AuthenticatedRequest, res: Response) => {
     try {
+      if (!isVerifiedAdmin(req.verifiedUser)) {
+        res.status(403).json({
+          ok: false,
+          error: 'صلاحيات مالك المنصة مطلوبة للنشر على قناة تليغرام.',
+        });
+        return;
+      }
+
       const { episodeId, title, script, description, categoryLabel } = req.body || {};
       const safeId = sanitizeSafeId(episodeId);
       const seeded = SEED_CATALOG.find((item) => item.id === safeId);

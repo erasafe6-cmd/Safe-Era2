@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle, Award, CheckCircle2, CreditCard, RefreshCw, X } from 'lucide-react';
+import { AlertTriangle, Award, CheckCircle2, CreditCard, RefreshCw, UserCog, X } from 'lucide-react';
 import { addDoc, collection, doc, getDoc, increment, setDoc, updateDoc } from 'firebase/firestore';
 import type { CatalogItem } from '../data/seedCatalog';
-import type { EnrollmentMode, IssuedCredential, QuizAttempt } from '../types/platform';
+import type { EnrollmentMode, IssuedCredential, QuizAttempt, UserProfile } from '../types/platform';
 import {
   db,
   handleFirestoreError,
@@ -15,10 +15,12 @@ interface QuizModalProps {
   item: CatalogItem;
   user: User;
   userName: string;
+  userProfile?: UserProfile | null;
   existingAttempt?: QuizAttempt;
   hasEntitlement: boolean;
   existingCredential?: IssuedCredential;
   onClose: () => void;
+  onOpenProfile?: () => void;
   onOpenPayment: (item: CatalogItem, mode?: EnrollmentMode) => void;
   onCredentialIssued: (credential: IssuedCredential) => void;
 }
@@ -27,10 +29,12 @@ export function QuizModal({
   item,
   user,
   userName,
+  userProfile,
   existingAttempt,
   hasEntitlement,
   existingCredential,
   onClose,
+  onOpenProfile,
   onOpenPayment,
   onCredentialIssued,
 }: QuizModalProps) {
@@ -73,8 +77,18 @@ export function QuizModal({
       : item.quizQuestions;
 
   const [englishNameInput, setEnglishNameInput] = useState<string>(() => {
-    return localStorage.getItem('safe_era_english_name') || '';
+    return (
+      userProfile?.englishName ||
+      localStorage.getItem('safe_era_english_name') ||
+      ''
+    );
   });
+
+  useEffect(() => {
+    if (userProfile?.englishName && !englishNameInput) {
+      setEnglishNameInput(userProfile.englishName);
+    }
+  }, [userProfile?.englishName]);
 
   const isFreeAutoCert =
     item.category === 'free_podcast' ||
@@ -85,7 +99,9 @@ export function QuizModal({
     const rawSerial = `${item.id}`.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 4);
     const serialNumber = `SE-${new Date().getFullYear()}-${rawSerial}-${user.uid.slice(0, 4).toUpperCase()}`;
     const rawStudent = (
-      localStorage.getItem('safe_era_student_code') || user.uid.slice(0, 3)
+      userProfile?.studentCode ||
+      localStorage.getItem('safe_era_student_code') ||
+      user.uid.slice(0, 3)
     )
       .replace(/[^a-zA-Z0-9]/g, '')
       .toUpperCase()
@@ -93,17 +109,27 @@ export function QuizModal({
     const rawCourseCode =
       item.credentialCode.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 3) || 'SE';
     const compositeCode = `${rawCourseCode}-${rawStudent}`;
+    const resolvedArabic = (userProfile?.displayName || userName).trim().slice(0, 120);
     const resolvedEnglish = (
       englishNameInput ||
+      userProfile?.englishName ||
       localStorage.getItem('safe_era_english_name') ||
+      ''
+    )
+      .trim()
+      .slice(0, 120);
+    const resolvedPhoto = (
+      userProfile?.photoUrl ||
+      localStorage.getItem('safe_era_user_photo') ||
       ''
     ).trim();
 
     const credPayload: IssuedCredential = {
       id: credId,
       userId: user.uid,
-      userName: userName.slice(0, 120),
+      userName: resolvedArabic,
       certEnglishName: resolvedEnglish || undefined,
+      userPhotoUrl: resolvedPhoto || undefined,
       studentCode: rawStudent,
       compositeCode,
       itemId: item.id,
@@ -119,6 +145,7 @@ export function QuizModal({
         userId: credPayload.userId,
         userName: credPayload.userName,
         certEnglishName: resolvedEnglish || null,
+        userPhotoUrl: resolvedPhoto || null,
         studentCode: rawStudent,
         compositeCode,
         itemId: credPayload.itemId,
@@ -258,14 +285,27 @@ export function QuizModal({
               </div>
             </div>
 
-            {/* English Name Input for Certificate */}
-            <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5">
-              <label htmlFor="quiz-english-name-input" className="text-xs font-bold text-slate-800 block">
-                اسمك الكامل باللغة الإنجليزية للشهادة (Full Name in English):
-              </label>
+            {/* Auto-Populated Profile Data & Optional Quick Adjustment */}
+            <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label htmlFor="quiz-english-name-input" className="text-xs font-bold text-slate-800">
+                  اسمك الكامل باللغة الإنجليزية للشهادة (مربوط بملفك الشخصي):
+                </label>
+                {onOpenProfile && (
+                  <button
+                    type="button"
+                    onClick={onOpenProfile}
+                    className="text-[11px] font-semibold text-[#064E3B] hover:underline flex items-center gap-1"
+                  >
+                    <UserCog className="w-3.5 h-3.5" />
+                    <span>تعديل الملف الشخصي والصورة</span>
+                  </button>
+                )}
+              </div>
               <input
                 id="quiz-english-name-input"
                 type="text"
+                dir="ltr"
                 value={englishNameInput}
                 onChange={(e) => {
                   const val = e.target.value;
@@ -276,7 +316,7 @@ export function QuizModal({
                 className="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 bg-white font-semibold text-slate-900 uppercase focus:outline-none focus:border-[#064E3B]"
               />
               <span className="text-[11px] text-slate-500 block">
-                يُطبع هذا الاسم رسمياً بالخط اللاتيني المعتمد مع كود الشهادة وكود المتدرب.
+                يُطبع الاسم العربي ({userProfile?.displayName || userName}) والاسم الإنجليزي والصورة الشخصية المحفوظة في ملفك تلقائياً على الشهادة والكارنيه.
               </span>
             </div>
 

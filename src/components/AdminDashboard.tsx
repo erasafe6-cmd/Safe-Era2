@@ -90,6 +90,7 @@ export function AdminDashboard({
     channelPreview: string | null;
   }>({ configured: false, channelPreview: null });
   const [autoPublishTg, setAutoPublishTg] = useState(true);
+  const [testingTg, setTestingTg] = useState(false);
   const [busyEpisodeId, setBusyEpisodeId] = useState<string | null>(null);
   const [busyPaymentId, setBusyPaymentId] = useState<string | null>(null);
   const [statusFeedback, setStatusFeedback] = useState<string | null>(null);
@@ -153,19 +154,47 @@ export function AdminDashboard({
           createdAt: serverTimestamp(),
         });
 
-        // Check if subscriber already passed the quiz; if so, auto-issue the 3-piece bundle!
+        // Check if subscriber already passed the quiz; if so, auto-issue the 3-piece bundle with their saved profile data!
         const attemptSnap = await getDoc(doc(db, 'quizAttempts', entitlementId));
         const catalogMeta = items.find((i) => i.id === reqItem.itemId);
 
         if (attemptSnap.exists() && attemptSnap.data()?.passed === true && catalogMeta) {
+          let subProfile: {
+            displayName?: string;
+            englishName?: string | null;
+            photoUrl?: string | null;
+            studentCode?: string;
+          } = {};
+          try {
+            const subSnap = await getDoc(doc(db, 'users', reqItem.userId));
+            if (subSnap.exists()) {
+              subProfile = subSnap.data() as typeof subProfile;
+            }
+          } catch {
+            // Fall back cleanly to payment request metadata
+          }
+
+          const rawStudent = (subProfile.studentCode || reqItem.userId.slice(0, 3))
+            .replace(/[^a-zA-Z0-9]/g, '')
+            .toUpperCase()
+            .slice(0, 3) || '821';
+          const rawCourseCode =
+            catalogMeta.credentialCode.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 3) ||
+            'SE';
+          const compositeCode = `${rawCourseCode}-${rawStudent}`;
           const serialNumber = `SE-${new Date().getFullYear()}-${catalogMeta.id.toUpperCase()}-${reqItem.userId.slice(0, 4).toUpperCase()}`;
+
           batch.set(doc(db, 'issuedCredentials', entitlementId), {
             userId: reqItem.userId,
-            userName: reqItem.userName,
+            userName: (subProfile.displayName || reqItem.userName).slice(0, 120),
+            certEnglishName: subProfile.englishName ? String(subProfile.englishName).slice(0, 120) : null,
+            userPhotoUrl: subProfile.photoUrl ? String(subProfile.photoUrl) : null,
+            studentCode: rawStudent,
+            compositeCode,
             itemId: catalogMeta.id,
             itemTitle: catalogMeta.title,
             category: catalogMeta.category,
-            credentialCode: catalogMeta.credentialCode,
+            credentialCode: rawCourseCode,
             specialtyTitle: catalogMeta.specialtyTitle,
             serialNumber,
             createdAt: serverTimestamp(),
@@ -428,6 +457,36 @@ export function AdminDashboard({
       setStatusFeedback(err instanceof Error ? err.message : 'تعذر تنفيذ العملية.');
     } finally {
       setBusyEpisodeId(null);
+    }
+  }
+
+  async function handleTestTelegramConnection() {
+    setTestingTg(true);
+    setStatusFeedback(null);
+    try {
+      const idToken = await user.getIdToken();
+      const res = await fetch('/api/telegram/test-connection', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || 'تعذر الاتصال بقناة التليجرام.');
+      }
+      setStatusFeedback(data.message || 'تم التحقق من ربط قناة التليجرام بنجاح ✅');
+    } catch (err) {
+      setStatusFeedback(
+        err instanceof Error ? err.message : 'تعذر اختبار اتصال قناة التليجرام.',
+      );
+    } finally {
+      setTestingTg(false);
     }
   }
 
@@ -732,7 +791,7 @@ export function AdminDashboard({
           </p>
         </div>
 
-        <div className="text-xs px-3.5 py-2 rounded-lg border border-slate-200 bg-white flex items-center gap-2">
+        <div className="text-xs px-3.5 py-2 rounded-lg border border-slate-200 bg-white flex flex-wrap items-center gap-2.5">
           <Radio
             className={`w-4 h-4 ${tgStatus.configured ? 'text-[#047857]' : 'text-amber-600'}`}
           />
@@ -741,6 +800,19 @@ export function AdminDashboard({
               ? `قناة تليغرام متصلة (${tgStatus.channelPreview})`
               : 'تليغرام بانتظار إضافة TELEGRAM_BOT_TOKEN و TELEGRAM_CHANNEL_ID في Secrets'}
           </span>
+          <button
+            type="button"
+            disabled={testingTg}
+            onClick={() => void handleTestTelegramConnection()}
+            className="px-2.5 py-1 rounded bg-[#064E3B] text-white text-[11px] font-semibold hover:bg-[#047857] disabled:opacity-60 flex items-center gap-1"
+          >
+            {testingTg ? (
+              <Loader2 className="w-3 h-3 animate-spin" />
+            ) : (
+              <Send className="w-3 h-3" />
+            )}
+            <span>اختبار الاتصال (للمالك)</span>
+          </button>
         </div>
       </div>
 

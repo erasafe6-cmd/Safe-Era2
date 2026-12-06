@@ -45,12 +45,15 @@ service cloud.firestore {
     // --- Entity Validation Blueprints ---
     function isValidUser(data) {
       return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'displayName', 'email', 'role', 'specialty', 'studentCode', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'englishName', 'email', 'role', 'specialty', 'jobTitle', 'photoUrl', 'studentCode', 'createdAt', 'updatedAt'])
         && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
         && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && (!('englishName' in data) || data.englishName == null || (data.englishName is string && data.englishName.size() <= 120))
         && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
         && data.role in ['member', 'admin']
-        && (!('specialty' in data) || (data.specialty is string && data.specialty.size() <= 120))
+        && (!('specialty' in data) || data.specialty == null || (data.specialty is string && data.specialty.size() <= 120))
+        && (!('jobTitle' in data) || data.jobTitle == null || (data.jobTitle is string && data.jobTitle.size() <= 120))
+        && (!('photoUrl' in data) || data.photoUrl == null || (data.photoUrl is string && data.photoUrl.size() <= 250000))
         && (!('studentCode' in data) || (data.studentCode is string && data.studentCode.size() <= 10))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -141,10 +144,11 @@ service cloud.firestore {
 
     function isValidIssuedCredential(data) {
       return data.keys().hasAll(['userId', 'userName', 'itemId', 'itemTitle', 'category', 'credentialCode', 'specialtyTitle', 'serialNumber', 'createdAt'])
-        && data.keys().hasOnly(['userId', 'userName', 'certEnglishName', 'studentCode', 'compositeCode', 'itemId', 'itemTitle', 'category', 'credentialCode', 'specialtyTitle', 'serialNumber', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'userName', 'certEnglishName', 'userPhotoUrl', 'studentCode', 'compositeCode', 'itemId', 'itemTitle', 'category', 'credentialCode', 'specialtyTitle', 'serialNumber', 'createdAt'])
         && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
         && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 120
         && (!('certEnglishName' in data) || data.certEnglishName == null || (data.certEnglishName is string && data.certEnglishName.size() <= 120))
+        && (!('userPhotoUrl' in data) || data.userPhotoUrl == null || (data.userPhotoUrl is string && data.userPhotoUrl.size() <= 250000))
         && (!('studentCode' in data) || (data.studentCode is string && data.studentCode.size() <= 10))
         && (!('compositeCode' in data) || (data.compositeCode is string && data.compositeCode.size() <= 20))
         && data.itemId is string && data.itemId.size() >= 1 && data.itemId.size() <= 64 && data.itemId.matches('^[a-zA-Z0-9_\\-]+$')
@@ -304,7 +308,7 @@ service cloud.firestore {
           (isOwner(userId)
             && incoming().role == existing().role
             && incoming().email == existing().email
-            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'specialty', 'studentCode', 'updatedAt']))
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'englishName', 'specialty', 'jobTitle', 'photoUrl', 'studentCode', 'updatedAt']))
           || isAdmin()
         );
     }
@@ -406,6 +410,19 @@ service cloud.firestore {
             )
           )
         );
+      allow update: if isVerifiedUser()
+        && isValidId(credentialId)
+        && isValidIssuedCredential(incoming())
+        && (existing().userId == request.auth.uid || isAdmin())
+        && incoming().userId == existing().userId
+        && incoming().itemId == existing().itemId
+        && incoming().itemTitle == existing().itemTitle
+        && incoming().category == existing().category
+        && incoming().credentialCode == existing().credentialCode
+        && incoming().specialtyTitle == existing().specialtyTitle
+        && incoming().serialNumber == existing().serialNumber
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['userName', 'certEnglishName', 'userPhotoUrl']);
     }
 
     match /safetyDocuments/{docId} {
