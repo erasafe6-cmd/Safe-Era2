@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react';
 import { AlertTriangle, Award, CheckCircle2, CreditCard, RefreshCw, UserCog, X } from 'lucide-react';
 import { addDoc, collection, doc, getDoc, increment, setDoc, updateDoc } from 'firebase/firestore';
-import type { CatalogItem } from '../data/seedCatalog';
+import {
+  getEnglishCourseTitle,
+  getEnglishLevelLabel,
+  getTrainingHoursValue,
+  type CatalogItem,
+} from '../data/seedCatalog';
 import type { EnrollmentMode, IssuedCredential, QuizAttempt, UserProfile } from '../types/platform';
 import {
   db,
@@ -94,7 +99,7 @@ export function QuizModal({
     item.category === 'free_podcast' ||
     (Number(item.priceEgp || 0) === 0 && Number(item.credentialFeeEgp || 0) === 0);
 
-  async function issueCredentialAutomatically() {
+  async function issueCredentialAutomatically(scoreOverride?: number) {
     const credId = `${user.uid}_${item.id}`;
     const rawSerial = `${item.id}`.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 4);
     const serialNumber = `SE-${new Date().getFullYear()}-${rawSerial}-${user.uid.slice(0, 4).toUpperCase()}`;
@@ -124,6 +129,14 @@ export function QuizModal({
       ''
     ).trim();
 
+    const courseEnglishTitle = getEnglishCourseTitle(item).slice(0, 200);
+    const trainingHours = getTrainingHoursValue(item);
+    const assessmentScore = Math.min(
+      100,
+      Math.max(80, Math.round(scoreOverride ?? submittedResult?.score ?? existingAttempt?.score ?? 95)),
+    );
+    const certificateLevel = getEnglishLevelLabel(item).slice(0, 80);
+
     const credPayload: IssuedCredential = {
       id: credId,
       userId: user.uid,
@@ -134,6 +147,10 @@ export function QuizModal({
       compositeCode,
       itemId: item.id,
       itemTitle: item.title.slice(0, 200),
+      courseEnglishTitle,
+      trainingHours,
+      assessmentScore,
+      certificateLevel,
       category: item.category,
       credentialCode: rawCourseCode,
       specialtyTitle: item.specialtyTitle,
@@ -150,6 +167,10 @@ export function QuizModal({
         compositeCode,
         itemId: credPayload.itemId,
         itemTitle: credPayload.itemTitle,
+        courseEnglishTitle,
+        trainingHours,
+        assessmentScore,
+        certificateLevel,
         category: credPayload.category,
         credentialCode: credPayload.credentialCode,
         specialtyTitle: credPayload.specialtyTitle,
@@ -232,7 +253,7 @@ export function QuizModal({
       setShowReviewMode(!passed);
 
       if (passed && (hasEntitlement || isFreeAutoCert) && !existingCredential) {
-        await issueCredentialAutomatically();
+        await issueCredentialAutomatically(score);
       }
     } catch (err) {
       try {

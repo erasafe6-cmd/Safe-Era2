@@ -2,6 +2,28 @@ import type { CatalogCategory, PaymentMethodKey } from '../data/seedCatalog';
 
 export type EnrollmentMode = 'self_paced' | 'live_instructor';
 
+export type MembershipTierId = 'safety_learner' | 'certified_professional' | 'safety_expert';
+
+export interface MembershipCardData {
+  memberFullName: string;
+  memberId: string;
+  memberSinceYear: string;
+  issueDateEnglish: string;
+  status: 'Active';
+  verificationStatus: 'Active / Verified';
+  tierId: MembershipTierId;
+  tierLabel: 'Safety Learner' | 'Certified Professional' | 'Safety Expert';
+  tierBadgeText: 'SAFETY LEARNER' | 'CERTIFIED PROFESSIONAL' | 'SAFETY EXPERT';
+  tierDescription: string;
+  tierCategoryLabel: string;
+  verifyUrl: string;
+  serialNumber: string;
+  photoUrl: string | null;
+  certificatesCount: number;
+  pathwaysCount: number;
+  memberBenefits: string[];
+}
+
 export interface UserProfile {
   uid: string;
   displayName: string;
@@ -12,12 +34,21 @@ export interface UserProfile {
   jobTitle?: string;
   photoUrl?: string;
   studentCode?: string;
+  createdAt?: unknown;
 }
 
 export interface PlatformStats {
   subscribersCount: number;
   certificatesCount: number;
   baselineTrainingHours: number;
+  updatedAt?: unknown;
+}
+
+export interface CertificateSettings {
+  founderSignatureUrl?: string | null;
+  founderName?: string;
+  founderTitle?: string;
+  updatedBy?: string;
   updatedAt?: unknown;
 }
 
@@ -72,6 +103,10 @@ export interface IssuedCredential {
   compositeCode?: string;
   itemId: string;
   itemTitle: string;
+  courseEnglishTitle?: string;
+  trainingHours?: number;
+  assessmentScore?: number;
+  certificateLevel?: string;
   category: CatalogCategory;
   credentialCode: string;
   specialtyTitle: string;

@@ -1,5 +1,17 @@
 import { useEffect, useState } from 'react';
-import { Award, BadgeCheck, BookOpenCheck, Camera, Eye, FileText, RefreshCw, ShieldCheck, UserCog, X } from 'lucide-react';
+import {
+  Award,
+  BadgeCheck,
+  BookOpenCheck,
+  Camera,
+  Eye,
+  FileText,
+  Layers,
+  RefreshCw,
+  ShieldCheck,
+  UserCog,
+  X,
+} from 'lucide-react';
 import type { CatalogItem } from '../data/seedCatalog';
 import type { IssuedCredential, QuizAttempt, SafetyDocument, UserProfile } from '../types/platform';
 import type { User } from '../lib/firebase';
@@ -7,19 +19,27 @@ import { CourseStudyPackPanel } from './CourseStudyPackPanel';
 import {
   renderCertificatePng,
   renderHelmetStickerPng,
-  renderIdCardPng,
 } from '../utils/credentialRenderer';
+import {
+  MEMBERSHIP_TIER_META,
+  renderMembershipCardBackPng,
+  renderMembershipCardFrontPng,
+  resolveMembershipCardData,
+} from '../utils/membershipCardRenderer';
+import { MembershipCardVisual } from './MembershipCardVisual';
 
 interface CredentialsWalletProps {
   user: User | null;
   userName: string;
   userProfile?: UserProfile | null;
+  founderSignatureUrl?: string | null;
   items: CatalogItem[];
   credentials: IssuedCredential[];
   attempts: QuizAttempt[];
   safetyDocs: SafetyDocument[];
   onSignInPrompt: () => void;
   onOpenProfile?: () => void;
+  onOpenMembershipCard?: () => void;
   onOpenCredential: (cred: IssuedCredential) => void;
   onResumeQuiz: (item: CatalogItem) => void;
 }
@@ -28,27 +48,33 @@ const SAMPLE_CREDENTIAL: IssuedCredential = {
   id: 'sample-showcase-ws-821',
   userId: 'sample',
   userName: 'م. أحمد خالد المنصوري',
-  certEnglishName: 'AHMED KHALED ELMANSOURY',
+  certEnglishName: 'Ahmed Khaled Elmansoury',
   studentCode: '821',
   compositeCode: 'WS-821',
-  itemId: 'ws-01',
+  itemId: 'fp-3',
   itemTitle: 'لماذا السلامة؟ — العمل الآمن في المرتفعات',
-  category: 'free_podcast',
+  courseEnglishTitle: 'Working at Heights & Scaffolding Safety Inspection',
+  trainingHours: 12,
+  assessmentScore: 95,
+  certificateLevel: 'Professional Level',
+  category: 'advanced_course',
   credentialCode: 'WS',
   specialtyTitle: 'العمل الآمن في المرتفعات والحماية من السقوط (OSHA 1926)',
-  serialNumber: 'SE-2026-WS-821',
+  serialNumber: 'SE-2026-000158',
 };
 
 export function CredentialsWallet({
   user,
   userName,
   userProfile,
+  founderSignatureUrl,
   items,
   credentials,
   attempts,
   safetyDocs,
   onSignInPrompt,
   onOpenProfile,
+  onOpenMembershipCard,
   onOpenCredential,
   onResumeQuiz,
 }: CredentialsWalletProps) {
@@ -56,34 +82,44 @@ export function CredentialsWallet({
     item: CatalogItem;
     cred: IssuedCredential;
   } | null>(null);
-  const [showcaseTab, setShowcaseTab] = useState<'certificate' | 'id_card' | 'helmet_sticker'>(
-    'certificate',
-  );
+  const [showcaseTab, setShowcaseTab] = useState<
+    'certificate' | 'membership_front' | 'membership_back' | 'helmet_sticker'
+  >('certificate');
   const [showcasePreviews, setShowcasePreviews] = useState<{
     certificate?: string;
-    id_card?: string;
+    membership_front?: string;
+    membership_back?: string;
     helmet_sticker?: string;
   }>({});
 
   useEffect(() => {
     let active = true;
-    // Generate crisp live sample showcase canvases once on mount
     const samplePhotoSvg =
       'data:image/svg+xml;utf8,' +
       encodeURIComponent(
         `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="280" viewBox="0 0 240 280"><rect width="240" height="280" fill="#1E293B"/><circle cx="120" cy="96" r="44" fill="#94A3B8"/><path d="M40 265 C40 198 200 198 200 265" fill="#64748B"/><path d="M72 78 C72 44 168 44 168 78 L176 84 L64 84 Z" fill="#EAB308"/><rect x="108" y="42" width="24" height="32" rx="4" fill="#CA8A04"/></svg>`,
       );
 
+    const sampleMembershipData = resolveMembershipCardData({
+      credentials: [SAMPLE_CREDENTIAL],
+      overrideEnglishName: 'Ahmed Khaled Elmansoury',
+      overridePhotoUrl: samplePhotoSvg,
+      overrideTier: 'certified_professional',
+      overrideMemberId: 'SE-000821',
+    });
+
     Promise.all([
-      renderCertificatePng(SAMPLE_CREDENTIAL),
-      renderIdCardPng({ ...SAMPLE_CREDENTIAL, userPhotoUrl: samplePhotoSvg }),
+      renderCertificatePng(SAMPLE_CREDENTIAL, { founderSignatureUrl }),
+      renderMembershipCardFrontPng(sampleMembershipData),
+      renderMembershipCardBackPng(sampleMembershipData),
       renderHelmetStickerPng(SAMPLE_CREDENTIAL),
     ])
-      .then(([cert, idCard, sticker]) => {
+      .then(([cert, memFront, memBack, sticker]) => {
         if (!active) return;
         setShowcasePreviews({
           certificate: cert,
-          id_card: idCard,
+          membership_front: memFront,
+          membership_back: memBack,
           helmet_sticker: sticker,
         });
       })
@@ -92,7 +128,20 @@ export function CredentialsWallet({
     return () => {
       active = false;
     };
-  }, []);
+  }, [founderSignatureUrl]);
+
+  const userMembershipData = user
+    ? resolveMembershipCardData({
+        user,
+        userProfile,
+        credentials,
+        attempts,
+      })
+    : null;
+
+  const userTierMeta = userMembershipData
+    ? MEMBERSHIP_TIER_META[userMembershipData.tierId]
+    : null;
 
   const pendingMistakeAttempts = attempts.filter(
     (a) => !a.passed && a.wrongQuestionIds.length > 0,
@@ -103,24 +152,36 @@ export function CredentialsWallet({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1.5">
           <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
-            محفظة الاعتمادات والشهادات والخطط
+            محفظة الاعتمادات والشهادات والعضوية
           </h2>
           <p className="text-sm text-slate-600 max-w-2xl">
-            تُحفظ هنا جميع الشهادات المعتمدة وكارنيهات Safe Era واستيكرات الخوذة الصادرة لك،
-            إضافة إلى الاختبارات التي تحتاج لتصحيح نقاطها ووثائق المخاطر وخطط الطوارئ.
+            تُحفظ هنا بطاقة عضويتك المهنية الموحدة في Safe Era، وجميع الشهادات الدولية واستيكرات
+            الخوذة الصادرة لك، بالإضافة إلى الاختبارات ووثائق السلامة.
           </p>
         </div>
 
-        {user && onOpenProfile && (
-          <button
-            type="button"
-            onClick={onOpenProfile}
-            className="px-4 py-2.5 rounded-xl bg-[#0F172A] text-[#E5C158] border border-[#C59B38]/40 text-xs font-bold hover:bg-slate-800 transition-colors flex items-center gap-2 shrink-0"
-          >
-            <UserCog className="w-4 h-4" />
-            <span>إدارة الملف الشخصي للشهادات</span>
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {user && onOpenMembershipCard && (
+            <button
+              type="button"
+              onClick={onOpenMembershipCard}
+              className="px-4 py-2.5 rounded-xl bg-[#0B5D4B] text-white border border-[#C89B3C]/60 text-xs font-bold hover:bg-[#094a3c] transition-colors flex items-center gap-2"
+            >
+              <BadgeCheck className="w-4 h-4 text-[#F3DF99]" />
+              <span>بطاقة العضوية المهنية</span>
+            </button>
+          )}
+          {user && onOpenProfile && (
+            <button
+              type="button"
+              onClick={onOpenProfile}
+              className="px-4 py-2.5 rounded-xl bg-[#0F172A] text-[#E5C158] border border-[#C59B38]/40 text-xs font-bold hover:bg-slate-800 transition-colors flex items-center gap-2"
+            >
+              <UserCog className="w-4 h-4" />
+              <span>إدارة الملف الشخصي</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {user && onOpenProfile && (
@@ -139,7 +200,7 @@ export function CredentialsWallet({
             </div>
             <div className="min-w-0 space-y-0.5">
               <div className="text-xs text-[#064E3B] font-bold">
-                بيانات الشهادة والكارنيه المربوطة بحسابك
+                بيانات الهوية المهنية المربوطة بحسابك
               </div>
               <div className="text-sm font-bold text-slate-900 truncate">
                 {userProfile?.displayName || userName}
@@ -153,8 +214,8 @@ export function CredentialsWallet({
                 {userProfile?.jobTitle ? `${userProfile.jobTitle} · ` : ''}
                 {userProfile?.specialty || 'السلامة والصحة المهنية'}
                 {!userProfile?.photoUrl || !userProfile?.englishName
-                  ? ' · يُنصح باستكمال الاسم الإنجليزي والصورة الشخصية لتجهيز الكارنيه'
-                  : ' · مكتمل وجاهز للتحديث التلقائي على كل الشهادات'}
+                  ? ' · يُنصح باستكمال الاسم الإنجليزي والصورة الشخصية لبطاقة العضوية'
+                  : ' · مكتمل وجاهز للتحديث التلقائي على بطاقة العضوية وكل الشهادات'}
               </div>
             </div>
           </div>
@@ -169,16 +230,56 @@ export function CredentialsWallet({
         </div>
       )}
 
+      {/* Signed-in User Unified Membership Card Spotlight (One Official Membership Card per Member) */}
+      {user && userMembershipData && userTierMeta && (
+        <div className="bg-[#EEF1F4] border border-[#C89B3C]/45 rounded-2xl p-5 sm:p-6 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-1">
+              <div className="text-xs font-bold text-[#0B5D4B] flex items-center gap-1.5">
+                <Layers className="w-4 h-4 text-[#C89B3C]" />
+                <span>بطاقة العضوية المهنية الرسمية (بطاقة موحدة لكل عضو)</span>
+              </div>
+              <h3 className="text-lg font-bold text-slate-900">
+                {userTierMeta.arabicTitle} ·{' '}
+                <span className="font-mono-num text-[#0B5D4B] ltr-inline">
+                  {userMembershipData.memberId}
+                </span>
+              </h3>
+              <p className="text-xs text-slate-600">
+                {userMembershipData.tierId === 'safety_learner'
+                  ? `لترقية عضويتك إلى Certified Professional: أكمل مساراً واحداً واحصل على أول شهادة معتمدة (${userMembershipData.certificatesCount}/1).`
+                  : userMembershipData.tierId === 'certified_professional'
+                    ? `لترقية عضويتك إلى Safety Expert: أتمم ٣ مسارات تعليمية واحصل على ٥ شهادات معتمدة (${userMembershipData.certificatesCount}/5 شهادات · ${userMembershipData.pathwaysCount}/3 مسارات).`
+                    : 'أنت في أعلى فئة عضوية مهنية (Safety Expert) مع كافة امتيازات الخبراء.'}
+              </p>
+            </div>
+
+            {onOpenMembershipCard && (
+              <button
+                type="button"
+                onClick={onOpenMembershipCard}
+                className="px-4 py-2.5 rounded-xl bg-[#0B5D4B] text-white text-xs font-bold hover:bg-[#094a3c] transition-colors flex items-center gap-2 shrink-0"
+              >
+                <BadgeCheck className="w-4 h-4 text-[#F3DF99]" />
+                <span>فتح وتحميل البطاقة (أمام / خلف · PDF)</span>
+              </button>
+            )}
+          </div>
+
+          <MembershipCardVisual data={userMembershipData} showFlipToggle compact />
+        </div>
+      )}
+
       {/* Live Interactive Credential Showcase */}
       <div className="bg-[#0B1120] border border-[#C59B38]/35 rounded-2xl p-5 sm:p-6 text-white space-y-5 shadow-lg">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="text-xs font-semibold text-[#E5C158] flex items-center gap-1.5">
               <Eye className="w-4 h-4" />
-              <span>النموذج الاستعراضي الحي لوثائق اعتماد Safe Era</span>
+              <span>النموذج الاستعراضي الحي لوثائق اعتماد وعضوية Safe Era</span>
             </div>
             <h3 className="text-lg font-bold text-white mt-0.5">
-              استعرض الحزمة الثلاثية قبل التخرج (كود مختصر <span className="font-mono-num ltr-inline text-[#E5C158]">WS-821</span>)
+              استعرض الشهادة الدولية وبطاقة العضوية (أمامي وخلفي) واستيكر الخوذة
             </h3>
           </div>
 
@@ -192,18 +293,29 @@ export function CredentialsWallet({
                   : 'text-slate-300 hover:text-white'
               }`}
             >
-              الشهادة المعتمدة
+              الشهادة الدولية
             </button>
             <button
               type="button"
-              onClick={() => setShowcaseTab('id_card')}
+              onClick={() => setShowcaseTab('membership_front')}
               className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${
-                showcaseTab === 'id_card'
+                showcaseTab === 'membership_front'
                   ? 'bg-[#C59B38] text-[#0B1120]'
                   : 'text-slate-300 hover:text-white'
               }`}
             >
-              كارنيه التدريب بالصورة
+              بطاقة العضوية (أمام)
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowcaseTab('membership_back')}
+              className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${
+                showcaseTab === 'membership_back'
+                  ? 'bg-[#C59B38] text-[#0B1120]'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              بطاقة العضوية (خلف)
             </button>
             <button
               type="button"
@@ -238,18 +350,20 @@ export function CredentialsWallet({
 
           <div className="md:col-span-4 space-y-3 text-xs text-slate-300 leading-relaxed">
             <div className="p-3.5 rounded-xl bg-slate-900/70 border border-slate-800 space-y-1.5">
-              <div className="font-bold text-[#E5C158]">مزايا حزمة الاعتماد التلقائية</div>
+              <div className="font-bold text-[#E5C158]">منظومة الهوية والشهادات الموحدة</div>
               <p>
-                • <strong>شهادة رسمية</strong> موثقة بكود المشترك وكود الكورس المختصرين وتاريخ الاعتماد.
+                • <strong>شهادة أكاديمية دولية</strong> باللغة الإنجليزية (A4 300 DPI) لكل برنامج
+                تجتازه بنجاح.
               </p>
               <p>
-                • <strong>كارنيه تدريبي ميداني</strong> يتضمن صورتك الشخصية واسم الكورس الذي تم اجتيازه.
+                • <strong>بطاقة عضوية مهنية واحدة</strong> مرتبطة بملفك ومستواك (Safety Learner ·
+                Certified Professional · Safety Expert) بتصميم متناسق أمامي وخلفي.
               </p>
               <p>
-                • <strong>استيكر خوذة دائري</strong> للطباعة يظهر اسمك وكودك المختصر واسم الدورة بوضوح.
+                • <strong>استيكر خوذة دائري</strong> للطباعة الميدانية يظهر اسمك وكودك المختصر.
               </p>
               <p className="text-emerald-300 font-semibold pt-1">
-                حلقات «لماذا السلامة» وأي كورس مجاني (٠ ج.م) تُصدر الحزمة فور تحقيق ٨٠٪ بالاختبار.
+                تتحدث فئة عضويتك تلقائياً على نفس البطاقة فور حصولك على شهادات جديدة.
               </p>
             </div>
           </div>
@@ -259,7 +373,7 @@ export function CredentialsWallet({
       {!user ? (
         <div className="bg-white border border-slate-200 rounded-xl p-10 text-center space-y-4">
           <p className="text-sm text-slate-600">
-            سجّل الدخول بحسابك لعرض شهاداتك وكارنيهات الاعتماد واستيكرات الخوذة ووثائق السلامة المحفوظة.
+            سجّل الدخول بحسابك لعرض بطاقة عضويتك المهنية، شهاداتك المعتمدة، واستيكرات الخوذة ووثائق السلامة المحفوظة.
           </p>
           <button
             type="button"
@@ -274,14 +388,14 @@ export function CredentialsWallet({
           {/* Issued Credentials Bundle */}
           <div className="space-y-4">
             <h3 className="text-lg font-bold text-slate-900">
-              الشهادات وكارنيهات الاعتماد واستيكرات الخوذة الصادرة (
+              الشهادات الدولية المعتمدة واستيكرات الخوذة الصادرة (
               <span className="font-mono-num">{credentials.length}</span>)
             </h3>
 
             {credentials.length === 0 ? (
               <div className="bg-white border border-slate-200 rounded-xl p-6 text-sm text-slate-600">
                 لم تصدر شهادات بعد. استمع لأي بودكاست واجتز اختباره ثم فعّل الاعتماد عبر كاش أو
-                إنستا باي لتوليد الشهادة والكارنيه واستيكر الخوذة معاً تلقائياً.
+                إنستا باي لتوليد الشهادة الدولية واستيكر الخوذة وترقية بطاقة عضويتك تلقائياً.
               </div>
             ) : (
               <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -300,7 +414,7 @@ export function CredentialsWallet({
                       <h4 className="text-base font-bold text-slate-900">{cred.itemTitle}</h4>
                       <div className="text-xs text-slate-600">{cred.specialtyTitle}</div>
                       <div className="text-xs text-slate-500 pt-1">
-                        تشمل الحزمة: شهادة معتمدة · كارنيه Safe Era · استيكر خوذة
+                        تشمل الحزمة: شهادة دولية معتمدة · بطاقة العضوية الموحدة · استيكر خوذة
                       </div>
                     </div>
 

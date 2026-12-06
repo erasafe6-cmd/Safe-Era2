@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   AlertTriangle,
   BarChart3,
@@ -6,12 +6,15 @@ import {
   CheckCircle2,
   Edit3,
   Loader2,
+  PenTool,
   Plus,
   Radio,
   RefreshCw,
+  RotateCcw,
   Send,
   Star,
   Trash2,
+  Upload,
   Volume2,
   X,
   XCircle,
@@ -31,6 +34,9 @@ import {
 import {
   CATEGORY_LABELS,
   getCategoryLabel,
+  getEnglishCourseTitle,
+  getEnglishLevelLabel,
+  getTrainingHoursValue,
   SEED_CATALOG,
   type CatalogCategory,
   type CatalogItem,
@@ -42,6 +48,7 @@ import type {
   PlatformStats,
 } from '../types/platform';
 import { AdminInsightsManager } from './AdminInsightsManager';
+import { FOUNDER_SIGNATURE_STORAGE_KEY } from '../utils/credentialRenderer';
 import {
   db,
   handleFirestoreError,
@@ -58,6 +65,8 @@ interface AdminDashboardProps {
   reviews: CourseReview[];
   platformStats: PlatformStats | null;
   insights: KnowledgeInsight[];
+  founderSignatureUrl?: string | null;
+  onFounderSignatureUpdated?: (nextUrl: string | null) => void;
   onAudioPersisted: (itemId: string, audioUrl: string) => void;
   onTelegramPublished: (itemId: string, messageId: number | null, publishedAt: string) => void;
   onItemCreated: (item: CatalogItem) => void;
@@ -76,6 +85,8 @@ export function AdminDashboard({
   reviews,
   platformStats,
   insights,
+  founderSignatureUrl,
+  onFounderSignatureUpdated,
   onAudioPersisted,
   onTelegramPublished,
   onItemCreated,
@@ -120,6 +131,96 @@ export function AdminDashboard({
   const [editLivePriceEgp, setEditLivePriceEgp] = useState('0');
   const [editCredentialFeeEgp, setEditCredentialFeeEgp] = useState('0');
   const [savingPriceId, setSavingPriceId] = useState<string | null>(null);
+  const [savingCertSignature, setSavingCertSignature] = useState(false);
+
+  async function handleAdminSignatureUpload(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file || !file.type.startsWith('image/')) {
+      setStatusFeedback('يرجى اختيار ملف صورة صالح للتوقيع (PNG / JPG / SVG).');
+      return;
+    }
+    setSavingCertSignature(true);
+    setStatusFeedback(null);
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('تعذر قراءة ملف التوقيع.'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('تعذر تحميل صورة التوقيع.'));
+          img.onload = () => {
+            const maxW = 640;
+            const maxH = 260;
+            const scale = Math.min(1, maxW / img.width, maxH / img.height);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+              reject(new Error('تعذر معالجة صورة التوقيع.'));
+              return;
+            }
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/png'));
+          };
+          img.src = String(reader.result || '');
+        };
+        reader.readAsDataURL(file);
+      });
+
+      await setDoc(
+        doc(db, 'platformSettings', 'certificate'),
+        {
+          founderSignatureUrl: dataUrl.slice(0, 240000),
+          founderName: 'Mohamed Zain Alabedin',
+          founderTitle: 'Founder & Lead HSE Instructor',
+          updatedBy: user.email || 'admin',
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true },
+      );
+      try {
+        localStorage.setItem(FOUNDER_SIGNATURE_STORAGE_KEY, dataUrl);
+      } catch {
+        // Ignore storage error
+      }
+      onFounderSignatureUpdated?.(dataUrl);
+      setStatusFeedback('تم اعتماد وحفظ صورة التوقيع الرسمي للمؤسس على جميع الشهادات الدولية ✅');
+    } catch (err) {
+      setStatusFeedback(err instanceof Error ? err.message : 'تعذر حفظ التوقيع الرسمي.');
+    } finally {
+      setSavingCertSignature(false);
+    }
+  }
+
+  async function handleAdminSignatureReset() {
+    setSavingCertSignature(true);
+    setStatusFeedback(null);
+    try {
+      await setDoc(
+        doc(db, 'platformSettings', 'certificate'),
+        {
+          founderSignatureUrl: null,
+          founderName: 'Mohamed Zain Alabedin',
+          founderTitle: 'Founder & Lead HSE Instructor',
+          updatedBy: user.email || 'admin',
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true },
+      );
+      try {
+        localStorage.removeItem(FOUNDER_SIGNATURE_STORAGE_KEY);
+      } catch {
+        // Ignore storage error
+      }
+      onFounderSignatureUpdated?.(null);
+      setStatusFeedback('تمت استعادة التوقيع الخطي الافتراضي للأكاديمية.');
+    } catch (err) {
+      setStatusFeedback(err instanceof Error ? err.message : 'تعذر استعادة التوقيع الافتراضي.');
+    } finally {
+      setSavingCertSignature(false);
+    }
+  }
 
   useEffect(() => {
     fetch('/api/telegram/status')
@@ -184,6 +285,11 @@ export function AdminDashboard({
           const compositeCode = `${rawCourseCode}-${rawStudent}`;
           const serialNumber = `SE-${new Date().getFullYear()}-${catalogMeta.id.toUpperCase()}-${reqItem.userId.slice(0, 4).toUpperCase()}`;
 
+          const attemptScore = Number(attemptSnap.data()?.score ?? 95);
+          const courseEnglishTitle = getEnglishCourseTitle(catalogMeta).slice(0, 200);
+          const trainingHours = getTrainingHoursValue(catalogMeta);
+          const certificateLevel = getEnglishLevelLabel(catalogMeta).slice(0, 80);
+
           batch.set(doc(db, 'issuedCredentials', entitlementId), {
             userId: reqItem.userId,
             userName: (subProfile.displayName || reqItem.userName).slice(0, 120),
@@ -193,6 +299,10 @@ export function AdminDashboard({
             compositeCode,
             itemId: catalogMeta.id,
             itemTitle: catalogMeta.title,
+            courseEnglishTitle,
+            trainingHours,
+            assessmentScore: Math.min(100, Math.max(80, Math.round(attemptScore))),
+            certificateLevel,
             category: catalogMeta.category,
             credentialCode: rawCourseCode,
             specialtyTitle: catalogMeta.specialtyTitle,
@@ -1428,6 +1538,88 @@ export function AdminDashboard({
         onInsightSaved={onInsightSaved}
         onInsightDeleted={onInsightDeleted}
       />
+
+      {/* Official International Certificate & Founder Signature Settings */}
+      <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <PenTool className="w-5 h-5 text-[#0B5D4B]" />
+              <span>التوقيع الرسمي للمؤسس على الشهادات الدولية (Founder Signature)</span>
+            </h3>
+            <p className="text-xs text-slate-600">
+              يظهر التوقيع المرفوع تلقائياً في جميع شهادات Safe Era الأكاديمية وملفات PDF بدقة 300 DPI.
+              يُفضل رفع صورة PNG بخلفية شفافة أو بيضاء واضحة.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="px-4 py-2 rounded-lg bg-[#0B5D4B] text-white text-xs font-semibold hover:bg-[#094a3c] cursor-pointer flex items-center gap-1.5">
+              <Upload className="w-4 h-4" />
+              <span>
+                {savingCertSignature
+                  ? 'جارٍ الحفظ...'
+                  : founderSignatureUrl
+                    ? 'تغيير صورة التوقيع'
+                    : 'رفع صورة التوقيع الرسمي'}
+              </span>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => void handleAdminSignatureUpload(e)}
+                className="hidden"
+              />
+            </label>
+            {founderSignatureUrl && (
+              <button
+                type="button"
+                disabled={savingCertSignature}
+                onClick={() => void handleAdminSignatureReset()}
+                className="px-3.5 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-1.5"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>استعادة التوقيع الافتراضي</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="p-4 rounded-xl border border-[#C89B3C]/45 bg-[#FCFBF7] flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="text-right space-y-1">
+            <div className="text-xs font-bold text-[#0B5D4B]">معاينة التوقيع على خلفية الشهادة العاجية</div>
+            <div className="text-xs text-slate-600">
+              Mohamed Zain Alabedin — Founder &amp; Lead HSE Instructor
+            </div>
+          </div>
+          <div className="w-56 h-20 border-b border-[#0B5D4B] flex items-end justify-center pb-1">
+            {founderSignatureUrl ? (
+              <img
+                src={founderSignatureUrl}
+                alt="توقيع المؤسس الرسمي"
+                className="max-h-full max-w-full object-contain mix-blend-multiply"
+              />
+            ) : (
+              <svg viewBox="0 0 260 72" className="h-14 w-auto" aria-label="التوقيع الخطي الافتراضي">
+                <path
+                  d="M18 50 C30 8, 46 14, 54 46 C64 14, 84 14, 92 46 C106 20, 122 56, 140 38 C156 22, 174 14, 188 42 C202 52, 224 24, 246 30"
+                  fill="none"
+                  stroke="#0F172A"
+                  strokeWidth="3.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M36 60 Q132 48 232 56"
+                  fill="none"
+                  stroke="#0B5D4B"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+              </svg>
+            )}
+          </div>
+        </div>
+      </div>
 
       {/* Reviews Moderation Table */}
       <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">

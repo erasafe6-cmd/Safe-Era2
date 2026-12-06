@@ -62,8 +62,8 @@ service cloud.firestore {
     function isValidCatalogItem(data) {
       return data.keys().hasAll(['id', 'category', 'title', 'priceEgp', 'credentialFeeEgp', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly([
-          'id', 'category', 'title', 'subtitle', 'instructor', 'durationLabel', 'durationHours',
-          'levelLabel', 'standardRef', 'credentialCode', 'specialtyTitle',
+          'id', 'category', 'title', 'englishTitle', 'subtitle', 'instructor', 'durationLabel', 'durationHours',
+          'levelLabel', 'englishLevel', 'standardRef', 'credentialCode', 'specialtyTitle',
           'priceEgp', 'livePriceEgp', 'liveSessionsLabel', 'credentialFeeEgp', 'description', 'script',
           'audioGenerated', 'audioUrl', 'telegramMessageId', 'telegramPublishedAt', 'isDeleted',
           'createdAt', 'updatedAt'
@@ -71,11 +71,13 @@ service cloud.firestore {
         && data.id is string && data.id.size() >= 1 && data.id.size() <= 64 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
         && data.category in ['free_podcast', 'paid_podcast', 'advanced_course']
         && data.title is string && data.title.size() >= 2 && data.title.size() <= 200
+        && (!('englishTitle' in data) || (data.englishTitle is string && data.englishTitle.size() <= 200))
         && (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 300))
         && (!('instructor' in data) || (data.instructor is string && data.instructor.size() <= 140))
         && (!('durationLabel' in data) || (data.durationLabel is string && data.durationLabel.size() <= 80))
         && (!('durationHours' in data) || (data.durationHours is number && data.durationHours >= 0 && data.durationHours <= 1000))
         && (!('levelLabel' in data) || (data.levelLabel is string && data.levelLabel.size() <= 60))
+        && (!('englishLevel' in data) || (data.englishLevel is string && data.englishLevel.size() <= 60))
         && (!('standardRef' in data) || (data.standardRef is string && data.standardRef.size() <= 120))
         && (!('credentialCode' in data) || (data.credentialCode is string && data.credentialCode.size() <= 40))
         && (!('specialtyTitle' in data) || (data.specialtyTitle is string && data.specialtyTitle.size() <= 140))
@@ -144,7 +146,11 @@ service cloud.firestore {
 
     function isValidIssuedCredential(data) {
       return data.keys().hasAll(['userId', 'userName', 'itemId', 'itemTitle', 'category', 'credentialCode', 'specialtyTitle', 'serialNumber', 'createdAt'])
-        && data.keys().hasOnly(['userId', 'userName', 'certEnglishName', 'userPhotoUrl', 'studentCode', 'compositeCode', 'itemId', 'itemTitle', 'category', 'credentialCode', 'specialtyTitle', 'serialNumber', 'createdAt'])
+        && data.keys().hasOnly([
+          'userId', 'userName', 'certEnglishName', 'userPhotoUrl', 'studentCode', 'compositeCode',
+          'itemId', 'itemTitle', 'courseEnglishTitle', 'trainingHours', 'assessmentScore', 'certificateLevel',
+          'category', 'credentialCode', 'specialtyTitle', 'serialNumber', 'createdAt'
+        ])
         && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
         && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 120
         && (!('certEnglishName' in data) || data.certEnglishName == null || (data.certEnglishName is string && data.certEnglishName.size() <= 120))
@@ -153,6 +159,10 @@ service cloud.firestore {
         && (!('compositeCode' in data) || (data.compositeCode is string && data.compositeCode.size() <= 20))
         && data.itemId is string && data.itemId.size() >= 1 && data.itemId.size() <= 64 && data.itemId.matches('^[a-zA-Z0-9_\\-]+$')
         && data.itemTitle is string && data.itemTitle.size() >= 1 && data.itemTitle.size() <= 200
+        && (!('courseEnglishTitle' in data) || data.courseEnglishTitle == null || (data.courseEnglishTitle is string && data.courseEnglishTitle.size() <= 200))
+        && (!('trainingHours' in data) || data.trainingHours == null || (data.trainingHours is number && data.trainingHours >= 0 && data.trainingHours <= 1000))
+        && (!('assessmentScore' in data) || data.assessmentScore == null || (data.assessmentScore is number && data.assessmentScore >= 0 && data.assessmentScore <= 100))
+        && (!('certificateLevel' in data) || data.certificateLevel == null || (data.certificateLevel is string && data.certificateLevel.size() <= 80))
         && data.category in ['free_podcast', 'paid_podcast', 'advanced_course']
         && data.credentialCode is string && data.credentialCode.size() >= 2 && data.credentialCode.size() <= 40
         && data.specialtyTitle is string && data.specialtyTitle.size() >= 2 && data.specialtyTitle.size() <= 140
@@ -286,6 +296,41 @@ service cloud.firestore {
         && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
         && data.interests is list && data.interests.size() <= 14
         && data.updatedAt is timestamp;
+    }
+
+    function isValidCertificateSettings(data) {
+      return data.keys().hasAll(['updatedAt'])
+        && data.keys().hasOnly(['founderSignatureUrl', 'founderName', 'founderTitle', 'updatedBy', 'updatedAt'])
+        && (!('founderSignatureUrl' in data) || data.founderSignatureUrl == null || (data.founderSignatureUrl is string && data.founderSignatureUrl.size() <= 250000))
+        && (!('founderName' in data) || (data.founderName is string && data.founderName.size() <= 120))
+        && (!('founderTitle' in data) || (data.founderTitle is string && data.founderTitle.size() <= 140))
+        && (!('updatedBy' in data) || (data.updatedBy is string && data.updatedBy.size() <= 160))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSkillVerification(data) {
+      return data.keys().hasAll([
+          'verifyCode', 'userId', 'studentName', 'courseName', 'completionStatus',
+          'issueDate', 'certificateNumber', 'verificationStatus', 'courseCategory',
+          'courseCode', 'skillName', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'verifyCode', 'userId', 'studentName', 'courseName', 'completionStatus',
+          'issueDate', 'certificateNumber', 'verificationStatus', 'courseCategory',
+          'courseCode', 'skillName', 'createdAt'
+        ])
+        && data.verifyCode is string && data.verifyCode.size() >= 2 && data.verifyCode.size() <= 80 && data.verifyCode.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120
+        && data.courseName is string && data.courseName.size() >= 1 && data.courseName.size() <= 200
+        && data.completionStatus in ['TRAINED', 'COMPLETED']
+        && data.issueDate is string && data.issueDate.size() >= 2 && data.issueDate.size() <= 64
+        && data.certificateNumber is string && data.certificateNumber.size() >= 4 && data.certificateNumber.size() <= 60
+        && data.verificationStatus in ['Verified Active']
+        && data.courseCategory is string && data.courseCategory.size() >= 2 && data.courseCategory.size() <= 80
+        && data.courseCode is string && data.courseCode.size() >= 2 && data.courseCode.size() <= 40
+        && data.skillName is string && data.skillName.size() >= 2 && data.skillName.size() <= 120
+        && data.createdAt is timestamp;
     }
 
     // --- Collection Rules ---
@@ -576,6 +621,43 @@ service cloud.firestore {
         && isValidAlertPreferences(incoming())
         && incoming().userId == existing().userId
         && incoming().updatedAt == request.time;
+    }
+
+    match /platformSettings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'certificate';
+      allow create: if isAdmin()
+        && isValidId(settingId)
+        && settingId == 'certificate'
+        && isValidCertificateSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(settingId)
+        && settingId == 'certificate'
+        && isValidCertificateSettings(incoming())
+        && incoming().updatedAt == request.time;
+    }
+
+    match /skillVerifications/{verifyId} {
+      allow get: if isValidId(verifyId);
+      allow list: if isVerifiedUser() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(verifyId)
+        && isValidSkillVerification(incoming())
+        && incoming().verifyCode == verifyId
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(verifyId)
+        && isValidSkillVerification(incoming())
+        && (existing().userId == request.auth.uid || isAdmin())
+        && incoming().userId == existing().userId
+        && incoming().verifyCode == existing().verifyCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'studentName', 'courseName', 'completionStatus', 'issueDate',
+          'certificateNumber', 'verificationStatus', 'courseCategory',
+          'courseCode', 'skillName'
+        ]);
     }
   }
 }

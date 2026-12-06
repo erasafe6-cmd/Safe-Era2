@@ -126,23 +126,58 @@
   font-variant-numeric: tabular-nums;
 }
 
+.font-cert-serif {
+  font-family: 'Playfair Display', 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+}
+
+.font-cert-sans {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
 .ltr-inline {
   direction: ltr;
   unicode-bidi: isolate;
   display: inline-block;
 }
 
+/* Guarantee certificate & membership ivory surfaces and dark text even in site dark mode */
+body.dark-mode .certificate-ivory-sheet,
+body.dark-mode .membership-ivory-card {
+  background-color: #fcfbf7 !important;
+  color: #111827 !important;
+}
+
+@page {
+  size: A4 landscape;
+  margin: 0;
+}
+
 @media print {
   .no-print {
     display: none !important;
   }
+  html,
   body {
-    background: #ffffff !important;
+    background: #fcfbf7 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
   .print-container {
     box-shadow: none !important;
     border: none !important;
     margin: 0 !important;
     padding: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+  .certificate-ivory-sheet {
+    width: 297mm !important;
+    height: 210mm !important;
+    max-width: none !important;
+    box-shadow: none !important;
+    margin: 0 auto !important;
+    page-break-inside: avoid !important;
   }
 }

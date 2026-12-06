@@ -81,6 +81,10 @@ import { NotificationsDrawer } from './components/NotificationsDrawer';
 import { AuthModal, type ProfileRegistrationDraft } from './components/AuthModal';
 import { CommunitySection } from './components/CommunitySection';
 import { SubscriberProfileModal } from './components/SubscriberProfileModal';
+import { MembershipCardModal } from './components/MembershipCardModal';
+import { SafetyStickersPromoCard } from './components/SafetyStickersPromoCard';
+import { MySafetyStickersPage } from './components/MySafetyStickersPage';
+import { FOUNDER_SIGNATURE_STORAGE_KEY } from './utils/credentialRenderer';
 
 const PENDING_DRAFT_KEY = 'safe_era_pending_profile_draft';
 
@@ -90,6 +94,8 @@ export default function App() {
   const [displayName, setDisplayName] = useState('');
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [membershipModalOpen, setMembershipModalOpen] = useState(false);
+  const [stickersPageOpen, setStickersPageOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
   const [authErrorInfo, setAuthErrorInfo] = useState<ParsedAuthError | null>(null);
@@ -181,6 +187,13 @@ export default function App() {
   const [savingInterests, setSavingInterests] = useState(false);
   const [toolPrefill, setToolPrefill] = useState<ToolPrefillContext | null>(null);
   const initialInsightSlugHandledRef = useRef(false);
+  const [founderSignatureUrl, setFounderSignatureUrl] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem(FOUNDER_SIGNATURE_STORAGE_KEY);
+    } catch {
+      return null;
+    }
+  });
 
   const adminMode = isUserAdmin(user);
 
@@ -474,7 +487,33 @@ export default function App() {
         setStatsLoading(false);
       },
     );
-    return () => unsubStats();
+
+    const unsubCertSettings = onSnapshot(
+      doc(db, 'platformSettings', 'certificate'),
+      (snap) => {
+        if (snap.exists()) {
+          const sigUrl = (snap.data() as { founderSignatureUrl?: string | null })
+            .founderSignatureUrl;
+          const normalized = sigUrl && typeof sigUrl === 'string' ? sigUrl : null;
+          setFounderSignatureUrl(normalized);
+          try {
+            if (normalized) {
+              localStorage.setItem(FOUNDER_SIGNATURE_STORAGE_KEY, normalized);
+            } else {
+              localStorage.removeItem(FOUNDER_SIGNATURE_STORAGE_KEY);
+            }
+          } catch {
+            // Ignore storage errors
+          }
+        }
+      },
+      () => {},
+    );
+
+    return () => {
+      unsubStats();
+      unsubCertSettings();
+    };
   }, []);
 
   // Complete any redirect-based sign-in on mount
@@ -601,6 +640,7 @@ export default function App() {
             jobTitle?: string | null;
             photoUrl?: string | null;
             studentCode?: string;
+            createdAt?: unknown;
           };
           const resolvedDisplay = customName || data.displayName || fallbackName;
           const resolvedSpecialty = customSpecialty || data.specialty || 'السلامة والصحة المهنية';
@@ -639,6 +679,7 @@ export default function App() {
             jobTitle: data.jobTitle || undefined,
             photoUrl: data.photoUrl || undefined,
             studentCode: resolvedCode,
+            createdAt: data.createdAt,
           });
 
           const updates: Record<string, unknown> = {};
@@ -1206,6 +1247,13 @@ export default function App() {
             >
               شهاداتي
             </a>
+            <button
+              type="button"
+              onClick={() => setStickersPageOpen(true)}
+              className="hover:text-[#064E3B] transition-colors whitespace-nowrap shrink-0 font-medium text-slate-600 bg-transparent border-0 cursor-pointer p-0"
+            >
+              استيكرات السلامة
+            </button>
             {adminMode && (
               <a
                 href="#admin"
@@ -1539,17 +1587,21 @@ export default function App() {
           />
         </div>
 
+        <SafetyStickersPromoCard onOpenStickersPage={() => setStickersPageOpen(true)} />
+
         <div className="border-t border-slate-200 bg-white no-print">
           <CredentialsWallet
             user={user}
             userName={displayName}
             userProfile={userProfile}
+            founderSignatureUrl={founderSignatureUrl}
             items={catalogItems}
             credentials={credentials}
             attempts={attempts}
             safetyDocs={safetyDocs}
             onSignInPrompt={() => void handleSignIn()}
             onOpenProfile={() => setProfileModalOpen(true)}
+            onOpenMembershipCard={() => setMembershipModalOpen(true)}
             onOpenCredential={(cred) => setActiveCredential(cred)}
             onResumeQuiz={(item) => setQuizItem(item)}
           />
@@ -1565,6 +1617,8 @@ export default function App() {
               reviews={courseReviews}
               platformStats={platformStats}
               insights={insightsList}
+              founderSignatureUrl={founderSignatureUrl}
+              onFounderSignatureUpdated={(nextUrl) => setFounderSignatureUrl(nextUrl)}
               onAudioPersisted={(itemId, url) =>
                 setAudioMap((prev) => ({ ...prev, [itemId]: url }))
               }
@@ -1660,12 +1714,51 @@ export default function App() {
         />
       )}
 
-      {activeCredential && (
-        <CredentialStudioModal
-          credential={credentials.find((c) => c.id === activeCredential.id) || activeCredential}
+      {activeCredential && (() => {
+        const resolvedCred =
+          credentials.find((c) => c.id === activeCredential.id) || activeCredential;
+        const matchedItem = catalogItems.find((i) => i.id === resolvedCred.itemId) || null;
+        return (
+          <CredentialStudioModal
+            credential={resolvedCred}
+            allCredentials={credentials}
+            userProfile={userProfile}
+            catalogItem={matchedItem}
+            attemptScore={attemptsMap[resolvedCred.itemId]?.score}
+            founderSignatureUrl={founderSignatureUrl}
+            isAdmin={adminMode}
+            onFounderSignatureUpdated={(nextUrl) => setFounderSignatureUrl(nextUrl)}
+            onClose={() => setActiveCredential(null)}
+            onOpenProfile={() => setProfileModalOpen(true)}
+          />
+        );
+      })()}
+
+      {user && (
+        <MembershipCardModal
+          open={membershipModalOpen}
+          user={user}
           userProfile={userProfile}
-          onClose={() => setActiveCredential(null)}
+          credentials={credentials}
+          attempts={attempts}
+          onClose={() => setMembershipModalOpen(false)}
           onOpenProfile={() => setProfileModalOpen(true)}
+        />
+      )}
+
+      {stickersPageOpen && (
+        <MySafetyStickersPage
+          user={user}
+          userName={displayName}
+          userProfile={userProfile}
+          credentials={credentials}
+          attempts={attempts}
+          onClose={() => setStickersPageOpen(false)}
+          onSignInPrompt={() => void handleSignIn()}
+          onOpenMembershipCard={() => {
+            setStickersPageOpen(false);
+            setMembershipModalOpen(true);
+          }}
         />
       )}
 

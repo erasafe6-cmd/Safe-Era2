@@ -51,11 +51,13 @@ export interface CatalogItem {
   id: string;
   category: CatalogCategory;
   title: string;
+  englishTitle?: string;
   subtitle: string;
   instructor: string;
   durationLabel: string;
   durationHours?: number;
   levelLabel: string;
+  englishLevel?: string;
   standardRef: string;
   credentialCode: string;
   specialtyTitle: string;
@@ -72,6 +74,109 @@ export interface CatalogItem {
   telegramMessageId?: number | null;
   telegramPublishedAt?: string | null;
   isDeleted?: boolean;
+}
+
+export function stripNonLatinText(input?: string): string {
+  if (!input) return '';
+  return input
+    .replace(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]+/g, ' ')
+    .replace(/[·•|]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function getEnglishCourseTitle(
+  item?: Partial<CatalogItem> | null,
+  fallbackTitle?: string,
+  standardRef?: string,
+): string {
+  if (item?.englishTitle && !/[\u0600-\u06FF]/.test(item.englishTitle)) {
+    return item.englishTitle.trim();
+  }
+  const byId = item?.id ? SEED_CATALOG.find((s) => s.id === item.id) : undefined;
+  if (byId?.englishTitle) return byId.englishTitle;
+
+  const rawTitle = (item?.title || fallbackTitle || '').trim();
+  const latinFromTitle = stripNonLatinText(rawTitle);
+  const latinFromStandard = stripNonLatinText(item?.standardRef || standardRef || '');
+
+  if (latinFromTitle.length >= 12) {
+    return latinFromTitle;
+  }
+  if (rawTitle.includes('سقالات') || rawTitle.includes('المرتفعات')) {
+    return 'Working at Heights & Scaffolding Safety Inspection';
+  }
+  if (rawTitle.includes('حرائق') || rawTitle.includes('الطوارئ') || rawTitle.includes('الإخلاء')) {
+    return 'Fire Protection Engineering & Emergency Evacuation Planning';
+  }
+  if (rawTitle.includes('كيميائية') || rawTitle.includes('مواد خطرة') || rawTitle.includes('HAZMAT')) {
+    return 'Chemical Risk Assessment & Hazardous Materials Management';
+  }
+  if (rawTitle.includes('أماكن مغلقة') || rawTitle.includes('مغلقة') || rawTitle.includes('Confined')) {
+    return 'Confined Space Entry & Atmospheric Gas Testing';
+  }
+  if (rawTitle.includes('تحقيق') || rawTitle.includes('حوادث') || rawTitle.includes('Root Cause')) {
+    return 'Incident Investigation & Root Cause Analysis';
+  }
+  if (rawTitle.includes('تصاريح') || rawTitle.includes('LOTO') || rawTitle.includes('PTW')) {
+    return 'Permit to Work (PTW) & Lockout/Tagout (LOTO) Isolation';
+  }
+  if (rawTitle.includes('مخاطر') || rawTitle.includes('JSA') || rawTitle.includes('HIRA')) {
+    return 'Field Job Safety Analysis (JSA) & Risk Assessment (HIRA)';
+  }
+  if (rawTitle.includes('رافعات') || rawTitle.includes('أحمال') || rawTitle.includes('ونشات')) {
+    return 'Crane Safety & Heavy Lifting Operations Management';
+  }
+  if (rawTitle.includes('حفر') || rawTitle.includes('خنادق')) {
+    return 'Excavation & Trenching Safety Compliance';
+  }
+  if (rawTitle.includes('كهرب') || rawTitle.includes('Arc')) {
+    return 'Electrical Safety & Arc Flash Hazard Control';
+  }
+  if (latinFromStandard.length >= 6) {
+    return `Occupational Safety & Health Program (${latinFromStandard})`;
+  }
+  return 'Occupational Safety & Health Professional Program';
+}
+
+export function getEnglishLevelLabel(
+  item?: Partial<CatalogItem> | null,
+  fallbackCategory?: CatalogCategory,
+): string {
+  if (item?.englishLevel && !/[\u0600-\u06FF]/.test(item.englishLevel)) {
+    return item.englishLevel.trim();
+  }
+  const byId = item?.id ? SEED_CATALOG.find((s) => s.id === item.id) : undefined;
+  if (byId?.englishLevel) return byId.englishLevel;
+
+  const lvl = (item?.levelLabel || '').trim();
+  if (lvl.includes('احترافي')) return 'Professional Level';
+  if (lvl.includes('متقدم')) return 'Specialist Level';
+  if (lvl.includes('متخصص')) return 'Specialist Level';
+  if (lvl.includes('تطبيقي') || lvl.includes('ميداني')) return 'Intermediate Level';
+  if (lvl.includes('تأسيسي')) return 'Foundational Level';
+
+  const cat = item?.category || fallbackCategory;
+  if (cat === 'advanced_course') return 'Professional Level';
+  if (cat === 'paid_podcast') return 'Specialist Level';
+  return 'Foundational Level';
+}
+
+export function getTrainingHoursValue(
+  item?: Partial<CatalogItem> | null,
+  fallbackCategory?: CatalogCategory,
+): number {
+  if (typeof item?.durationHours === 'number' && item.durationHours > 0) {
+    return item.durationHours;
+  }
+  const byId = item?.id ? SEED_CATALOG.find((s) => s.id === item.id) : undefined;
+  if (typeof byId?.durationHours === 'number' && byId.durationHours > 0) {
+    return byId.durationHours;
+  }
+  const cat = item?.category || fallbackCategory;
+  if (cat === 'advanced_course') return 12;
+  if (cat === 'paid_podcast') return 1;
+  return 1;
 }
 
 export const PAYMENT_CHANNELS = {
@@ -94,11 +199,13 @@ export const SEED_CATALOG: CatalogItem[] = [
     id: 'fp-why-safety-complete',
     category: 'free_podcast',
     title: 'بودكاست Safe Era الشامل: مقدمة كاملة في السلامة والصحة المهنية (6 أجزاء / 30 مقطعاً)',
+    englishTitle: 'Comprehensive Introduction to Occupational Safety & Health (HSE Fundamentals)',
     subtitle: 'أهلاً بيك في بودكاست Safe Era مع محمد زين · عشان ترجع بيتك سليم زي ما نزلت من بيتك سليم',
     instructor: 'محمد زين',
     durationLabel: 'ساعة كاملة (30 مقطَعاً)',
     durationHours: 1,
     levelLabel: 'تأسيسي شامل',
+    englishLevel: 'Foundational Level',
     standardRef: 'OSHA · ISO 45001 · HSE Fundamentals',
     credentialCode: 'WS',
     specialtyTitle: 'مقدمة شاملة في السلامة والصحة المهنية',
@@ -167,10 +274,13 @@ export const SEED_CATALOG: CatalogItem[] = [
     id: 'fp-1',
     category: 'free_podcast',
     title: 'الحلقة ١: ثقافة السلامة أولاً وبداية مسارك في الـ HSE',
+    englishTitle: 'Safety Culture First & Starting Your Career in HSE',
     subtitle: 'أول بودكاست عربي متخصص في السلامة والصحة المهنية في مصر والوطن العربي',
     instructor: 'م. طارق المنشاوي',
     durationLabel: '١٨ دقيقة',
+    durationHours: 1,
     levelLabel: 'تأسيسي',
+    englishLevel: 'Foundational Level',
     standardRef: 'OSHA 1910 · قانون العمل ١٢',
     credentialCode: 'P1',
     specialtyTitle: 'مبادئ ثقافة السلامة المهنية',
@@ -226,10 +336,13 @@ export const SEED_CATALOG: CatalogItem[] = [
     id: 'fp-2',
     category: 'free_podcast',
     title: 'الحلقة ٢: تحليل المخاطر الميداني JSA & HIRA من الصفر',
+    englishTitle: 'Field Job Safety Analysis (JSA) & Risk Assessment (HIRA)',
     subtitle: 'من رصد الخطر في الموقع إلى تطبيق هرم السيطرة الهندسية والإدارية',
     instructor: 'د. سلمى عبد الرحمن',
     durationLabel: '٢٢ دقيقة',
+    durationHours: 1,
     levelLabel: 'تطبيقي',
+    englishLevel: 'Intermediate Level',
     standardRef: 'ISO 45001 · JSA Matrix',
     credentialCode: 'P2',
     specialtyTitle: 'تحليل وتقييم المخاطر JSA / HIRA',
@@ -285,10 +398,13 @@ export const SEED_CATALOG: CatalogItem[] = [
     id: 'fp-3',
     category: 'free_podcast',
     title: 'الحلقة ٣: العمل على المرتفعات وفحص السقالات بأمان',
+    englishTitle: 'Working at Heights & Scaffolding Safety Inspection',
     subtitle: 'ضوابط السقوط، أنظمة الحماية، وفحص السقالات قبل الصعود',
     instructor: 'م. كريم الشناوي',
     durationLabel: '٢٠ دقيقة',
+    durationHours: 1,
     levelLabel: 'ميداني',
+    englishLevel: 'Intermediate Level',
     standardRef: 'OSHA 1926 Subpart L/M',
     credentialCode: 'P3',
     specialtyTitle: 'سلامة العمل على المرتفعات',
@@ -339,10 +455,13 @@ export const SEED_CATALOG: CatalogItem[] = [
     id: 'pp-1',
     category: 'paid_podcast',
     title: 'الحلقة المعمقة ١: نظام تصاريح العمل PTW وعزل الطاقة LOTO',
+    englishTitle: 'Permit to Work (PTW) & Lockout/Tagout (LOTO) Energy Isolation',
     subtitle: 'دراسات حالة حقيقية من مصانع البتروكيماويات والطاقة',
     instructor: 'م. أحمد الدسوقي',
     durationLabel: '٣٤ دقيقة',
+    durationHours: 1,
     levelLabel: 'متقدم',
+    englishLevel: 'Specialist Level',
     standardRef: 'OSHA 1910.147 · PTW',
     credentialCode: 'B1',
     specialtyTitle: 'إدارة تصاريح العمل وعزل الطاقة LOTO',
@@ -398,10 +517,13 @@ export const SEED_CATALOG: CatalogItem[] = [
     id: 'pp-2',
     category: 'paid_podcast',
     title: 'الحلقة المعمقة ٢: التحقيق في الحوادث والوصول للجذر Root Cause',
+    englishTitle: 'Incident Investigation & Root Cause Analysis (ISO 45001)',
     subtitle: 'منهجية 5 Whys وشجرة الأسباب وتجنب ثقافة إلقاء اللوم',
     instructor: 'د. سلمى عبد الرحمن',
     durationLabel: '٣٠ دقيقة',
+    durationHours: 1,
     levelLabel: 'متقدم',
+    englishLevel: 'Specialist Level',
     standardRef: 'ISO 45001 Clause 10.2',
     credentialCode: 'B2',
     specialtyTitle: 'التحقيق الهندسي في حوادث العمل',
@@ -457,10 +579,13 @@ export const SEED_CATALOG: CatalogItem[] = [
     id: 'pp-3',
     category: 'paid_podcast',
     title: 'الحلقة المعمقة ٣: دخول الأماكن المغلقة واختبار الغازات Confined Spaces',
+    englishTitle: 'Confined Space Entry, Gas Testing & Non-Entry Rescue',
     subtitle: 'معايير الأكسجين والغازات السامة والإنقاذ دون دخول',
     instructor: 'م. طارق المنشاوي',
     durationLabel: '٣٦ دقيقة',
+    durationHours: 1,
     levelLabel: 'متقدم',
+    englishLevel: 'Specialist Level',
     standardRef: 'OSHA 1910.146',
     credentialCode: 'B3',
     specialtyTitle: 'سلامة الدخول إلى الأماكن المغلقة',
@@ -511,11 +636,13 @@ export const SEED_CATALOG: CatalogItem[] = [
     id: 'ac-1',
     category: 'advanced_course',
     title: 'دبلوم تطبيقات السلامة المهنية المتقدمة OSHA & ISO 45001',
+    englishTitle: 'Advanced Occupational Safety & Health Diploma (OSHA 30 & ISO 45001)',
     subtitle: 'برنامج مهني متكامل لتأهيل مديري ومهندسي السلامة المعتمدين',
     instructor: 'م. طارق المنشاوي · د. سلمى عبد الرحمن',
     durationLabel: '١٨ ساعة تدريبية · ٦ وحدات',
     durationHours: 18,
     levelLabel: 'احترافي متقدم',
+    englishLevel: 'Professional Level',
     standardRef: 'OSHA 30 · ISO 45001:2018',
     credentialCode: 'FP',
     specialtyTitle: 'أخصائي معتمد OSHA & ISO 45001',
@@ -585,11 +712,13 @@ export const SEED_CATALOG: CatalogItem[] = [
     id: 'ac-2',
     category: 'advanced_course',
     title: 'هندسة الوقاية من الحرائق وخطط الطوارئ والإخلاء الصناعي',
+    englishTitle: 'Fire Protection Engineering & Industrial Emergency Evacuation (NFPA)',
     subtitle: 'تصميم أنظمة الإنذار والإطفاء وتدريب فرق الطوارئ وفق NFPA',
     instructor: 'م. كريم الشناوي',
     durationLabel: '١٤ ساعة تدريبية · ٥ وحدات',
     durationHours: 14,
     levelLabel: 'متقدم',
+    englishLevel: 'Professional Level',
     standardRef: 'NFPA 10 · NFPA 101 · ERP',
     credentialCode: 'LT',
     specialtyTitle: 'مهندس وقاية من الحرائق والطوارئ',
@@ -654,11 +783,13 @@ export const SEED_CATALOG: CatalogItem[] = [
     id: 'ac-3',
     category: 'advanced_course',
     title: 'تقييم المخاطر الكيميائية ومناولة المواد الخطرة HAZMAT & COSHH',
+    englishTitle: 'Chemical Risk Assessment, HAZMAT & COSHH Management (GHS / SDS)',
     subtitle: 'قراءة بطاقات السلامة SDS وإدارة المخازن الكيميائية والانسكابات',
     instructor: 'د. سلمى عبد الرحمن',
     durationLabel: '١٢ ساعة تدريبية · ٤ وحدات',
     durationHours: 12,
     levelLabel: 'متخصص',
+    englishLevel: 'Professional Level',
     standardRef: 'GHS · HAZMAT · COSHH',
     credentialCode: 'CS',
     specialtyTitle: 'أخصائي إدارة المواد الخطرة HAZMAT',

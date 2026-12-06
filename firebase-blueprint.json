@@ -27,11 +27,13 @@
         "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "category": { "type": "string", "enum": ["free_podcast", "paid_podcast", "advanced_course"] },
         "title": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "englishTitle": { "type": "string", "maxLength": 200 },
         "subtitle": { "type": "string", "maxLength": 300 },
         "instructor": { "type": "string", "maxLength": 140 },
         "durationLabel": { "type": "string", "maxLength": 80 },
         "durationHours": { "type": "number" },
         "levelLabel": { "type": "string", "maxLength": 60 },
+        "englishLevel": { "type": "string", "maxLength": 60 },
         "standardRef": { "type": "string", "maxLength": 120 },
         "credentialCode": { "type": "string", "maxLength": 40 },
         "specialtyTitle": { "type": "string", "maxLength": 140 },
@@ -120,6 +122,10 @@
         "compositeCode": { "type": "string", "maxLength": 20 },
         "itemId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "itemTitle": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "courseEnglishTitle": { "type": "string", "maxLength": 200 },
+        "trainingHours": { "type": "number" },
+        "assessmentScore": { "type": "number" },
+        "certificateLevel": { "type": "string", "maxLength": 80 },
         "category": { "type": "string", "enum": ["free_podcast", "paid_podcast", "advanced_course"] },
         "credentialCode": { "type": "string", "minLength": 2, "maxLength": 40 },
         "specialtyTitle": { "type": "string", "minLength": 2, "maxLength": 140 },
@@ -265,6 +271,39 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "interests", "updatedAt"]
+    },
+    "CertificateSettings": {
+      "title": "CertificateSettings",
+      "description": "Global academy certificate signature and branding configuration",
+      "type": "object",
+      "properties": {
+        "founderSignatureUrl": { "type": "string", "maxLength": 250000 },
+        "founderName": { "type": "string", "maxLength": 120 },
+        "founderTitle": { "type": "string", "maxLength": 140 },
+        "updatedBy": { "type": "string", "maxLength": 160 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["updatedAt"]
+    },
+    "SkillVerification": {
+      "title": "SkillVerification",
+      "description": "Public non-PII QR verification record for Safe Era Safety Skill Stickers and Certificates",
+      "type": "object",
+      "properties": {
+        "verifyCode": { "type": "string", "minLength": 2, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "courseName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "completionStatus": { "type": "string", "enum": ["TRAINED", "COMPLETED"] },
+        "issueDate": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "certificateNumber": { "type": "string", "minLength": 4, "maxLength": 60 },
+        "verificationStatus": { "type": "string", "enum": ["Verified Active"] },
+        "courseCategory": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "courseCode": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "skillName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["verifyCode", "userId", "studentName", "courseName", "completionStatus", "issueDate", "certificateNumber", "verificationStatus", "courseCategory", "courseCode", "skillName", "createdAt"]
     }
   },
   "firestore": {
@@ -319,6 +358,14 @@
     "/alertPreferences/{userId}": {
       "schema": { "$ref": "#/entities/AlertPreferences" },
       "description": "Personalized safety and regulatory alert subscription preferences per user"
+    },
+    "/platformSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/CertificateSettings" },
+      "description": "Official certificate founder signature and academy branding settings (certificate)"
+    },
+    "/skillVerifications/{verifyId}": {
+      "schema": { "$ref": "#/entities/SkillVerification" },
+      "description": "Public QR verification lookup documents for Safe Era Safety Skill Stickers and Certificates"
     }
   }
 }
