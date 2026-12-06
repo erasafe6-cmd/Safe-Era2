@@ -18,6 +18,22 @@ export function CredentialStudioModal({ credential, onClose }: CredentialStudioM
   );
   const [downloading, setDownloading] = useState<string | null>(null);
 
+  // Subscriber Unique Code & Composite Certificate Code
+  const studentCode =
+    credential.studentCode ||
+    localStorage.getItem('safe_era_student_code') ||
+    'SE-USR-94821';
+  const compositeCode =
+    credential.compositeCode || `${credential.credentialCode}-${studentCode}`;
+
+  const [englishName, setEnglishName] = useState<string>(() => {
+    return (
+      credential.certEnglishName ||
+      localStorage.getItem('safe_era_english_name') ||
+      ''
+    );
+  });
+
   const issuedDate = (() => {
     const c = credential.createdAt as { toDate?: () => Date } | undefined;
     const d = c?.toDate ? c.toDate() : new Date();
@@ -28,17 +44,24 @@ export function CredentialStudioModal({ credential, onClose }: CredentialStudioM
     });
   })();
 
+  const effectiveCredential: IssuedCredential = {
+    ...credential,
+    studentCode,
+    compositeCode,
+    certEnglishName: englishName.trim() || undefined,
+  };
+
   async function handleDownload(kind: 'certificate' | 'id_card' | 'helmet_sticker' | 'all') {
     setDownloading(kind);
     try {
       if (kind === 'certificate' || kind === 'all') {
-        await downloadCertificatePng(credential);
+        await downloadCertificatePng(effectiveCredential);
       }
       if (kind === 'id_card' || kind === 'all') {
-        await downloadIdCardPng(credential);
+        await downloadIdCardPng(effectiveCredential);
       }
       if (kind === 'helmet_sticker' || kind === 'all') {
-        await downloadHelmetStickerPng(credential);
+        await downloadHelmetStickerPng(effectiveCredential);
       }
     } finally {
       setDownloading(null);
@@ -48,15 +71,15 @@ export function CredentialStudioModal({ credential, onClose }: CredentialStudioM
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
       <div className="bg-white border border-slate-200 rounded-xl max-w-4xl w-full p-6 my-8 print-container">
-        <div className="flex items-start justify-between gap-4 pb-5 border-b border-slate-200 no-print">
+        <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-200 no-print">
           <div>
             <h3 className="text-xl font-bold text-slate-900">
               حزمة الاعتماد المهني الموحدة — Safe Era
             </h3>
             <p className="text-sm text-slate-600 mt-1">
-              تم توليد الشهادة المعتمدة وكارنيه الاعتماد واستيكر الخوذة معاً برقم تسلسلي موحد:{' '}
-              <span className="font-mono-num font-semibold text-[#064E3B] ltr-inline">
-                {credential.serialNumber}
+              تم توليد الشهادة المعتمدة وكارنيه الاعتماد واستيكر الخوذة بكود شهادة فريد مركب:{' '}
+              <span className="font-mono-num font-bold text-[#064E3B] ltr-inline">
+                {compositeCode}
               </span>
             </p>
           </div>
@@ -68,6 +91,44 @@ export function CredentialStudioModal({ credential, onClose }: CredentialStudioM
           >
             <X className="w-5 h-5" />
           </button>
+        </div>
+
+        {/* English Name Input & Codes Banner */}
+        <div className="bg-[#EEF1F4] border border-slate-200 rounded-xl p-4 my-3 no-print space-y-2">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <label htmlFor="cert-english-name-input" className="text-xs font-bold text-slate-900 block">
+                اسمك باللغة الإنجليزية للشهادة (Full Name in English):
+              </label>
+              <span className="text-[11px] text-slate-600">
+                يُطبع هذا الاسم رسمياً بالخط اللاتيني على الشهادة المعتمدة، كارنيه الاعتماد، واستيكر الخوذة.
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <span className="text-xs font-semibold text-[#064E3B] bg-[#064E3B]/10 border border-[#064E3B]/20 px-2.5 py-1 rounded-md">
+                كود المشترك:{' '}
+                <span className="font-mono-num font-bold ltr-inline">{studentCode}</span>
+              </span>
+              <span className="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-md">
+                كود الشهادة:{' '}
+                <span className="font-mono-num font-bold ltr-inline">{compositeCode}</span>
+              </span>
+            </div>
+          </div>
+          <div className="relative">
+            <input
+              id="cert-english-name-input"
+              type="text"
+              value={englishName}
+              onChange={(e) => {
+                const val = e.target.value;
+                setEnglishName(val);
+                localStorage.setItem('safe_era_english_name', val);
+              }}
+              placeholder="اكتب اسمك بالإنجليزية مثل: MOHAMED ZEIN ABDELRAHMAN"
+              className="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 bg-white font-semibold text-slate-900 uppercase placeholder:normal-case placeholder:font-normal focus:outline-none focus:border-[#064E3B]"
+            />
+          </div>
         </div>
 
         {/* Segmented Preview Switcher */}
@@ -156,21 +217,29 @@ export function CredentialStudioModal({ credential, onClose }: CredentialStudioM
                 <div className="px-8 py-10 text-center space-y-4">
                   <div className="text-2xl font-bold text-[#064E3B]">شهادة إتمام واعتماد مهني</div>
                   <p className="text-sm text-slate-600">تشهد منصة Safe Era بأن المتدرب / المهندس:</p>
-                  <div className="text-3xl font-bold text-slate-900 pb-3 border-b border-[#C59B38] max-w-md mx-auto">
+                  <div className="text-3xl font-bold text-slate-900 pb-1 max-w-md mx-auto">
                     {credential.userName}
                   </div>
+                  {englishName && (
+                    <div className="text-lg font-bold text-[#064E3B] font-mono-num uppercase tracking-wider pb-2 border-b border-[#C59B38] max-w-md mx-auto">
+                      {englishName}
+                    </div>
+                  )}
+                  {!englishName && <div className="border-b border-[#C59B38] max-w-md mx-auto" />}
                   <p className="text-sm text-slate-600">
                     قد أتم بنجاح المتطلبات المعرفية والتقييم التطبيقي في:
                   </p>
                   <div className="text-xl font-bold text-[#064E3B]">{credential.itemTitle}</div>
                   <div className="text-xs text-slate-600">
-                    التخصص المعتمد: {credential.specialtyTitle} · كود الاعتماد:{' '}
-                    <span className="font-mono-num ltr-inline">{credential.credentialCode}</span>
+                    التخصص المعتمد: {credential.specialtyTitle} · كود الشهادة الفريد:{' '}
+                    <span className="font-mono-num font-bold text-[#064E3B] ltr-inline">
+                      {compositeCode}
+                    </span>
                   </div>
                   <div className="pt-6 mt-6 border-t border-slate-200 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-600">
                     <span>تاريخ الإصدار: {issuedDate}</span>
                     <span className="font-mono-num ltr-inline font-semibold text-slate-900">
-                      Serial: {credential.serialNumber}
+                      Code: {compositeCode} · SN: {credential.serialNumber}
                     </span>
                   </div>
                 </div>
@@ -196,10 +265,15 @@ export function CredentialStudioModal({ credential, onClose }: CredentialStudioM
               </div>
               <div className="p-6 space-y-4">
                 <div>
-                  <div className="text-xs text-slate-500">اسم المعتمد</div>
+                  <div className="text-xs text-slate-500">اسم المعتمد / Accredited Name</div>
                   <div className="text-2xl font-bold text-slate-900 mt-0.5">
                     {credential.userName}
                   </div>
+                  {englishName && (
+                    <div className="text-sm font-bold text-[#064E3B] uppercase mt-0.5">
+                      {englishName}
+                    </div>
+                  )}
                 </div>
                 <div>
                   <div className="text-xs text-slate-500">المسار / التخصص المعتمد</div>
@@ -208,12 +282,12 @@ export function CredentialStudioModal({ credential, onClose }: CredentialStudioM
                   </div>
                   <div className="text-xs text-slate-600 mt-1">{credential.itemTitle}</div>
                 </div>
-                <div className="pt-3 border-t border-slate-200 flex items-center justify-between text-xs">
-                  <span className="font-mono-num font-semibold text-slate-900 ltr-inline">
-                    {credential.serialNumber}
+                <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="font-mono-num font-bold text-slate-900 ltr-inline">
+                    CODE: {compositeCode}
                   </span>
                   <span className="font-mono-num text-slate-600 ltr-inline">
-                    CODE: {credential.credentialCode}
+                    USR: {studentCode}
                   </span>
                 </div>
               </div>
@@ -240,9 +314,11 @@ export function CredentialStudioModal({ credential, onClose }: CredentialStudioM
                 <div className="bg-[#064E3B] border border-[#C59B38] px-3 py-1 rounded text-white text-xs font-semibold max-w-full truncate">
                   {credential.specialtyTitle}
                 </div>
-                <div className="text-slate-200 text-xs font-semibold">{credential.userName}</div>
-                <div className="text-[#D4AF37] font-mono-num text-[11px] ltr-inline">
-                  {credential.credentialCode} · {credential.serialNumber}
+                <div className="text-slate-200 text-xs font-semibold">
+                  {englishName ? `${credential.userName} (${englishName})` : credential.userName}
+                </div>
+                <div className="text-[#D4AF37] font-mono-num text-[11px] ltr-inline font-bold">
+                  {compositeCode}
                 </div>
               </div>
             </div>

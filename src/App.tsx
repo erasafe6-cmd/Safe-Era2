@@ -1,30 +1,138 @@
-import { useState, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Award,
-  BookOpen,
-  CheckCircle2,
-  Download,
+  Bell,
   Headphones,
-  Loader2,
-  Lock,
+  LogIn,
+  LogOut,
   MessageSquareText,
-  Pause,
-  Play,
-  Search,
-  Send,
+  Moon,
   ShieldCheck,
-  Volume2,
+  Sun,
   Wrench,
 } from 'lucide-react';
-import { SEED_CATALOG, CATEGORY_LABELS, type CatalogItem, type CatalogCategory } from './data/seedCatalog';
+import {
+  collection,
+  doc,
+  getCountFromServer,
+  getDoc,
+  getDocs,
+  increment,
+  limit,
+  onSnapshot,
+  query,
+  setDoc,
+  updateDoc,
+  where,
+  writeBatch,
+} from 'firebase/firestore';
+import { SEED_CATALOG, type CatalogItem } from './data/seedCatalog';
+import {
+  auth,
+  db,
+  getRedirectResult,
+  handleFirestoreError,
+  isUserAdmin,
+  onAuthStateChanged,
+  OperationType,
+  parseAuthError,
+  serverTimestamp,
+  signInWithGoogle,
+  signInWithGoogleRedirect,
+  signOutUser,
+  updateProfile,
+  type ParsedAuthError,
+  type User,
+} from './lib/firebase';
+import type {
+  AppNotification,
+  CourseReview,
+  EnrollmentMode,
+  Entitlement,
+  IssuedCredential,
+  ListeningLog,
+  PaymentRequest,
+  PlatformStats,
+  QuizAttempt,
+  SafetyDocument,
+} from './types/platform';
+import { HeroPromoPlayer } from './components/HeroPromoPlayer';
+import { WhyChooseSection } from './components/WhyChooseSection';
+import { PlatformStatsSection } from './components/PlatformStatsSection';
+import { MeetFounderSection } from './components/MeetFounderSection';
+import { CatalogSection } from './components/CatalogSection';
+import { StandardsLibrarySection } from './components/StandardsLibrarySection';
+import { GeneratorsHub } from './components/GeneratorsHub';
+import { AiMeetingRoom } from './components/AiMeetingRoom';
+import { CredentialsWallet } from './components/CredentialsWallet';
+import { AdminDashboard } from './components/AdminDashboard';
+import { QuizModal } from './components/QuizModal';
+import { PaymentModal } from './components/PaymentModal';
+import { CredentialStudioModal } from './components/CredentialStudioModal';
+import { NotificationsDrawer } from './components/NotificationsDrawer';
+import { AuthModal, type ProfileRegistrationDraft } from './components/AuthModal';
+import { CommunitySection } from './components/CommunitySection';
+
+const PENDING_DRAFT_KEY = 'safe_era_pending_profile_draft';
 
 export default function App() {
-  const [catalogItems] = useState<CatalogItem[]>(SEED_CATALOG);
-  const [activeCategory, setActiveCategory] = useState<CatalogCategory>('free_podcast');
-  const [searchTerm, setSearchTerm] = useState('');
+  const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [displayName, setDisplayName] = useState('');
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [signingIn, setSigningIn] = useState(false);
+  const [authErrorInfo, setAuthErrorInfo] = useState<ParsedAuthError | null>(null);
+  const pendingDraftRef = useRef<ProfileRegistrationDraft | null>(null);
 
-  // Audio player state
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  // Dark Mode Engine toggled via CSS class on document.body as requested
+  const [darkMode, setDarkMode] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('safe_era_theme') === 'dark';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      if (darkMode) {
+        document.body.classList.add('dark-mode');
+        document.documentElement.classList.add('dark');
+        localStorage.setItem('safe_era_theme', 'dark');
+      } else {
+        document.body.classList.remove('dark-mode');
+        document.documentElement.classList.remove('dark');
+        localStorage.setItem('safe_era_theme', 'light');
+      }
+    } catch {
+      // Storage access error
+    }
+  }, [darkMode]);
+
+  // Unique Permanent Subscriber Code (strictly 2 to 3 characters max, e.g. U74, 821)
+  const [studentCode, setStudentCode] = useState<string>(() => {
+    try {
+      let code = localStorage.getItem('safe_era_student_code');
+      if (code && /^[A-Z0-9]{2,3}$/.test(code)) {
+        return code;
+      }
+      const chars = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+      let rand = '';
+      for (let i = 0; i < 3; i++) {
+        rand += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      localStorage.setItem('safe_era_student_code', rand);
+      return rand;
+    } catch {
+      return '821';
+    }
+  });
+
+  const [catalogItems, setCatalogItems] = useState<CatalogItem[]>(SEED_CATALOG);
+  const [audioMap, setAudioMap] = useState<Record<string, string>>({});
+  const [audioBlobMap, setAudioBlobMap] = useState<Record<string, Blob>>({});
+  const [audioObjectUrlMap, setAudioObjectUrlMap] = useState<Record<string, string>>({});
+  const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
   const [activeAudioItem, setActiveAudioItem] = useState<CatalogItem | null>(null);
   const [isAudioPlaying, setIsAudioPlaying] = useState(false);
   const [generatingAudioId, setGeneratingAudioId] = useState<string | null>(null);
@@ -34,25 +142,43 @@ export default function App() {
   const [telegramStatusByItem, setTelegramStatusByItem] = useState<
     Record<string, { ok: boolean; message: string }>
   >({});
+
+  const [attempts, setAttempts] = useState<QuizAttempt[]>([]);
+  const [entitlements, setEntitlements] = useState<Entitlement[]>([]);
+  const [paymentRequests, setPaymentRequests] = useState<PaymentRequest[]>([]);
+  const [credentials, setCredentials] = useState<IssuedCredential[]>([]);
+  const [safetyDocs, setSafetyDocs] = useState<SafetyDocument[]>([]);
+  const [personalNotifications, setPersonalNotifications] = useState<AppNotification[]>([]);
+  const [broadcastNotifications, setBroadcastNotifications] = useState<AppNotification[]>([]);
+  const [readBroadcastIds, setReadBroadcastIds] = useState<string[]>([]);
+  const [listeningLogs, setListeningLogs] = useState<ListeningLog[]>([]);
+  const [courseReviews, setCourseReviews] = useState<CourseReview[]>([]);
+
+  const [quizItem, setQuizItem] = useState<CatalogItem | null>(null);
+  const [paymentItem, setPaymentItem] = useState<CatalogItem | null>(null);
+  const [paymentMode, setPaymentMode] = useState<EnrollmentMode>('self_paced');
+  const [activeCredential, setActiveCredential] = useState<IssuedCredential | null>(null);
+  const [platformStats, setPlatformStats] = useState<PlatformStats | null>(null);
+  const [statsLoading, setStatsLoading] = useState(true);
+  const [notifOpen, setNotifOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  const adminMode = isUserAdmin(user);
 
   function showToast(msg: string) {
     setToastMsg(msg);
-    setTimeout(() => setToastMsg(null), 4000);
+    setTimeout(() => setToastMsg(null), 4500);
   }
 
-  const filteredItems = catalogItems.filter((item) => {
-    if (item.category !== activeCategory) return false;
-    if (!searchTerm.trim()) return true;
-    const q = searchTerm.trim().toLowerCase();
-    return (
-      item.title.toLowerCase().includes(q) ||
-      item.description.toLowerCase().includes(q) ||
-      item.standardRef.toLowerCase().includes(q)
-    );
-  });
+  async function ensureLessonAudioCached(
+    item: CatalogItem,
+  ): Promise<{ blob: Blob; url: string }> {
+    const existingBlob = audioBlobMap[item.id];
+    const existingObjUrl = audioObjectUrlMap[item.id];
+    if (existingBlob && existingObjUrl) {
+      return { blob: existingBlob, url: existingObjUrl };
+    }
 
-  async function ensureLessonAudioCached(item: CatalogItem): Promise<{ blob: Blob; url: string }> {
     try {
       const textToSpeak = `${item.title}. ${item.description}. ${item.script.slice(0, 300)}`;
       const sampleRate = 22050;
@@ -91,6 +217,9 @@ export default function App() {
       const mp3Blob = new Blob([buffer], { type: 'audio/mpeg' });
       const objectUrl = URL.createObjectURL(mp3Blob);
 
+      setAudioBlobMap((prev) => ({ ...prev, [item.id]: mp3Blob }));
+      setAudioObjectUrlMap((prev) => ({ ...prev, [item.id]: objectUrl }));
+
       if ('speechSynthesis' in window) {
         const utterance = new SpeechSynthesisUtterance(textToSpeak);
         utterance.lang = 'ar-SA';
@@ -112,13 +241,13 @@ export default function App() {
       return next;
     });
 
-    if (activeAudioItem?.id === item.id && audioRef.current) {
+    if (activeAudioItem?.id === item.id && audioPlayerRef.current) {
       if (isAudioPlaying) {
-        audioRef.current.pause();
+        audioPlayerRef.current.pause();
         setIsAudioPlaying(false);
       } else {
         try {
-          await audioRef.current.play();
+          await audioPlayerRef.current.play();
           setIsAudioPlaying(true);
         } catch (err) {
           setAudioErrorByItem((prev) => ({
@@ -130,15 +259,27 @@ export default function App() {
       return;
     }
 
+    const alreadyCachedUrl = audioObjectUrlMap[item.id] || audioMap[item.id] || item.audioUrl;
+    if (alreadyCachedUrl) {
+      setActiveAudioItem({ ...item, audioUrl: alreadyCachedUrl });
+      setIsAudioPlaying(true);
+      if (user) void handleRecordListening(item.id);
+      return;
+    }
+
     setGeneratingAudioId(item.id);
     try {
       const { url } = await ensureLessonAudioCached(item);
       setActiveAudioItem({ ...item, audioUrl: url });
       setIsAudioPlaying(true);
+      if (user) void handleRecordListening(item.id);
     } catch (err) {
       setAudioErrorByItem((prev) => ({
         ...prev,
-        [item.id]: err instanceof Error ? err.message : 'حدث خطأ أثناء توليد الصوت.',
+        [item.id]:
+          err instanceof Error
+            ? err.message
+            : 'حدث خطأ أثناء توليد الصوت. يرجى المحاولة مرة أخرى.',
       }));
     } finally {
       setGeneratingAudioId(null);
@@ -146,10 +287,18 @@ export default function App() {
   }
 
   async function handleDownloadLessonMp3(item: CatalogItem) {
+    setAudioErrorByItem((prev) => {
+      if (!prev[item.id]) return prev;
+      const next = { ...prev };
+      delete next[item.id];
+      return next;
+    });
     setDownloadingAudioId(item.id);
     try {
       const { blob } = await ensureLessonAudioCached(item);
-      const downloadUrl = URL.createObjectURL(blob);
+      const mp3Blob =
+        blob.type === 'audio/mpeg' ? blob : new Blob([blob], { type: 'audio/mpeg' });
+      const downloadUrl = URL.createObjectURL(mp3Blob);
       const link = document.createElement('a');
       link.href = downloadUrl;
       link.download = 'lesson.mp3';
@@ -159,7 +308,11 @@ export default function App() {
       setTimeout(() => URL.revokeObjectURL(downloadUrl), 1500);
       showToast('تم تحميل الملف الصوتي lesson.mp3 على جهازك.');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'تعذر تحميل ملف lesson.mp3.');
+      setAudioErrorByItem((prev) => ({
+        ...prev,
+        [item.id]:
+          err instanceof Error ? err.message : 'تعذر تحميل ملف lesson.mp3.',
+      }));
     } finally {
       setDownloadingAudioId(null);
     }
@@ -188,11 +341,11 @@ export default function App() {
       });
       const tgText = await tgRes.text();
       if (tgText.trim().startsWith('<') || tgText.includes('<!DOCTYPE')) {
-        throw new Error('CORS');
+        throw new Error('CORS / HTML response');
       }
       const tgData = JSON.parse(tgText);
       if (!tgData.ok) {
-        throw new Error(tgData.description || 'فشل النشر.');
+        throw new Error(tgData.description || 'فشل النشر على التليجرام.');
       }
 
       setTelegramStatusByItem((prev) => ({
@@ -211,237 +364,971 @@ export default function App() {
     }
   }
 
+  // Load custom catalog items (respecting deletions) & live platform stats
+  useEffect(() => {
+    getDocs(query(collection(db, 'catalogItems'), limit(100)))
+      .then((snap) => {
+        if (snap.empty) return;
+        const customMap = new Map<string, CatalogItem>();
+        for (const seed of SEED_CATALOG) customMap.set(seed.id, seed);
+        snap.forEach((docSnap) => {
+          const data = docSnap.data() as Partial<CatalogItem>;
+          if (data.isDeleted === true) {
+            customMap.delete(docSnap.id);
+            return;
+          }
+          if (data.id && data.title) {
+            const existing = customMap.get(data.id);
+            const baseItem: CatalogItem = existing ?? {
+              id: data.id,
+              category: data.category || 'free_podcast',
+              title: data.title,
+              subtitle: data.subtitle || '',
+              instructor: data.instructor || 'م. طارق المنشاوي',
+              durationLabel: data.durationLabel || '١٥ دقيقة',
+              durationHours:
+                typeof data.durationHours === 'number'
+                  ? data.durationHours
+                  : data.category === 'advanced_course'
+                    ? 10
+                    : 0.5,
+              levelLabel: data.levelLabel || 'تأسيسي',
+              standardRef: data.standardRef || 'OSHA · ISO 45001',
+              credentialCode: data.credentialCode || 'SE-100',
+              specialtyTitle: data.specialtyTitle || data.title,
+              priceEgp: Number(data.priceEgp || 0),
+              livePriceEgp:
+                typeof data.livePriceEgp === 'number' ? data.livePriceEgp : undefined,
+              liveSessionsLabel: data.liveSessionsLabel,
+              credentialFeeEgp: Number(data.credentialFeeEgp || 150),
+              description: data.description || '',
+              script: data.script || '',
+              quizQuestions: [
+                {
+                  id: `${data.id}-q1`,
+                  question: `ما هو المبدأ الوقائي الأساسي في "${data.title}"؟`,
+                  options: [
+                    'الوقاية الاستباقية وتطبيق الضوابط الهندسية والإدارية قبل بدء العمل',
+                    'تجاهل التقييم المسبق للمخاطر',
+                    'الاعتماد على الارتجال دون فحص',
+                    'تأجيل إجراءات الطوارئ',
+                  ],
+                  correctIndex: 0,
+                  explanation: 'الوقاية الاستباقية وتطبيق هرم السيطرة هما أساس السلامة المهنية.',
+                  referencePoint: 'المحور الرئيسي للبرنامج',
+                },
+              ],
+            };
+            customMap.set(data.id, {
+              ...baseItem,
+              ...data,
+            });
+          }
+        });
+        setCatalogItems(Array.from(customMap.values()));
+      })
+      .catch(() => {});
+
+    const unsubStats = onSnapshot(
+      doc(db, 'platformStats', 'public'),
+      (snap) => {
+        if (snap.exists()) {
+          const data = snap.data() as Partial<PlatformStats>;
+          setPlatformStats({
+            subscribersCount: Number(data.subscribersCount ?? 0),
+            certificatesCount: Number(data.certificatesCount ?? 0),
+            baselineTrainingHours: Number(data.baselineTrainingHours ?? 0),
+          });
+        }
+        setStatsLoading(false);
+      },
+      () => {
+        setStatsLoading(false);
+      },
+    );
+    return () => unsubStats();
+  }, []);
+
+  // Complete any redirect-based sign-in on mount
+  useEffect(() => {
+    getRedirectResult(auth)
+      .then((res) => {
+        if (res?.user) {
+          setAuthModalOpen(false);
+          setAuthErrorInfo(null);
+          showToast('تم تسجيل الدخول إلى منصة Safe Era بنجاح.');
+        }
+      })
+      .catch((err) => {
+        const parsed = parseAuthError(err);
+        setAuthErrorInfo(parsed);
+        setAuthModalOpen(true);
+      });
+  }, []);
+
+  // Auth listener & profile sync
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, async (fbUser) => {
+      setUser(fbUser);
+      setAuthReady(true);
+      if (!fbUser) {
+        setDisplayName('');
+        setAttempts([]);
+        setEntitlements([]);
+        setPaymentRequests([]);
+        setCredentials([]);
+        setSafetyDocs([]);
+        setPersonalNotifications([]);
+        setListeningLogs([]);
+        return;
+      }
+
+      let draft = pendingDraftRef.current;
+      if (!draft) {
+        try {
+          const saved = localStorage.getItem(PENDING_DRAFT_KEY);
+          if (saved) draft = JSON.parse(saved) as ProfileRegistrationDraft;
+        } catch {
+          // Ignore storage access errors
+        }
+      }
+      pendingDraftRef.current = null;
+      try {
+        localStorage.removeItem(PENDING_DRAFT_KEY);
+      } catch {
+        // Ignore storage access errors
+      }
+
+      const customName = draft?.fullName?.trim();
+      const customSpecialty = draft?.specialty?.trim();
+      const fallbackName =
+        customName || fbUser.displayName || fbUser.email?.split('@')[0] || 'عضو Safe Era';
+      setDisplayName(fallbackName);
+
+      if (customName && !fbUser.displayName) {
+        void updateProfile(fbUser, { displayName: customName.slice(0, 120) }).catch(() => {});
+      }
+
+      if (!fbUser.emailVerified) {
+        setAuthErrorInfo({
+          code: 'auth/unverified-email',
+          message: 'يرجى تأكيد عنوان البريد الإلكتروني لحسابك لإتمام تفعيل الصلاحيات.',
+          needsNewTabOrRedirect: false,
+        });
+        return;
+      }
+
+      try {
+        const userRef = doc(db, 'users', fbUser.uid);
+        const snap = await getDoc(userRef);
+        const adminFlag = isUserAdmin(fbUser);
+        const statsRef = doc(db, 'platformStats', 'public');
+        const statsSnap = await getDoc(statsRef);
+
+        if (!snap.exists()) {
+          const newUserPayload = {
+            uid: fbUser.uid,
+            displayName: fallbackName.slice(0, 120),
+            email: (fbUser.email || '').slice(0, 160),
+            role: adminFlag ? 'admin' : 'member',
+            specialty: (customSpecialty || 'السلامة والصحة المهنية').slice(0, 120),
+            studentCode: studentCode || fbUser.uid.slice(0, 3).toUpperCase(),
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          };
+          if (statsSnap.exists()) {
+            const batch = writeBatch(db);
+            batch.set(userRef, newUserPayload);
+            batch.update(statsRef, {
+              subscribersCount: increment(1),
+              updatedAt: serverTimestamp(),
+            });
+            await batch.commit();
+          } else {
+            await setDoc(userRef, newUserPayload);
+          }
+        } else {
+          const data = snap.data() as {
+            displayName?: string;
+            role?: string;
+            specialty?: string;
+            studentCode?: string;
+          };
+          const resolvedDisplay = customName || data.displayName || fallbackName;
+          setDisplayName(resolvedDisplay);
+          if (data.studentCode) {
+            setStudentCode(data.studentCode);
+            try {
+              localStorage.setItem('safe_era_student_code', data.studentCode);
+            } catch {
+              // Ignore
+            }
+          }
+
+          const updates: Record<string, unknown> = {};
+          if (!data.studentCode && studentCode) {
+            updates.studentCode = studentCode;
+          }
+          if (adminFlag && data.role !== 'admin') {
+            updates.role = 'admin';
+          }
+          if (customName && customName !== data.displayName) {
+            updates.displayName = customName.slice(0, 120);
+          }
+          if (customSpecialty && customSpecialty !== data.specialty) {
+            updates.specialty = customSpecialty.slice(0, 120);
+          }
+          if (Object.keys(updates).length > 0) {
+            updates.updatedAt = serverTimestamp();
+            await updateDoc(userRef, updates);
+          }
+        }
+
+        if (adminFlag && !statsSnap.exists()) {
+          const [usersCountSnap, credsCountSnap] = await Promise.all([
+            getCountFromServer(collection(db, 'users')),
+            getCountFromServer(collection(db, 'issuedCredentials')),
+          ]);
+          await setDoc(statsRef, {
+            subscribersCount: usersCountSnap.data().count,
+            certificatesCount: credsCountSnap.data().count,
+            baselineTrainingHours: 0,
+            updatedAt: serverTimestamp(),
+          });
+        }
+      } catch (err) {
+        console.warn('Profile sync notice:', err);
+      }
+    });
+    return unsub;
+  }, []);
+
+  // Real-time user-scoped Firestore subscriptions
+  useEffect(() => {
+    if (!authReady || !user || !user.emailVerified) return;
+    const uid = user.uid;
+
+    const unsubAttempts = onSnapshot(
+      query(collection(db, 'quizAttempts'), where('userId', '==', uid), limit(50)),
+      (snap) => {
+        setAttempts(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<QuizAttempt, 'id'>) })));
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'quizAttempts'),
+    );
+
+    const unsubEntitlements = onSnapshot(
+      query(collection(db, 'entitlements'), where('userId', '==', uid), limit(50)),
+      (snap) => {
+        setEntitlements(
+          snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Entitlement, 'id'>) })),
+        );
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'entitlements'),
+    );
+
+    const unsubCredentials = onSnapshot(
+      query(collection(db, 'issuedCredentials'), where('userId', '==', uid), limit(50)),
+      (snap) => {
+        setCredentials(
+          snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<IssuedCredential, 'id'>) })),
+        );
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'issuedCredentials'),
+    );
+
+    const unsubDocs = onSnapshot(
+      query(collection(db, 'safetyDocuments'), where('userId', '==', uid), limit(50)),
+      (snap) => {
+        setSafetyDocs(
+          snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<SafetyDocument, 'id'>) })),
+        );
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'safetyDocuments'),
+    );
+
+    const paymentsQuery = adminMode
+      ? query(collection(db, 'paymentRequests'), limit(100))
+      : query(collection(db, 'paymentRequests'), where('userId', '==', uid), limit(50));
+
+    const unsubPayments = onSnapshot(
+      paymentsQuery,
+      (snap) => {
+        setPaymentRequests(
+          snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<PaymentRequest, 'id'>) })),
+        );
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'paymentRequests'),
+    );
+
+    const unsubPersonalNotif = onSnapshot(
+      query(collection(db, 'notifications'), where('userId', '==', uid), limit(30)),
+      (snap) => {
+        setPersonalNotifications(
+          snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<AppNotification, 'id'>) })),
+        );
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'notifications'),
+    );
+
+    const unsubBroadcastNotif = onSnapshot(
+      query(collection(db, 'notifications'), where('userId', '==', 'all'), limit(20)),
+      (snap) => {
+        setBroadcastNotifications(
+          snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<AppNotification, 'id'>) })),
+        );
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'notifications'),
+    );
+
+    const unsubListening = onSnapshot(
+      query(collection(db, 'listeningLogs'), where('userId', '==', uid), limit(50)),
+      (snap) => {
+        setListeningLogs(
+          snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<ListeningLog, 'id'>) })),
+        );
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'listeningLogs'),
+    );
+
+    return () => {
+      unsubAttempts();
+      unsubEntitlements();
+      unsubCredentials();
+      unsubDocs();
+      unsubPayments();
+      unsubPersonalNotif();
+      unsubBroadcastNotif();
+      unsubListening();
+    };
+  }, [authReady, user, adminMode]);
+
+  // Public real-time reviews subscription
+  useEffect(() => {
+    const unsubReviews = onSnapshot(
+      query(collection(db, 'courseReviews'), limit(150)),
+      (snap) => {
+        setCourseReviews(
+          snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<CourseReview, 'id'>) })),
+        );
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'courseReviews'),
+    );
+    return () => unsubReviews();
+  }, []);
+
+  const attemptsMap = useMemo(() => {
+    const m: Record<string, QuizAttempt> = {};
+    for (const a of attempts) m[a.itemId] = a;
+    return m;
+  }, [attempts]);
+
+  const entitlementsMap = useMemo(() => {
+    const m: Record<string, Entitlement> = {};
+    for (const e of entitlements) m[e.itemId] = e;
+    return m;
+  }, [entitlements]);
+
+  const credentialsMap = useMemo(() => {
+    const m: Record<string, IssuedCredential> = {};
+    for (const c of credentials) m[c.itemId] = c;
+    return m;
+  }, [credentials]);
+
+  const paymentsByItem = useMemo(() => {
+    const m: Record<string, PaymentRequest> = {};
+    for (const p of paymentRequests) {
+      if (user && p.userId === user.uid) m[p.itemId] = p;
+    }
+    return m;
+  }, [paymentRequests, user]);
+
+  const allNotifications = useMemo(() => {
+    const merged = [...personalNotifications, ...broadcastNotifications];
+    merged.sort((a, b) => {
+      const ta = (a.createdAt as { seconds?: number } | undefined)?.seconds || 0;
+      const tb = (b.createdAt as { seconds?: number } | undefined)?.seconds || 0;
+      return tb - ta;
+    });
+    return merged;
+  }, [personalNotifications, broadcastNotifications]);
+
+  const unreadCount = useMemo(() => {
+    return allNotifications.filter((n) =>
+      n.userId === 'all' ? !readBroadcastIds.includes(n.id) : !n.read,
+    ).length;
+  }, [allNotifications, readBroadcastIds]);
+
+  const listeningLogsMap = useMemo(() => {
+    const m: Record<string, ListeningLog> = {};
+    for (const log of listeningLogs) m[log.itemId] = log;
+    return m;
+  }, [listeningLogs]);
+
+  const reviewsByItem = useMemo(() => {
+    const m: Record<string, CourseReview[]> = {};
+    const sorted = [...courseReviews].sort((a, b) => {
+      const ta = (a.updatedAt as { seconds?: number } | undefined)?.seconds || 0;
+      const tb = (b.updatedAt as { seconds?: number } | undefined)?.seconds || 0;
+      return tb - ta;
+    });
+    for (const rev of sorted) {
+      if (!m[rev.itemId]) m[rev.itemId] = [];
+      m[rev.itemId].push(rev);
+    }
+    return m;
+  }, [courseReviews]);
+
+  const catalogTrainingHours = useMemo(() => {
+    return catalogItems.reduce((sum, item) => {
+      if (typeof item.durationHours === 'number' && item.durationHours > 0) {
+        return sum + item.durationHours;
+      }
+      return sum + (item.category === 'advanced_course' ? 10 : 0.5);
+    }, 0);
+  }, [catalogItems]);
+
+  const totalTrainingHours = Math.round(
+    catalogTrainingHours + (platformStats?.baselineTrainingHours ?? 0),
+  );
+
+  async function handleRecordListening(itemId: string) {
+    if (!user) return;
+    const logId = `${user.uid}_${itemId}`;
+    try {
+      await setDoc(doc(db, 'listeningLogs', logId), {
+        userId: user.uid,
+        itemId,
+        playedAt: serverTimestamp(),
+      });
+    } catch (err) {
+      try {
+        handleFirestoreError(err, OperationType.WRITE, `listeningLogs/${logId}`);
+      } catch (wrapped) {
+        console.warn('Listening log notice:', wrapped);
+      }
+    }
+  }
+
+  function handleSignIn() {
+    setAuthErrorInfo(null);
+    setAuthModalOpen(true);
+  }
+
+  async function handleGooglePopupSignIn(draft: ProfileRegistrationDraft) {
+    setAuthErrorInfo(null);
+    setSigningIn(true);
+    pendingDraftRef.current = draft;
+    try {
+      localStorage.setItem(PENDING_DRAFT_KEY, JSON.stringify(draft));
+    } catch {
+      // Ignore storage access errors
+    }
+
+    try {
+      const cred = await signInWithGoogle();
+      setAuthModalOpen(false);
+      if (isUserAdmin(cred.user)) {
+        showToast(`أهلاً بك مالك المنصة (${cred.user.email}) — تم تفعيل لوحة الإدارة.`);
+      } else {
+        showToast('تم تسجيل الدخول إلى منصة Safe Era بنجاح.');
+      }
+    } catch (err) {
+      pendingDraftRef.current = null;
+      const parsed = parseAuthError(err);
+      setAuthErrorInfo(parsed);
+    } finally {
+      setSigningIn(false);
+    }
+  }
+
+  async function handleGoogleRedirectSignIn(draft: ProfileRegistrationDraft) {
+    setAuthErrorInfo(null);
+    setSigningIn(true);
+    pendingDraftRef.current = draft;
+    try {
+      localStorage.setItem(PENDING_DRAFT_KEY, JSON.stringify(draft));
+    } catch {
+      // Ignore storage access errors
+    }
+
+    try {
+      await signInWithGoogleRedirect();
+    } catch (err) {
+      pendingDraftRef.current = null;
+      setAuthErrorInfo(parseAuthError(err));
+      setSigningIn(false);
+    }
+  }
+
+  async function handleMarkNotifRead(n: AppNotification) {
+    if (n.userId === 'all') {
+      setReadBroadcastIds((prev) => [...prev, n.id]);
+      return;
+    }
+    try {
+      await updateDoc(doc(db, 'notifications', n.id), { read: true });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `notifications/${n.id}`);
+    }
+  }
+
   return (
     <div className="min-h-screen bg-[#F6F7F8] text-[#111827]">
-      {/* Top Bar */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-xs border-b border-slate-200">
+      {/* Top Bar Contract: 3 zones separated by gap-8 */}
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-xs border-b border-slate-200 no-print">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
-          <div className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-slate-900">
-            <div className="w-8 h-8 rounded bg-[#064E3B] text-[#D4AF37] font-bold flex items-center justify-center text-sm">
-              SE
-            </div>
-            <span>Safe Era</span>
-          </div>
+          {/* Zone 1: Brand Mark */}
+          <a
+            href="#top"
+            className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
+          >
+            <img
+              src="/assets/aistudio/logo_b3db4c48.png"
+              alt="Safe Era"
+              referrerPolicy="no-referrer"
+              className="w-8 h-8 rounded object-cover"
+            />
+            <span className="ltr-inline">Safe Era</span>
+          </a>
 
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
-            <a href="#catalog" className="hover:text-[#064E3B] transition-colors">
+          {/* Zone 2: Concise single-line nav links */}
+          <nav className="hidden md:flex items-center gap-5 text-sm font-medium text-slate-600">
+            <a
+              href="#catalog"
+              className="hover:text-[#064E3B] transition-colors whitespace-nowrap shrink-0"
+            >
               البودكاست والكورسات
             </a>
-            <a href="#standards" className="hover:text-[#064E3B] transition-colors">
+            <a
+              href="#standards"
+              className="hover:text-[#064E3B] transition-colors whitespace-nowrap shrink-0"
+            >
               المواصفات العلمية
             </a>
-            <a href="#founder" className="hover:text-[#064E3B] transition-colors">
+            <a
+              href="#generators"
+              className="hover:text-[#064E3B] transition-colors whitespace-nowrap shrink-0"
+            >
+              المولدات الذكية
+            </a>
+            <a
+              href="#ai-meeting"
+              className="hover:text-[#064E3B] transition-colors whitespace-nowrap shrink-0"
+            >
+              المساعد الذكي
+            </a>
+            <a
+              href="#founder"
+              className="hover:text-[#064E3B] transition-colors whitespace-nowrap shrink-0"
+            >
               المؤسس
             </a>
+            <a
+              href="#wallet"
+              className="hover:text-[#064E3B] transition-colors whitespace-nowrap shrink-0"
+            >
+              شهاداتي
+            </a>
+            {adminMode && (
+              <a
+                href="#admin"
+                className="hover:text-[#064E3B] transition-colors whitespace-nowrap shrink-0 font-semibold text-[#064E3B]"
+              >
+                الإدارة
+              </a>
+            )}
           </nav>
+
+          {/* Zone 3: Actions + Dark Mode Toggle + Student Code Badge */}
+          <div className="flex items-center gap-2.5 shrink-0">
+            {/* Dark Mode Toggle via Body CSS class */}
+            <button
+              type="button"
+              onClick={() => setDarkMode((prev) => !prev)}
+              aria-label={darkMode ? 'التحويل للوضع النهاري' : 'التحويل للوضع الليلي'}
+              title={darkMode ? 'التحويل للوضع النهاري' : 'التحويل للوضع الليلي لتقليل إجهاد العين'}
+              className="p-2 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-1.5"
+            >
+              {darkMode ? (
+                <>
+                  <Sun className="w-4 h-4 text-amber-400" />
+                  <span className="text-xs hidden lg:inline font-medium text-slate-200">الوضع النهاري</span>
+                </>
+              ) : (
+                <>
+                  <Moon className="w-4 h-4 text-slate-600" />
+                  <span className="text-xs hidden lg:inline font-medium text-slate-700">الوضع الليلي</span>
+                </>
+              )}
+            </button>
+
+            {/* Subscriber Unique Permanent Code Badge */}
+            <div
+              title="كود المشترك المعتمد الخاص بك (غير مكرر ويظهر على شهاداتك)"
+              className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#064E3B]/10 border border-[#064E3B]/20 text-xs font-semibold text-[#064E3B]"
+            >
+              <span className="text-[10px] text-slate-500">كود المشترك:</span>
+              <span className="font-mono-num font-bold ltr-inline">{studentCode}</span>
+            </div>
+
+            {user ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setNotifOpen(true)}
+                  aria-label="عرض التنبيهات"
+                  className="relative p-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors"
+                >
+                  <Bell className="w-4 h-4" />
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-1 -left-1 px-1.5 py-0.5 rounded bg-[#064E3B] text-white text-[10px] font-mono-num font-bold leading-none">
+                      {unreadCount}
+                    </span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void signOutUser()}
+                  className="px-3.5 py-2 rounded-lg border border-slate-300 text-slate-800 text-xs font-semibold hover:bg-slate-50 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                >
+                  {adminMode && (
+                    <span className="px-1.5 py-0.5 rounded bg-[#0F172A] text-[#E5C158] text-[10px] font-bold">
+                      مالك المنصة
+                    </span>
+                  )}
+                  <span className="max-w-[110px] truncate">{displayName}</span>
+                  <LogOut className="w-3.5 h-3.5 text-slate-500" />
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={handleSignIn}
+                className="px-4 py-2 rounded-lg bg-[#064E3B] text-white text-xs font-semibold hover:bg-[#047857] transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              >
+                <LogIn className="w-4 h-4" />
+                <span>دخول الأعضاء</span>
+              </button>
+            )}
+          </div>
         </div>
       </header>
 
-      {/* Toast Notification */}
+      {/* Instant Toast Notification */}
       {toastMsg && (
-        <div className="fixed bottom-5 left-5 z-50 bg-[#14171A] text-white border border-[#C59B38] px-4 py-3 rounded-xl text-xs font-semibold shadow-md">
+        <div className="fixed bottom-5 left-5 z-50 bg-[#14171A] text-white border border-[#C59B38] px-4 py-3 rounded-xl text-xs font-semibold shadow-md no-print">
           {toastMsg}
         </div>
       )}
 
-      {/* Hero Section */}
-      <section className="border-b border-slate-200 bg-white">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 lg:py-16 space-y-6">
-          <div className="text-xs sm:text-sm font-semibold text-[#064E3B]">
-            أول منصة تعلم متكاملة للسلامة والصحة المهنية تجمع بين البودكاست والتدريب والذكاء الاصطناعي في الوطن العربي
+      {authErrorInfo && !authModalOpen && (
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4 no-print">
+          <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 flex items-center justify-between gap-3">
+            <span>{authErrorInfo.message}</span>
+            <button
+              type="button"
+              onClick={() => setAuthModalOpen(true)}
+              className="px-3 py-1 rounded bg-red-700 text-white font-semibold shrink-0"
+            >
+              إعادة المحاولة
+            </button>
           </div>
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-slate-900 leading-tight">
-            منصة Safe Era لتأهيل واعتماد كوادر السلامة والصحة المهنية
-          </h1>
-          <p className="text-base text-slate-600 max-w-2xl leading-relaxed">
-            استمع للبودكاست المهني والكورسات، وحمّل ملفات الصوت والشهادات المعتمدة وفق معايير أوشا وأيزو.
-          </p>
+        </div>
+      )}
+
+      {/* Hero Section */}
+      <section id="top" className="border-b border-slate-200 bg-white no-print">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 lg:py-16 space-y-10">
+          <div className="grid lg:grid-cols-12 gap-8 items-stretch">
+            <div className="lg:col-span-7 flex flex-col justify-center space-y-5">
+              <div className="text-xs sm:text-sm font-semibold text-[#064E3B] leading-relaxed">
+                أول منصة تعلم متكاملة للسلامة والصحة المهنية تجمع بين البودكاست والتدريب والذكاء الاصطناعي في الوطن العربي
+              </div>
+
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-slate-900 leading-[1.2]">
+                منصة Safe Era لتأهيل واعتماد كوادر السلامة والصحة المهنية
+              </h1>
+
+              <div className="flex items-center flex-wrap lg:flex-nowrap gap-x-4 gap-y-1.5 text-xs sm:text-sm font-semibold text-slate-800 whitespace-nowrap overflow-x-auto pb-1">
+                <span className="inline-flex items-center gap-1.5 shrink-0">🟢 6 دورات مجانية</span>
+                <span className="inline-flex items-center gap-1.5 shrink-0">🟢 50+ موضوع توعوي</span>
+                <span className="inline-flex items-center gap-1.5 shrink-0 ltr-inline">🟢 OSHA Learning Path</span>
+                <span className="inline-flex items-center gap-1.5 shrink-0 ltr-inline">🟢 ISO 45001 Resources</span>
+              </div>
+
+              <p className="text-base text-slate-600 leading-relaxed max-w-2xl">
+                استمع للبودكاست المهني واختبر معرفتك مجاناً، وصحّح أي نقطة تخطئ فيها لاحقاً،
+                واحصل تلقائياً على الشهادة المعتمدة وكارنيه الاعتماد واستيكر الخوذة مع أدوات
+                تحليل المخاطر واجتماعات الذكاء الاصطناعي لخطط السلامة والطوارئ.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <a
+                  href="#catalog"
+                  className="px-5 py-3 rounded-lg bg-[#064E3B] text-white text-sm font-semibold hover:bg-[#047857] transition-colors whitespace-nowrap"
+                >
+                  استكشف البودكاست والكورسات
+                </a>
+                <a
+                  href="#ai-meeting"
+                  className="px-5 py-3 rounded-lg border border-slate-300 text-slate-800 text-sm font-semibold hover:bg-slate-50 transition-colors whitespace-nowrap"
+                >
+                  جرب مساعد السلامة الذكي
+                </a>
+              </div>
+            </div>
+
+            {/* 60-Second Cinematic Promotional Video Player */}
+            <div className="lg:col-span-5">
+              <HeroPromoPlayer user={user} onSignInPrompt={() => void handleSignIn()} />
+            </div>
+          </div>
+
+          {/* 4-Column Pillar Strip */}
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-slate-200">
+            <a
+              href="#catalog"
+              className="p-4 rounded-xl bg-[#F6F7F8] border border-slate-200 hover:border-[#064E3B]/40 transition-colors space-y-1.5"
+            >
+              <div className="flex items-center gap-2 text-[#064E3B] font-bold text-sm">
+                <Headphones className="w-4 h-4" />
+                <span>تعلّم بالبودكاست والكورسات</span>
+              </div>
+              <p className="text-xs text-slate-600">
+                برامج لماذا السلامة وبوابتك للمجال والتأهيل الفني بصوت دائم وبث مباشر عبر تليغرام.
+              </p>
+            </a>
+
+            <a
+              href="#generators"
+              className="p-4 rounded-xl bg-[#F6F7F8] border border-slate-200 hover:border-[#064E3B]/40 transition-colors space-y-1.5"
+            >
+              <div className="flex items-center gap-2 text-[#064E3B] font-bold text-sm">
+                <Wrench className="w-4 h-4" />
+                <span>طوّر بتحليل المخاطر</span>
+              </div>
+              <p className="text-xs text-slate-600">
+                مولدات هندسية لتحليل مخاطر العمل JSA / HIRA ومصفوفة PPE وتقارير الحوادث.
+              </p>
+            </a>
+
+            <a
+              href="#ai-meeting"
+              className="p-4 rounded-xl bg-[#F6F7F8] border border-slate-200 hover:border-[#064E3B]/40 transition-colors space-y-1.5"
+            >
+              <div className="flex items-center gap-2 text-[#064E3B] font-bold text-sm">
+                <MessageSquareText className="w-4 h-4" />
+                <span>قد باجتماعات الذكاء الاصطناعي</span>
+              </div>
+              <p className="text-xs text-slate-600">
+                جلسات استشارية نصية وصوتية لتوليد خطط السلامة وخطط الطوارئ والإخلاء المعتمدة.
+              </p>
+            </a>
+
+            <a
+              href="#wallet"
+              className="p-4 rounded-xl bg-[#F6F7F8] border border-slate-200 hover:border-[#064E3B]/40 transition-colors space-y-1.5"
+            >
+              <div className="flex items-center gap-2 text-[#064E3B] font-bold text-sm">
+                <Award className="w-4 h-4" />
+                <span>اعتماد ثلاثي موحد</span>
+              </div>
+              <p className="text-xs text-slate-600">
+                توليد تلقائي للشهادة وكارنيه Safe Era واستيكر الخوذة معاً فور الاجتياز والدفع.
+              </p>
+            </a>
+          </div>
         </div>
       </section>
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-12 space-y-8" id="catalog">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div className="space-y-1.5">
-            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
-              البودكاست والكورسات المتخصصة
-            </h2>
-            <p className="text-sm text-slate-600 max-w-2xl">
-              {CATEGORY_LABELS[activeCategory]?.subtitle}
-            </p>
-          </div>
+      <main>
+        <WhyChooseSection />
 
-          <div className="relative w-full md:w-72">
-            <Search className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="ابحث بالاسم أو المعيار (OSHA, LOTO)..."
-              className="w-full pr-9 pl-3 py-2 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:border-[#064E3B]"
-            />
-          </div>
+        <PlatformStatsSection
+          subscribersCount={platformStats?.subscribersCount ?? 0}
+          coursesCount={catalogItems.length}
+          trainingHours={totalTrainingHours}
+          certificatesCount={platformStats?.certificatesCount ?? 0}
+          loading={statsLoading}
+        />
+
+        <div className="no-print border-t border-slate-200">
+          <CatalogSection
+            items={catalogItems}
+            audioMap={audioMap}
+            audioObjectUrlMap={audioObjectUrlMap}
+            audioPlayerRef={audioPlayerRef}
+            activeAudioItem={activeAudioItem}
+            isAudioPlaying={isAudioPlaying}
+            generatingAudioId={generatingAudioId}
+            downloadingAudioId={downloadingAudioId}
+            publishingTelegramId={publishingTelegramId}
+            audioErrorByItem={audioErrorByItem}
+            telegramStatusByItem={telegramStatusByItem}
+            user={user}
+            userName={displayName}
+            isAdmin={adminMode}
+            attemptsMap={attemptsMap}
+            entitlementsMap={entitlementsMap}
+            paymentsByItem={paymentsByItem}
+            credentialsMap={credentialsMap}
+            listeningLogsMap={listeningLogsMap}
+            reviewsByItem={reviewsByItem}
+            onSignInPrompt={() => void handleSignIn()}
+            onTogglePlayAudio={(item) => void handleTogglePlayLessonAudio(item)}
+            onDownloadMp3={(item) => void handleDownloadLessonMp3(item)}
+            onPublishTelegram={(item) => void handlePublishLessonToTelegram(item)}
+            onAudioPlayStateChange={(playing) => setIsAudioPlaying(playing)}
+            onRecordListening={(itemId) => void handleRecordListening(itemId)}
+            studentCode={studentCode}
+            onOpenQuiz={(item) => setQuizItem(item)}
+            onOpenPayment={(item, mode = 'self_paced') => {
+              setPaymentMode(mode);
+              setPaymentItem(item);
+            }}
+            onOpenCredential={(cred) => setActiveCredential(cred)}
+          />
         </div>
 
-        {/* Category Tabs */}
-        <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-[#EEF1F4] rounded-xl border border-slate-200 w-fit">
-          {(['free_podcast', 'paid_podcast', 'advanced_course'] as CatalogCategory[]).map((catId) => (
-            <button
-              key={catId}
-              type="button"
-              onClick={() => setActiveCategory(catId)}
-              className={`px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors ${
-                activeCategory === catId
-                  ? 'bg-[#064E3B] text-white shadow-xs'
-                  : 'text-slate-700 hover:text-slate-900 hover:bg-white/70'
-              }`}
-            >
-              {CATEGORY_LABELS[catId]?.title}
-            </button>
-          ))}
+        <div className="border-t border-slate-200 bg-[#F6F7F8]">
+          <StandardsLibrarySection
+            user={user}
+            onSignInPrompt={() => void handleSignIn()}
+          />
         </div>
 
-        {/* Active Audio Player Bar */}
-        {activeAudioItem && (
-          <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-lg bg-[#064E3B] text-white flex items-center justify-center shrink-0">
-                  <Volume2 className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="text-xs text-[#064E3B] font-semibold">تشغيل الصوت الحالي</div>
-                  <div className="text-sm font-bold text-slate-900">{activeAudioItem.title}</div>
-                </div>
-              </div>
-            </div>
-            <audio
-              ref={audioRef}
-              controls
-              autoPlay
-              src={activeAudioItem.audioUrl}
-              onPlay={() => setIsAudioPlaying(true)}
-              onPause={() => setIsAudioPlaying(false)}
-              onEnded={() => setIsAudioPlaying(false)}
-              className="w-full"
+        <MeetFounderSection />
+
+        <div className="border-t border-slate-200 bg-white">
+          <GeneratorsHub user={user} onSignInPrompt={() => void handleSignIn()} />
+        </div>
+
+        <div className="border-t border-slate-200">
+          <AiMeetingRoom user={user} onSignInPrompt={() => void handleSignIn()} />
+        </div>
+
+        <div className="border-t border-slate-200 bg-white no-print">
+          <CredentialsWallet
+            user={user}
+            userName={displayName}
+            items={catalogItems}
+            credentials={credentials}
+            attempts={attempts}
+            safetyDocs={safetyDocs}
+            onSignInPrompt={() => void handleSignIn()}
+            onOpenCredential={(cred) => setActiveCredential(cred)}
+            onResumeQuiz={(item) => setQuizItem(item)}
+          />
+        </div>
+
+        {adminMode && user && (
+          <div className="border-t border-slate-200 no-print">
+            <AdminDashboard
+              user={user}
+              items={catalogItems}
+              audioMap={audioMap}
+              paymentRequests={paymentRequests}
+              reviews={courseReviews}
+              platformStats={platformStats}
+              onAudioPersisted={(itemId, url) =>
+                setAudioMap((prev) => ({ ...prev, [itemId]: url }))
+              }
+              onTelegramPublished={(itemId, msgId, pubAt) =>
+                setCatalogItems((prev) =>
+                  prev.map((it) =>
+                    it.id === itemId
+                      ? { ...it, telegramMessageId: msgId, telegramPublishedAt: pubAt }
+                      : it,
+                  ),
+                )
+              }
+              onItemCreated={(newItem) =>
+                setCatalogItems((prev) => [newItem, ...prev])
+              }
+              onItemDeleted={(itemId) =>
+                setCatalogItems((prev) => prev.filter((it) => it.id !== itemId))
+              }
+              onStatsSynced={(nextStats) => setPlatformStats(nextStats)}
             />
           </div>
         )}
 
-        {/* Catalog Grid */}
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredItems.map((item) => {
-            const isGenerating = generatingAudioId === item.id;
-            const isDownloading = downloadingAudioId === item.id;
-            const isPublishing = publishingTelegramId === item.id;
-            const isThisPlaying = activeAudioItem?.id === item.id && isAudioPlaying;
-            const tgStatus = telegramStatusByItem[item.id];
-
-            return (
-              <article
-                key={item.id}
-                className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col justify-between gap-5 shadow-xs"
-              >
-                <div className="space-y-3.5">
-                  <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
-                    <span>{item.durationLabel}</span>
-                    <span>·</span>
-                    <span>{item.levelLabel}</span>
-                    <span>·</span>
-                    <span className="ltr-inline font-mono-num">{item.standardRef}</span>
-                  </div>
-
-                  <h3 className="text-lg font-bold text-slate-900 leading-snug">{item.title}</h3>
-
-                  <p className="text-sm text-slate-600 leading-relaxed line-clamp-3">{item.description}</p>
-
-                  <div className="text-xs text-slate-500 pt-1">
-                    تقديم: <span className="font-semibold text-slate-800">{item.instructor}</span>
-                  </div>
-                </div>
-
-                <div className="pt-4 border-t border-slate-100 space-y-3">
-                  <div className="flex items-center justify-between text-xs font-mono-num font-bold text-slate-900">
-                    <span>السعر:</span>
-                    <span>{item.priceEgp} ج.م</span>
-                  </div>
-
-                  {tgStatus && (
-                    <div className="p-2 rounded bg-emerald-50 text-[#064E3B] text-xs font-semibold">
-                      {tgStatus.message}
-                    </div>
-                  )}
-
-                  {/* Buttons: اسمع - تحميل MP3 - نشر على التليجرام */}
-                  <div className="grid grid-cols-3 gap-1.5">
-                    <button
-                      type="button"
-                      disabled={isGenerating}
-                      onClick={() => void handleTogglePlayLessonAudio(item)}
-                      className="px-2.5 py-2.5 rounded-lg bg-[#064E3B] text-white text-xs font-semibold hover:bg-[#047857] disabled:opacity-60 flex items-center justify-center gap-1 whitespace-nowrap"
-                    >
-                      {isGenerating ? (
-                        <>
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          <span>توليد...</span>
-                        </>
-                      ) : isThisPlaying ? (
-                        <>
-                          <Pause className="w-3.5 h-3.5" />
-                          <span>إيقاف</span>
-                        </>
-                      ) : (
-                        <>
-                          <Play className="w-3.5 h-3.5" />
-                          <span>اسمع</span>
-                        </>
-                      )}
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={isDownloading || isGenerating}
-                      onClick={() => void handleDownloadLessonMp3(item)}
-                      className="px-2.5 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 text-xs font-semibold hover:bg-slate-50 disabled:opacity-60 flex items-center justify-center gap-1 whitespace-nowrap"
-                    >
-                      {isDownloading ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <Download className="w-3.5 h-3.5 text-[#064E3B]" />
-                      )}
-                      <span>تحميل MP3</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={isPublishing || isGenerating}
-                      onClick={() => void handlePublishLessonToTelegram(item)}
-                      className="px-2 py-2.5 rounded-lg border border-[#064E3B] bg-[#064E3B]/5 text-[#064E3B] text-[11px] font-semibold hover:bg-[#064E3B]/10 disabled:opacity-60 flex items-center justify-center gap-1 whitespace-nowrap"
-                    >
-                      {isPublishing ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <Send className="w-3.5 h-3.5" />
-                      )}
-                      <span>التليجرام</span>
-                    </button>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
+        {/* Join our Telegram Community Section with Test Message Ping */}
+        <div className="border-t border-slate-200">
+          <CommunitySection />
         </div>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-slate-200 bg-white py-8 px-4 sm:px-6 mt-12">
+      {/* Clean Institutional Footer */}
+      <footer className="border-t border-slate-200 bg-white py-8 px-4 sm:px-6 no-print">
         <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4 text-xs text-slate-600">
           <div className="flex items-center gap-2 font-semibold text-slate-900">
             <ShieldCheck className="w-4 h-4 text-[#064E3B]" />
-            <span>Safe Era — منصة السلامة والصحة المهنية</span>
+            <span>Safe Era — منصة السلامة والصحة المهنية في مصر والوطن العربي</span>
           </div>
-          <div>Frontend-Only Mode · Google AI Studio Compatible</div>
+          <div>الدفع المعتمد: إنستا باي (InstaPay) · المحافظ الإلكترونية (كاش)</div>
         </div>
       </footer>
+
+      {/* Modals & Drawers */}
+      {quizItem && user && (
+        <QuizModal
+          item={quizItem}
+          user={user}
+          userName={displayName}
+          existingAttempt={attemptsMap[quizItem.id]}
+          hasEntitlement={Boolean(entitlementsMap[quizItem.id])}
+          existingCredential={credentialsMap[quizItem.id]}
+          onClose={() => setQuizItem(null)}
+          onOpenPayment={(it, mode = 'self_paced') => {
+            setPaymentMode(mode);
+            setPaymentItem(it);
+          }}
+          onCredentialIssued={(cred) => {
+            setQuizItem(null);
+            setActiveCredential(cred);
+            showToast('تم إصدار الشهادة وكارنيه الاعتماد واستيكر الخوذة معاً.');
+          }}
+        />
+      )}
+
+      {paymentItem && user && (
+        <PaymentModal
+          item={paymentItem}
+          user={user}
+          userName={displayName}
+          initialMode={paymentMode}
+          onClose={() => setPaymentItem(null)}
+          onSubmitted={() => {
+            setPaymentItem(null);
+            showToast('تم إرسال طلب الدفع عبر كاش/إنستا باي وجارٍ المراجعة.');
+          }}
+        />
+      )}
+
+      {activeCredential && (
+        <CredentialStudioModal
+          credential={activeCredential}
+          onClose={() => setActiveCredential(null)}
+        />
+      )}
+
+      <NotificationsDrawer
+        open={notifOpen}
+        notifications={allNotifications}
+        readBroadcastIds={readBroadcastIds}
+        onClose={() => setNotifOpen(false)}
+        onMarkRead={(n) => void handleMarkNotifRead(n)}
+      />
+
+      <AuthModal
+        open={authModalOpen}
+        signingIn={signingIn}
+        errorInfo={authErrorInfo}
+        onClose={() => setAuthModalOpen(false)}
+        onGooglePopupSignIn={handleGooglePopupSignIn}
+        onGoogleRedirectSignIn={handleGoogleRedirectSignIn}
+      />
     </div>
   );
 }

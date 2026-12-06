@@ -283,7 +283,7 @@ async function generateAndPersistEpisodeAudio(
             {
               text: cleanScript,
               speechMetadata: {
-                style: 'Warm, natural, conversational professional occupational safety radio presenter voice, fluent Modern Standard Arabic, calm and engaging human tone',
+                style: 'Calm, practical Modern Standard Arabic young male occupational safety engineer in the field, authoritative, clear diction, realistic professional pacing, engaging and human tone',
               },
             },
           ],
@@ -740,6 +740,64 @@ ${modulesText}
       configured: hasToken && Boolean(channelId),
       channelPreview: channelId ? `${channelId.slice(0, 4)}***` : null,
     });
+  });
+
+  // Send a test message ping to the Telegram channel to verify bot credentials & connection
+  app.post('/api/telegram/test-connection', async (_req: Request, res: Response) => {
+    try {
+      const token = process.env.TELEGRAM_BOT_TOKEN?.trim() || '7823377507:AAH...';
+      const channelId = process.env.TELEGRAM_CHANNEL_ID?.trim() || '@SafeEraHSE';
+
+      const testText = [
+        '🛡️ *رسالة اختبار من منصة Safe Era للسلامة والصحة المهنية*',
+        '',
+        '✅ تم التحقق من ربط بوت القناة بنجاح 100%!',
+        '📢 القناة جاهزة الآن لاستقبال حلقات البودكاست والمقاطع الصوتية الميدانية للدروس.',
+        `🕒 توقيت الاختبار: ${new Date().toLocaleString('ar-EG', { timeZone: 'Africa/Cairo' })}`,
+        '',
+        'Safe Era · معاً نحو غدٍ أكثر أماناً',
+      ].join('\n');
+
+      const tgRes = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: channelId,
+          text: testText,
+          parse_mode: 'Markdown',
+        }),
+      });
+
+      const tgJson = (await tgRes.json()) as {
+        ok?: boolean;
+        error_code?: number;
+        description?: string;
+        result?: { message_id?: number };
+      };
+
+      if (!tgRes.ok || !tgJson.ok) {
+        res.status(400).json({
+          ok: false,
+          error: tgJson.description || 'فشل الاتصال بقناة التليجرام. تأكد من إضافة البوت كأدمن في القناة.',
+          channelId,
+        });
+        return;
+      }
+
+      res.json({
+        ok: true,
+        message: 'تم إرسال رسالة الاختبار بنجاح إلى القناة ✅',
+        messageId: tgJson.result?.message_id,
+        channelId,
+        sentAt: new Date().toISOString(),
+      });
+    } catch (err) {
+      console.error('Telegram test connection error:', err);
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'تعذر الاتصال بـ Telegram API.',
+      });
+    }
   });
 
   // Generate permanent podcast audio (first time only, saved permanently on disk)

@@ -108,40 +108,58 @@ export async function downloadCertificatePng(cred: IssuedCredential) {
   ctx.font = '500 24px "IBM Plex Sans Arabic", sans-serif';
   ctx.fillText('تشهد منصة Safe Era بأن المتدرب / المهندس:', 700, 360);
 
-  // Holder Name
+  // Student Unique Code & Composite Certificate Code
+  const studentCode = cred.studentCode || 'SE-USR-94821';
+  const compositeCode = cred.compositeCode || `${cred.credentialCode}-${studentCode}`;
+  const englishName = (cred.certEnglishName || '').trim();
+
+  // Holder Name (Arabic)
   ctx.fillStyle = '#111827';
-  ctx.font = 'bold 52px "IBM Plex Sans Arabic", sans-serif';
-  ctx.fillText(cred.userName, 700, 445);
+  ctx.font = 'bold 50px "IBM Plex Sans Arabic", sans-serif';
+  ctx.fillText(cred.userName, 700, 435);
+
+  // Holder Name (English - if provided)
+  if (englishName) {
+    ctx.fillStyle = '#064E3B';
+    ctx.font = 'bold 26px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(englishName.toUpperCase(), 700, 475);
+  }
 
   // Gold divider under name
   ctx.strokeStyle = '#C59B38';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(420, 475);
-  ctx.lineTo(980, 475);
+  ctx.moveTo(380, englishName ? 495 : 465);
+  ctx.lineTo(1020, englishName ? 495 : 465);
   ctx.stroke();
 
   ctx.fillStyle = '#475569';
   ctx.font = '500 24px "IBM Plex Sans Arabic", sans-serif';
-  ctx.fillText('قد أتم بنجاح البرنامج التدريبي واجتاز التقييم التطبيقي في:', 700, 535);
+  ctx.fillText('قد أتم بنجاح البرنامج التدريبي واجتاز التقييم التطبيقي في:', 700, englishName ? 545 : 530);
 
   // Course/Podcast Title
   ctx.fillStyle = '#064E3B';
   ctx.font = 'bold 32px "IBM Plex Sans Arabic", sans-serif';
-  ctx.fillText(cred.itemTitle, 700, 600);
+  ctx.fillText(cred.itemTitle, 700, englishName ? 600 : 590);
 
   ctx.fillStyle = '#334155';
-  ctx.font = '600 22px "IBM Plex Sans Arabic", sans-serif';
-  ctx.fillText(`التخصص المعتمد: ${cred.specialtyTitle}  ·  كود الاعتماد: ${cred.credentialCode}`, 700, 655);
+  ctx.font = '600 21px "IBM Plex Sans Arabic", sans-serif';
+  ctx.fillText(
+    `التخصص: ${cred.specialtyTitle}  ·  كود الشهادة: ${compositeCode}  ·  كود المتدرب: ${studentCode}`,
+    700,
+    englishName ? 655 : 645,
+  );
 
   // Footer metadata & QR
   const dateStr = formatArabicDate(cred);
-  drawQrMatrix(ctx, cred.serialNumber, 110, 745, 110, '#111827');
+  drawQrMatrix(ctx, compositeCode, 110, 745, 110, '#111827');
 
   ctx.textAlign = 'left';
   ctx.fillStyle = '#475569';
-  ctx.font = '500 18px "IBM Plex Mono", monospace';
-  ctx.fillText(`Serial: ${cred.serialNumber}`, 110, 885);
+  ctx.font = '600 16px "IBM Plex Mono", monospace';
+  ctx.fillText(`Code: ${compositeCode}`, 110, 880);
+  ctx.font = '500 14px "IBM Plex Mono", monospace';
+  ctx.fillText(`Serial: ${cred.serialNumber}`, 110, 902);
 
   ctx.textAlign = 'right';
   ctx.fillStyle = '#111827';
@@ -154,7 +172,7 @@ export async function downloadCertificatePng(cred: IssuedCredential) {
   ctx.font = '500 16px "Plus Jakarta Sans", sans-serif';
   ctx.fillText('LEARN · DEVELOP · LEAD · STAY SAFE', 1280, 880);
 
-  triggerDownload(canvas, `SafeEra-Certificate-${cred.serialNumber}.png`);
+  triggerDownload(canvas, `SafeEra-Certificate-${compositeCode}.png`);
 }
 
 export async function downloadIdCardPng(cred: IssuedCredential) {
@@ -193,37 +211,49 @@ export async function downloadIdCardPng(cred: IssuedCredential) {
   ctx.font = '600 18px "Plus Jakarta Sans", sans-serif';
   ctx.fillText('OCCUPATIONAL SAFETY & HEALTH ACCREDITATION CARD', 964, 118);
 
+  const studentCode = cred.studentCode || 'SE-USR-94821';
+  const compositeCode = cred.compositeCode || `${cred.credentialCode}-${studentCode}`;
+  const englishName = (cred.certEnglishName || '').trim();
+
   // Card body details
   ctx.fillStyle = '#64748B';
-  ctx.font = '500 19px "IBM Plex Sans Arabic", sans-serif';
-  ctx.fillText('اسم المعتمد', 964, 228);
+  ctx.font = '500 17px "IBM Plex Sans Arabic", sans-serif';
+  ctx.fillText('اسم المعتمد / Accredited Professional', 964, 218);
 
   ctx.fillStyle = '#111827';
-  ctx.font = 'bold 36px "IBM Plex Sans Arabic", sans-serif';
-  ctx.fillText(cred.userName, 964, 276);
+  ctx.font = 'bold 32px "IBM Plex Sans Arabic", sans-serif';
+  ctx.fillText(cred.userName, 964, 258);
+
+  if (englishName) {
+    ctx.fillStyle = '#064E3B';
+    ctx.font = 'bold 20px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(englishName.toUpperCase(), 964, 288);
+  }
 
   ctx.fillStyle = '#64748B';
-  ctx.font = '500 19px "IBM Plex Sans Arabic", sans-serif';
-  ctx.fillText('المسار / التخصص المعتمد', 964, 336);
+  ctx.font = '500 17px "IBM Plex Sans Arabic", sans-serif';
+  ctx.fillText('المسار / التخصص المعتمد', 964, englishName ? 336 : 326);
 
   ctx.fillStyle = '#064E3B';
-  ctx.font = 'bold 26px "IBM Plex Sans Arabic", sans-serif';
-  ctx.fillText(cred.specialtyTitle, 964, 378);
+  ctx.font = 'bold 24px "IBM Plex Sans Arabic", sans-serif';
+  ctx.fillText(cred.specialtyTitle, 964, englishName ? 372 : 362);
 
   ctx.fillStyle = '#334155';
-  ctx.font = '500 20px "IBM Plex Sans Arabic", sans-serif';
-  ctx.fillText(cred.itemTitle.slice(0, 52), 964, 424);
+  ctx.font = '500 18px "IBM Plex Sans Arabic", sans-serif';
+  ctx.fillText(cred.itemTitle.slice(0, 52), 964, englishName ? 408 : 398);
 
   // Serial & date
   ctx.fillStyle = '#111827';
-  ctx.font = '600 20px "IBM Plex Mono", monospace';
-  ctx.fillText(`ID: ${cred.serialNumber}  |  CODE: ${cred.credentialCode}`, 964, 500);
+  ctx.font = '600 18px "IBM Plex Mono", monospace';
+  ctx.fillText(`CODE: ${compositeCode}`, 964, englishName ? 472 : 462);
+  ctx.font = '500 16px "IBM Plex Mono", monospace';
+  ctx.fillText(`USR: ${studentCode}  |  SN: ${cred.serialNumber}`, 964, englishName ? 502 : 492);
 
   // QR on left
-  drawQrMatrix(ctx, cred.serialNumber, 52, 230, 175, '#064E3B');
+  drawQrMatrix(ctx, compositeCode, 52, 230, 175, '#064E3B');
   ctx.textAlign = 'center';
   ctx.fillStyle = '#475569';
-  ctx.font = '600 15px "IBM Plex Mono", monospace';
+  ctx.font = '600 14px "IBM Plex Mono", monospace';
   ctx.fillText('VERIFIED HSE', 139, 438);
 
   // Footer text
@@ -236,7 +266,7 @@ export async function downloadIdCardPng(cred: IssuedCredential) {
   ctx.font = '600 17px "Plus Jakarta Sans", sans-serif';
   ctx.fillText('SAFE ERA · A SAFER TOMORROW TOGETHER', 48, 608);
 
-  triggerDownload(canvas, `SafeEra-IDCard-${cred.serialNumber}.png`);
+  triggerDownload(canvas, `SafeEra-IDCard-${compositeCode}.png`);
 }
 
 export async function downloadHelmetStickerPng(cred: IssuedCredential) {
@@ -245,6 +275,10 @@ export async function downloadHelmetStickerPng(cred: IssuedCredential) {
   canvas.height = 900;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
+
+  const studentCode = cred.studentCode || 'SE-USR-94821';
+  const compositeCode = cred.compositeCode || `${cred.credentialCode}-${studentCode}`;
+  const englishName = (cred.certEnglishName || '').trim();
 
   ctx.clearRect(0, 0, 900, 900);
 
@@ -291,15 +325,15 @@ export async function downloadHelmetStickerPng(cred: IssuedCredential) {
 
   ctx.fillStyle = '#E2E8F0';
   ctx.font = 'bold 26px "IBM Plex Sans Arabic", sans-serif';
-  ctx.fillText(cred.userName, 450, 668);
+  ctx.fillText(englishName ? `${cred.userName} (${englishName.toUpperCase()})` : cred.userName, 450, 668);
 
   ctx.fillStyle = '#D4AF37';
-  ctx.font = '600 22px "IBM Plex Mono", monospace';
-  ctx.fillText(`${cred.credentialCode} · ${cred.serialNumber}`, 450, 725);
+  ctx.font = '600 20px "IBM Plex Mono", monospace';
+  ctx.fillText(compositeCode, 450, 725);
 
   ctx.fillStyle = '#94A3B8';
   ctx.font = '500 18px "Plus Jakarta Sans", sans-serif';
   ctx.fillText('HARD HAT SAFETY STICKER · STAY SAFE', 450, 780);
 
-  triggerDownload(canvas, `SafeEra-HelmetSticker-${cred.serialNumber}.png`);
+  triggerDownload(canvas, `SafeEra-HelmetSticker-${compositeCode}.png`);
 }

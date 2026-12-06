@@ -8,6 +8,7 @@ export interface UserProfile {
   email: string;
   role: 'member' | 'admin';
   specialty?: string;
+  studentCode?: string;
 }
 
 export interface PlatformStats {
@@ -62,6 +63,10 @@ export interface IssuedCredential {
   id: string;
   userId: string;
   userName: string;
+  certEnglishName?: string;
+  userPhotoUrl?: string;
+  studentCode?: string;
+  compositeCode?: string;
   itemId: string;
   itemTitle: string;
   category: CatalogCategory;

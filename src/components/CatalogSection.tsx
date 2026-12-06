@@ -4,6 +4,7 @@ import {
   Award,
   BookOpen,
   CheckCircle2,
+  ChevronLeft,
   ClipboardCheck,
   CreditCard,
   Download,
@@ -16,6 +17,7 @@ import {
   RefreshCw,
   Search,
   Send,
+  Shield,
   Star,
   Volume2,
 } from 'lucide-react';
@@ -39,9 +41,11 @@ import { ItemDetailsReviewsModal } from './ItemDetailsReviewsModal';
 import { CourseStudyPackPanel } from './CourseStudyPackPanel';
 import { PodcastAiBot } from './PodcastAiBot';
 import { CatalogItemBanner } from './CatalogItemBanner';
+import { CourseGatewayModal } from './CourseGatewayModal';
 
 interface CatalogSectionProps {
   items: CatalogItem[];
+  studentCode?: string;
   audioMap: Record<string, string>;
   audioObjectUrlMap: Record<string, string>;
   audioPlayerRef: RefObject<HTMLAudioElement | null>;
@@ -117,12 +121,14 @@ export function CatalogSection({
   onPublishTelegram,
   onAudioPlayStateChange,
   onRecordListening,
+  studentCode,
   onOpenQuiz,
   onOpenPayment,
   onOpenCredential,
 }: CatalogSectionProps) {
   const [activeCategory, setActiveCategory] = useState<CatalogCategory>('free_podcast');
   const [searchTerm, setSearchTerm] = useState('');
+  const [gatewayItem, setGatewayItem] = useState<CatalogItem | null>(null);
   const [activeCourseDetail, setActiveCourseDetail] = useState<CatalogItem | null>(null);
   const [detailsModalItem, setDetailsModalItem] = useState<CatalogItem | null>(null);
   const [playbackRate, setPlaybackRate] = useState<number>(1);
@@ -402,14 +408,24 @@ export function CatalogSection({
             return (
               <article
                 key={item.id}
-                className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col justify-between gap-5"
+                className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col justify-between gap-5 transition-all hover:border-[#064E3B]/40 hover:shadow-md"
               >
                 <div className="space-y-3.5">
-                  <CatalogItemBanner
-                    item={item}
-                    user={user}
-                    onSignInPrompt={onSignInPrompt}
-                  />
+                  <div className="relative group">
+                    <CatalogItemBanner
+                      item={item}
+                      user={user}
+                      onSignInPrompt={onSignInPrompt}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setGatewayItem(item)}
+                      className="absolute top-2.5 left-2.5 px-3 py-1.5 rounded-lg bg-[#064E3B]/90 hover:bg-[#064E3B] text-white text-xs font-bold backdrop-blur-xs shadow-md transition-all flex items-center gap-1.5"
+                    >
+                      <Shield className="w-3.5 h-3.5 text-[#F59E0B]" />
+                      <span>بوابة الكورس التدريبية</span>
+                    </button>
+                  </div>
 
                   {/* Unboxed Zero-Pill Metadata */}
                   <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
@@ -420,13 +436,29 @@ export function CatalogSection({
                     <span className="ltr-inline font-mono-num">{item.standardRef}</span>
                   </div>
 
-                  <h3 className="text-lg font-bold text-slate-900 leading-snug">
+                  <h3
+                    onClick={() => setGatewayItem(item)}
+                    className="text-lg font-bold text-slate-900 leading-snug cursor-pointer hover:text-[#064E3B] transition-colors"
+                  >
                     {item.title}
                   </h3>
 
                   <p className="text-sm text-slate-600 leading-relaxed line-clamp-3">
                     {item.description}
                   </p>
+
+                  {/* Course Gateway Direct Entry Button */}
+                  <button
+                    type="button"
+                    onClick={() => setGatewayItem(item)}
+                    className="w-full py-2.5 px-3.5 rounded-xl bg-[#064E3B]/10 hover:bg-[#064E3B] text-[#064E3B] hover:text-white border border-[#064E3B]/30 font-bold text-xs transition-all flex items-center justify-between gap-2 shadow-xs group"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Headphones className="w-4 h-4 text-[#C59B38]" />
+                      <span>دخول بوابة الكورس ومقاطعه الصوتية</span>
+                    </span>
+                    <ChevronLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
+                  </button>
 
                   <div className="text-xs text-slate-500 pt-1">
                     تقديم: <span className="font-semibold text-slate-800">{item.instructor}</span>
@@ -744,6 +776,26 @@ export function CatalogSection({
           onSignInPrompt={onSignInPrompt}
           onPlayEpisode={(it) => onTogglePlayAudio(it)}
           onOpenPayment={onOpenPayment}
+        />
+      )}
+
+      {gatewayItem && (
+        <CourseGatewayModal
+          item={gatewayItem}
+          user={user}
+          userName={userName}
+          studentCode={studentCode || 'SE-USR-94821'}
+          credential={credentialsMap[gatewayItem.id]}
+          attempt={attemptsMap[gatewayItem.id]}
+          entitlement={entitlementsMap[gatewayItem.id]}
+          onClose={() => setGatewayItem(null)}
+          onOpenQuiz={onOpenQuiz}
+          onOpenStudyPack={(it) => {
+            setGatewayItem(null);
+            setActiveCourseDetail(it);
+          }}
+          onOpenCredential={onOpenCredential}
+          onSignInPrompt={onSignInPrompt}
         />
       )}
     </section>

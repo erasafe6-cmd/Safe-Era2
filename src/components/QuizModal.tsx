@@ -72,13 +72,26 @@ export function QuizModal({
       ? item.quizQuestions.filter((q) => wrongIds.includes(q.id))
       : item.quizQuestions;
 
+  const [englishNameInput, setEnglishNameInput] = useState<string>(() => {
+    return localStorage.getItem('safe_era_english_name') || '';
+  });
+
   async function issueCredentialAutomatically() {
     const credId = `${user.uid}_${item.id}`;
     const serialNumber = `SE-${new Date().getFullYear()}-${item.id.toUpperCase()}-${user.uid.slice(0, 4).toUpperCase()}`;
+    const studentCode =
+      localStorage.getItem('safe_era_student_code') ||
+      user.uid.slice(0, 3).toUpperCase();
+    const compositeCode = `${item.credentialCode}-${studentCode}`;
+    const resolvedEnglish = (englishNameInput || localStorage.getItem('safe_era_english_name') || '').trim();
+
     const credPayload: IssuedCredential = {
       id: credId,
       userId: user.uid,
       userName: userName.slice(0, 120),
+      certEnglishName: resolvedEnglish || undefined,
+      studentCode,
+      compositeCode,
       itemId: item.id,
       itemTitle: item.title.slice(0, 200),
       category: item.category,
@@ -91,6 +104,9 @@ export function QuizModal({
       await setDoc(doc(db, 'issuedCredentials', credId), {
         userId: credPayload.userId,
         userName: credPayload.userName,
+        certEnglishName: resolvedEnglish || null,
+        studentCode,
+        compositeCode,
         itemId: credPayload.itemId,
         itemTitle: credPayload.itemTitle,
         category: credPayload.category,
@@ -223,6 +239,28 @@ export function QuizModal({
                   أجبت على جميع نقاط السلامة المهنية بشكل صحيح.
                 </p>
               </div>
+            </div>
+
+            {/* English Name Input for Certificate */}
+            <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5">
+              <label htmlFor="quiz-english-name-input" className="text-xs font-bold text-slate-800 block">
+                اسمك الكامل باللغة الإنجليزية للشهادة (Full Name in English):
+              </label>
+              <input
+                id="quiz-english-name-input"
+                type="text"
+                value={englishNameInput}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setEnglishNameInput(val);
+                  localStorage.setItem('safe_era_english_name', val);
+                }}
+                placeholder="اكتب اسمك بالإنجليزية مثل: MOHAMED ZEIN ABDELRAHMAN"
+                className="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 bg-white font-semibold text-slate-900 uppercase focus:outline-none focus:border-[#064E3B]"
+              />
+              <span className="text-[11px] text-slate-500 block">
+                يُطبع هذا الاسم رسمياً بالخط اللاتيني المعتمد مع كود الشهادة وكود المتدرب.
+              </span>
             </div>
 
             {existingCredential ? (
