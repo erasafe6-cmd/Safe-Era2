@@ -2,7 +2,9 @@ import { useEffect, useState, type FormEvent } from 'react';
 import {
   AlertTriangle,
   BarChart3,
+  Check,
   CheckCircle2,
+  Edit3,
   Loader2,
   Plus,
   Radio,
@@ -33,7 +35,13 @@ import {
   type CatalogCategory,
   type CatalogItem,
 } from '../data/seedCatalog';
-import type { CourseReview, PaymentRequest, PlatformStats } from '../types/platform';
+import type {
+  CourseReview,
+  KnowledgeInsight,
+  PaymentRequest,
+  PlatformStats,
+} from '../types/platform';
+import { AdminInsightsManager } from './AdminInsightsManager';
 import {
   db,
   handleFirestoreError,
@@ -49,11 +57,15 @@ interface AdminDashboardProps {
   paymentRequests: PaymentRequest[];
   reviews: CourseReview[];
   platformStats: PlatformStats | null;
+  insights: KnowledgeInsight[];
   onAudioPersisted: (itemId: string, audioUrl: string) => void;
   onTelegramPublished: (itemId: string, messageId: number | null, publishedAt: string) => void;
   onItemCreated: (item: CatalogItem) => void;
+  onItemUpdated: (item: CatalogItem) => void;
   onItemDeleted: (itemId: string) => void;
   onStatsSynced: (stats: PlatformStats) => void;
+  onInsightSaved: (insight: KnowledgeInsight) => void;
+  onInsightDeleted: (insightId: string) => void;
 }
 
 export function AdminDashboard({
@@ -63,11 +75,15 @@ export function AdminDashboard({
   paymentRequests,
   reviews,
   platformStats,
+  insights,
   onAudioPersisted,
   onTelegramPublished,
   onItemCreated,
+  onItemUpdated,
   onItemDeleted,
   onStatsSynced,
+  onInsightSaved,
+  onInsightDeleted,
 }: AdminDashboardProps) {
   const [tgStatus, setTgStatus] = useState<{
     configured: boolean;
@@ -92,12 +108,17 @@ export function AdminDashboard({
   const [newScript, setNewScript] = useState('');
   const [creatingEpisode, setCreatingEpisode] = useState(false);
 
-  // Control Center: Course/Episode Deletion & Stats Sync
+  // Control Center: Course/Episode Deletion, Inline Pricing Editor & Stats Sync
   const [catalogFilter, setCatalogFilter] = useState<'all' | CatalogCategory>('all');
   const [catalogSearch, setCatalogSearch] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<CatalogItem | null>(null);
   const [deletingItem, setDeletingItem] = useState(false);
   const [syncingStats, setSyncingStats] = useState(false);
+  const [editingPriceId, setEditingPriceId] = useState<string | null>(null);
+  const [editPriceEgp, setEditPriceEgp] = useState('0');
+  const [editLivePriceEgp, setEditLivePriceEgp] = useState('0');
+  const [editCredentialFeeEgp, setEditCredentialFeeEgp] = useState('0');
+  const [savingPriceId, setSavingPriceId] = useState<string | null>(null);
 
   useEffect(() => {
     fetch('/api/telegram/status')
@@ -221,6 +242,9 @@ export function AdminDashboard({
       audioGenerated?: boolean;
       telegramMessageId?: number | null;
       telegramPublishedAt?: string | null;
+      priceEgp?: number;
+      livePriceEgp?: number;
+      credentialFeeEgp?: number;
     },
   ) {
     try {
@@ -232,6 +256,10 @@ export function AdminDashboard({
           updatedAt: serverTimestamp(),
         });
       } else {
+        const resolvedPrice = patch.priceEgp ?? item.priceEgp;
+        const resolvedCredentialFee = patch.credentialFeeEgp ?? item.credentialFeeEgp;
+        const resolvedLivePrice =
+          typeof patch.livePriceEgp === 'number' ? patch.livePriceEgp : item.livePriceEgp;
         const payload: Record<string, unknown> = {
           id: item.id,
           category: item.category,
@@ -244,8 +272,8 @@ export function AdminDashboard({
           standardRef: item.standardRef,
           credentialCode: item.credentialCode,
           specialtyTitle: item.specialtyTitle,
-          priceEgp: item.priceEgp,
-          credentialFeeEgp: item.credentialFeeEgp,
+          priceEgp: resolvedPrice,
+          credentialFeeEgp: resolvedCredentialFee,
           description: item.description,
           script: item.script,
           audioGenerated: patch.audioGenerated ?? Boolean(audioMap[item.id] || item.audioUrl),
@@ -255,8 +283,8 @@ export function AdminDashboard({
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         };
-        if (typeof item.livePriceEgp === 'number') {
-          payload.livePriceEgp = item.livePriceEgp;
+        if (typeof resolvedLivePrice === 'number') {
+          payload.livePriceEgp = resolvedLivePrice;
         }
         if (item.liveSessionsLabel) {
           payload.liveSessionsLabel = item.liveSessionsLabel;
@@ -265,6 +293,68 @@ export function AdminDashboard({
       }
     } catch (err) {
       console.warn('Catalog metadata sync warning:', err);
+      throw err;
+    }
+  }
+
+  function openPriceEditor(item: CatalogItem) {
+    setEditingPriceId(item.id);
+    setEditPriceEgp(String(item.priceEgp ?? 0));
+    setEditLivePriceEgp(String(item.livePriceEgp ?? item.priceEgp ?? 0));
+    setEditCredentialFeeEgp(String(item.credentialFeeEgp ?? 0));
+  }
+
+  async function handleSaveCatalogPrices(item: CatalogItem) {
+    const nextPrice = Math.min(100000, Math.max(0, Math.round(Number(editPriceEgp) || 0)));
+    const nextCredFee = Math.min(
+      100000,
+      Math.max(0, Math.round(Number(editCredentialFeeEgp) || 0)),
+    );
+    const nextLivePrice = Math.min(
+      100000,
+      Math.max(0, Math.round(Number(editLivePriceEgp) || 0)),
+    );
+
+    setSavingPriceId(item.id);
+    setStatusFeedback(null);
+    try {
+      const patch: {
+        priceEgp: number;
+        credentialFeeEgp: number;
+        livePriceEgp?: number;
+      } = {
+        priceEgp: nextPrice,
+        credentialFeeEgp: nextCredFee,
+      };
+      if (item.category === 'advanced_course' || typeof item.livePriceEgp === 'number') {
+        patch.livePriceEgp = nextLivePrice;
+      }
+
+      await syncCatalogMetaToFirestore(item, patch);
+
+      const updatedItem: CatalogItem = {
+        ...item,
+        priceEgp: nextPrice,
+        credentialFeeEgp: nextCredFee,
+        ...(typeof patch.livePriceEgp === 'number' ? { livePriceEgp: patch.livePriceEgp } : {}),
+      };
+      onItemUpdated(updatedItem);
+      setEditingPriceId(null);
+
+      const isNowFreeAutoCert =
+        updatedItem.category === 'free_podcast' ||
+        (updatedItem.priceEgp === 0 && updatedItem.credentialFeeEgp === 0);
+      setStatusFeedback(
+        isNowFreeAutoCert
+          ? `تم تحديث أسعار "${item.title}" بنجاح — البرنامج الآن مجاني بالكامل ويُصدر الشهادة تلقائياً عند اجتياز الاختبار بنسبة 80% فأكثر.`
+          : `تم تحديث أسعار "${item.title}" (القراءة: ${nextPrice} ج.م${
+              typeof patch.livePriceEgp === 'number' ? ` · المباشر: ${patch.livePriceEgp} ج.م` : ''
+            } · الشهادة: ${nextCredFee} ج.م).`,
+      );
+    } catch (err) {
+      setStatusFeedback(err instanceof Error ? err.message : 'تعذر حفظ تعديل الأسعار.');
+    } finally {
+      setSavingPriceId(null);
     }
   }
 
@@ -745,7 +835,7 @@ export function AdminDashboard({
           />
         </div>
 
-        {/* Active Courses & Episodes Table with Permanent Delete */}
+        {/* Active Courses & Episodes Table with Inline Price Editor & Permanent Delete */}
         {managedCatalogItems.length === 0 ? (
           <p className="text-sm text-slate-500 py-4 text-center">
             لا توجد برامج أو حلقات مطابقة في هذا القسم.
@@ -757,48 +847,153 @@ export function AdminDashboard({
                 <tr className="bg-[#EEF1F4] text-slate-700 border-b border-slate-200">
                   <th className="p-3 font-semibold">البرنامج / الحلقة</th>
                   <th className="p-3 font-semibold">المسار</th>
-                  <th className="p-3 font-semibold">التسعير</th>
+                  <th className="p-3 font-semibold">التسعير (القراءة / المباشر / الشهادة)</th>
                   <th className="p-3 font-semibold">المرجع</th>
-                  <th className="p-3 font-semibold">مسح نهائي</th>
+                  <th className="p-3 font-semibold">إجراءات الإدارة</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
-                {managedCatalogItems.map((it) => (
-                  <tr key={it.id} className="hover:bg-slate-50">
-                    <td className="p-3">
-                      <div className="font-bold text-slate-900">{it.title}</div>
-                      <div className="text-[11px] text-slate-500">{it.instructor}</div>
-                    </td>
-                    <td className="p-3 font-semibold text-[#064E3B]">
-                      {getCategoryLabel(it.category)}
-                    </td>
-                    <td className="p-3 font-mono-num">
-                      {it.category === 'advanced_course' ? (
-                        <div>
-                          <div>ذاتي: {it.priceEgp} ج.م</div>
-                          <div className="text-[#064E3B] font-semibold">
-                            مع المدرب: {it.livePriceEgp ?? it.priceEgp} ج.م
+                {managedCatalogItems.map((it) => {
+                  const isEditing = editingPriceId === it.id;
+                  const isSaving = savingPriceId === it.id;
+                  const isZeroFree =
+                    it.category === 'free_podcast' ||
+                    (Number(it.priceEgp || 0) === 0 && Number(it.credentialFeeEgp || 0) === 0);
+
+                  return (
+                    <tr key={it.id} className="hover:bg-slate-50 align-top">
+                      <td className="p-3">
+                        <div className="font-bold text-slate-900">{it.title}</div>
+                        <div className="text-[11px] text-slate-500">{it.instructor}</div>
+                      </td>
+                      <td className="p-3 font-semibold text-[#064E3B]">
+                        <div>{getCategoryLabel(it.category)}</div>
+                        {isZeroFree && (
+                          <span className="inline-block mt-1 px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[10px] font-bold text-[#047857]">
+                            شهادة مجانية فورية ≥ 80%
+                          </span>
+                        )}
+                      </td>
+                      <td className="p-3 font-mono-num">
+                        {isEditing ? (
+                          <div className="grid sm:grid-cols-3 gap-2 min-w-[270px]">
+                            <div>
+                              <label className="block text-[10px] font-sans font-semibold text-slate-600 mb-0.5">
+                                سعر القراءة (ج.م)
+                              </label>
+                              <input
+                                type="number"
+                                min={0}
+                                max={100000}
+                                value={editPriceEgp}
+                                onChange={(e) => setEditPriceEgp(e.target.value)}
+                                className="w-full px-2 py-1 rounded border border-slate-300 bg-white text-xs text-slate-900"
+                              />
+                            </div>
+                            {(it.category === 'advanced_course' ||
+                              typeof it.livePriceEgp === 'number') && (
+                              <div>
+                                <label className="block text-[10px] font-sans font-semibold text-slate-600 mb-0.5">
+                                  سعر المباشر (ج.م)
+                                </label>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  max={100000}
+                                  value={editLivePriceEgp}
+                                  onChange={(e) => setEditLivePriceEgp(e.target.value)}
+                                  className="w-full px-2 py-1 rounded border border-slate-300 bg-white text-xs text-slate-900"
+                                />
+                              </div>
+                            )}
+                            <div>
+                              <label className="block text-[10px] font-sans font-semibold text-slate-600 mb-0.5">
+                                رسوم الشهادة (ج.م)
+                              </label>
+                              <input
+                                type="number"
+                                min={0}
+                                max={100000}
+                                value={editCredentialFeeEgp}
+                                onChange={(e) => setEditCredentialFeeEgp(e.target.value)}
+                                className="w-full px-2 py-1 rounded border border-slate-300 bg-white text-xs text-slate-900"
+                              />
+                            </div>
                           </div>
+                        ) : (
+                          <div className="space-y-0.5">
+                            <div>قراءة/استماع: {it.priceEgp} ج.م</div>
+                            {(it.category === 'advanced_course' ||
+                              typeof it.livePriceEgp === 'number') && (
+                              <div className="text-[#064E3B] font-semibold">
+                                مباشر مع المدرب: {it.livePriceEgp ?? it.priceEgp} ج.م
+                              </div>
+                            )}
+                            <div className="text-slate-600">
+                              رسوم الشهادة:{' '}
+                              {it.category === 'free_podcast' ? (
+                                <span className="text-[#047857] font-bold">مجاناً (0 ج.م)</span>
+                              ) : (
+                                `${it.credentialFeeEgp} ج.م`
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </td>
+                      <td className="p-3 font-mono-num ltr-inline text-slate-600">
+                        {it.standardRef}
+                      </td>
+                      <td className="p-3">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {isEditing ? (
+                            <>
+                              <button
+                                type="button"
+                                disabled={isSaving}
+                                onClick={() => void handleSaveCatalogPrices(it)}
+                                className="px-2.5 py-1.5 rounded-lg bg-[#064E3B] text-white font-semibold hover:bg-[#047857] disabled:opacity-60 flex items-center gap-1"
+                              >
+                                {isSaving ? (
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                ) : (
+                                  <Check className="w-3.5 h-3.5" />
+                                )}
+                                <span>حفظ السعر</span>
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isSaving}
+                                onClick={() => setEditingPriceId(null)}
+                                className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50"
+                              >
+                                إلغاء
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => openPriceEditor(it)}
+                                className="px-2.5 py-1.5 rounded-lg border border-[#064E3B]/30 text-[#064E3B] font-semibold hover:bg-[#064E3B]/5 flex items-center gap-1"
+                              >
+                                <Edit3 className="w-3.5 h-3.5" />
+                                <span>تعديل السعر</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setDeleteTarget(it)}
+                                className="px-2.5 py-1.5 rounded-lg border border-red-300 text-red-700 font-semibold hover:bg-red-50 flex items-center gap-1"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>مسح</span>
+                              </button>
+                            </>
+                          )}
                         </div>
-                      ) : (
-                        <span>اعتماد: {it.credentialFeeEgp} ج.م</span>
-                      )}
-                    </td>
-                    <td className="p-3 font-mono-num ltr-inline text-slate-600">
-                      {it.standardRef}
-                    </td>
-                    <td className="p-3">
-                      <button
-                        type="button"
-                        onClick={() => setDeleteTarget(it)}
-                        className="px-3 py-1.5 rounded-lg border border-red-300 text-red-700 font-semibold hover:bg-red-50 flex items-center gap-1"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span>مسح</span>
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -1153,6 +1348,14 @@ export function AdminDashboard({
           </div>
         </div>
       </div>
+
+      {/* Insights Center & Official Compliance Watch Auto-Collector + Approval Queue */}
+      <AdminInsightsManager
+        user={user}
+        insights={insights}
+        onInsightSaved={onInsightSaved}
+        onInsightDeleted={onInsightDeleted}
+      />
 
       {/* Reviews Moderation Table */}
       <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">

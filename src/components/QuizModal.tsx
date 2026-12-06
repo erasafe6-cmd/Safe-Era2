@@ -76,26 +76,40 @@ export function QuizModal({
     return localStorage.getItem('safe_era_english_name') || '';
   });
 
+  const isFreeAutoCert =
+    item.category === 'free_podcast' ||
+    (Number(item.priceEgp || 0) === 0 && Number(item.credentialFeeEgp || 0) === 0);
+
   async function issueCredentialAutomatically() {
     const credId = `${user.uid}_${item.id}`;
-    const serialNumber = `SE-${new Date().getFullYear()}-${item.id.toUpperCase()}-${user.uid.slice(0, 4).toUpperCase()}`;
-    const studentCode =
-      localStorage.getItem('safe_era_student_code') ||
-      user.uid.slice(0, 3).toUpperCase();
-    const compositeCode = `${item.credentialCode}-${studentCode}`;
-    const resolvedEnglish = (englishNameInput || localStorage.getItem('safe_era_english_name') || '').trim();
+    const rawSerial = `${item.id}`.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 4);
+    const serialNumber = `SE-${new Date().getFullYear()}-${rawSerial}-${user.uid.slice(0, 4).toUpperCase()}`;
+    const rawStudent = (
+      localStorage.getItem('safe_era_student_code') || user.uid.slice(0, 3)
+    )
+      .replace(/[^a-zA-Z0-9]/g, '')
+      .toUpperCase()
+      .slice(0, 3) || '821';
+    const rawCourseCode =
+      item.credentialCode.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 3) || 'SE';
+    const compositeCode = `${rawCourseCode}-${rawStudent}`;
+    const resolvedEnglish = (
+      englishNameInput ||
+      localStorage.getItem('safe_era_english_name') ||
+      ''
+    ).trim();
 
     const credPayload: IssuedCredential = {
       id: credId,
       userId: user.uid,
       userName: userName.slice(0, 120),
       certEnglishName: resolvedEnglish || undefined,
-      studentCode,
+      studentCode: rawStudent,
       compositeCode,
       itemId: item.id,
       itemTitle: item.title.slice(0, 200),
       category: item.category,
-      credentialCode: item.credentialCode,
+      credentialCode: rawCourseCode,
       specialtyTitle: item.specialtyTitle,
       serialNumber,
     };
@@ -105,7 +119,7 @@ export function QuizModal({
         userId: credPayload.userId,
         userName: credPayload.userName,
         certEnglishName: resolvedEnglish || null,
-        studentCode,
+        studentCode: rawStudent,
         compositeCode,
         itemId: credPayload.itemId,
         itemTitle: credPayload.itemTitle,
@@ -158,7 +172,7 @@ export function QuizModal({
       .map((q) => q.id);
     const correctCount = total - nextWrongIds.length;
     const score = Math.round((correctCount / total) * 100);
-    const passed = nextWrongIds.length === 0;
+    const passed = isFreeAutoCert ? score >= 80 : nextWrongIds.length === 0;
 
     setSaving(true);
     const attemptId = `${user.uid}_${item.id}`;
@@ -190,7 +204,7 @@ export function QuizModal({
       setSubmittedResult({ score, wrongQuestionIds: nextWrongIds, passed });
       setShowReviewMode(!passed);
 
-      if (passed && hasEntitlement && !existingCredential) {
+      if (passed && (hasEntitlement || isFreeAutoCert) && !existingCredential) {
         await issueCredentialAutomatically();
       }
     } catch (err) {
@@ -233,10 +247,13 @@ export function QuizModal({
               <CheckCircle2 className="w-6 h-6 text-[#064E3B] shrink-0 mt-0.5" />
               <div className="space-y-1">
                 <h4 className="font-bold text-slate-900">
-                  تم اجتياز التقييم بنسبة <span className="font-mono-num">100%</span>
+                  تم اجتياز التقييم بنسبة{' '}
+                  <span className="font-mono-num">{submittedResult.score}%</span>
                 </h4>
                 <p className="text-sm text-slate-600">
-                  أجبت على جميع نقاط السلامة المهنية بشكل صحيح.
+                  {isFreeAutoCert
+                    ? 'حققت نسبة ٨٠٪ أو أكثر — تم تأهيلك لإصدار الشهادة والكارنيه واستيكر الخوذة مجاناً فوراً.'
+                    : 'أجبت على جميع نقاط السلامة المهنية بشكل صحيح.'}
                 </p>
               </div>
             </div>
@@ -277,10 +294,12 @@ export function QuizModal({
                   <span>عرض وتحميل الحزمة</span>
                 </button>
               </div>
-            ) : hasEntitlement ? (
-              <div className="flex items-center justify-between gap-3 p-4 rounded-lg border border-slate-200 bg-slate-50">
-                <span className="text-sm text-slate-700">
-                  الدفع معتمد! اضغط لإصدار الشهادة وكارنيه الاعتماد واستيكر الخوذة الآن.
+            ) : hasEntitlement || isFreeAutoCert ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-lg border border-[#064E3B]/30 bg-emerald-50">
+                <span className="text-sm text-slate-800 font-medium">
+                  {isFreeAutoCert
+                    ? 'شهادة مجانية فورية! اضغط الآن لعرض وتنزيل الشهادة والكارنيه واستيكر الخوذة.'
+                    : 'الدفع معتمد! اضغط لإصدار الشهادة وكارنيه الاعتماد واستيكر الخوذة الآن.'}
                 </span>
                 <button
                   type="button"
@@ -442,7 +461,10 @@ export function QuizModal({
 
             <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-200">
               <span className="text-xs text-slate-500">
-                الدرجة المطلوبة للاعتماد: <span className="font-mono-num font-semibold">100%</span>
+                الدرجة المطلوبة للاعتماد:{' '}
+                <span className="font-mono-num font-semibold">
+                  {isFreeAutoCert ? '80% (شهادة فورية مجانية)' : '100%'}
+                </span>
               </span>
               <div className="flex items-center gap-2">
                 <button

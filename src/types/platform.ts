@@ -125,7 +125,14 @@ export interface AppNotification {
   userId: string;
   title: string;
   body: string;
-  type: 'podcast' | 'telegram' | 'payment' | 'credential' | 'system';
+  type:
+    | 'podcast'
+    | 'telegram'
+    | 'payment'
+    | 'credential'
+    | 'system'
+    | 'safety_alert'
+    | 'compliance_watch';
   read: boolean;
   createdAt?: unknown;
 }
@@ -212,4 +219,178 @@ export interface PodcastQaMessage {
   id: string;
   role: 'user' | 'assistant';
   text: string;
+}
+
+// --- Safe Era Insights Center, Verified Fact-Checking & Compliance Watch ---
+
+export type InsightCategory =
+  | 'incidents'
+  | 'standards'
+  | 'regulations'
+  | 'case_studies'
+  | 'lessons'
+  | 'statistics';
+
+export type InsightIndustryFilter =
+  | 'construction'
+  | 'manufacturing'
+  | 'oil_gas'
+  | 'electrical'
+  | 'fire_safety'
+  | 'lifting'
+  | 'excavation'
+  | 'confined_space'
+  | 'chemical_safety';
+
+export type AlertCategory =
+  | 'major_incident'
+  | 'osha_update'
+  | 'iso_update'
+  | 'nfpa_update'
+  | 'labor_law'
+  | 'chemical_alert'
+  | 'construction_alert'
+  | 'electrical_alert'
+  | 'global_bulletin';
+
+export type AlertPriority = 'critical' | 'important' | 'informational';
+
+export type WatchInterest =
+  | 'construction'
+  | 'manufacturing'
+  | 'oil_gas'
+  | 'fire_safety'
+  | 'electrical'
+  | 'environmental'
+  | 'occupational_health'
+  | 'iso_standards'
+  | 'osha_standards';
+
+export type InsightConfidenceLevel = 'high' | 'medium' | 'developing';
+
+export type InsightWorkflowStatus = 'draft' | 'under_review' | 'approved' | 'published';
+
+export type WatchLifecycleStatus = 'active' | 'archived' | 'superseded';
+
+export interface InsightSource {
+  name: string;
+  publishDate: string;
+  url: string;
+  authorityType?: string;
+}
+
+export interface InsightRevision {
+  updatedAt: string;
+  reason: string;
+  reviewerName: string;
+  previousSummary?: string;
+}
+
+export interface RootCauseNode {
+  id: string;
+  level: 'event' | 'direct' | 'contributing' | 'root';
+  label: string;
+  detail?: string;
+}
+
+export interface UpdateImpactAnalysis {
+  whatChanged: string;
+  whoAffected: string;
+  requiredActions: string[];
+  deadline?: string;
+  nonComplianceRisks: string;
+  relatedStandards: string[];
+}
+
+export interface StandardUpdateDiff {
+  standard: 'OSHA' | 'ISO 45001' | 'ISO 14001' | 'NFPA' | 'ILO';
+  previousRequirement: string;
+  newUpdate: string;
+  workplaceImpact: string;
+}
+
+export interface ExecutiveSummaryBrief {
+  keyChange: string;
+  businessImpact: string;
+  requiredAction: string;
+}
+
+export interface WeeklyIncidentQuizQuestion {
+  id: string;
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
+export interface KnowledgeInsight {
+  id: string;
+  slug: string;
+  metaTitle: string;
+  metaDescription: string;
+  headline: string;
+  summary: string;
+  coverImage?: string;
+  category: InsightCategory;
+  industries: InsightIndustryFilter[];
+  interests: WatchInterest[];
+  publishDate: string;
+  lastUpdatedAt: string;
+  status: InsightWorkflowStatus;
+  scheduledAt?: string | null;
+  isFeatured: boolean;
+  isWeeklyIncident: boolean;
+  relatedPodcastId?: string;
+  // Verified Sources & Fact-Checking
+  trustScore: number;
+  confidenceLevel: InsightConfidenceLevel;
+  preliminaryNotice?: string;
+  rejectedLowTrust?: boolean;
+  sources: InsightSource[];
+  reviewerName: string;
+  // Strict Fact vs Analysis vs Hypothesis separation
+  facts: string[];
+  analysis: string;
+  hypotheses: string[];
+  // Full Investigation Breakdown
+  whatHappened: string;
+  timeline: string[];
+  directCauses: string[];
+  contributingFactors: string[];
+  rootCauseNodes: RootCauseNode[];
+  correctiveActions: string[];
+  preventiveActions: string[];
+  lessonsLearned: string[];
+  // Automation Outputs
+  executiveSummary: ExecutiveSummaryBrief;
+  shortBulletin: string;
+  podcastScript: string;
+  telegramPost: string;
+  socialSummary: string;
+  // Compliance Watch & Alerts
+  alertCategory: AlertCategory;
+  alertPriority: AlertPriority;
+  watchStatus: WatchLifecycleStatus;
+  impactAnalysis: UpdateImpactAnalysis;
+  standardDiff?: StandardUpdateDiff | null;
+  weeklyQuiz?: WeeklyIncidentQuizQuestion[];
+  revisionHistory: InsightRevision[];
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface UserAlertPreferences {
+  userId: string;
+  interests: WatchInterest[];
+  updatedAt?: unknown;
+}
+
+export interface ToolPrefillContext {
+  id: string;
+  target: 'hira' | 'jsa' | 'ppe' | 'emergency_plan';
+  activity: string;
+  siteType: string;
+  equipment: string;
+  notes: string;
+  sourceTitle: string;
 }

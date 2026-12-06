@@ -20,6 +20,7 @@ interface CourseStudyPackPanelProps {
   userName: string;
   credential?: IssuedCredential;
   onSignInPrompt: () => void;
+  compact?: boolean;
 }
 
 export function CourseStudyPackPanel({
@@ -28,6 +29,7 @@ export function CourseStudyPackPanel({
   userName,
   credential,
   onSignInPrompt,
+  compact = false,
 }: CourseStudyPackPanelProps) {
   const [studyPack, setStudyPack] = useState<CourseStudyPack | null>(null);
   const [loading, setLoading] = useState(true);
@@ -158,7 +160,7 @@ export function CourseStudyPackPanel({
   }
 
   return (
-    <div className="border-t border-slate-200 pt-6 space-y-5">
+    <div className={compact ? 'space-y-4' : 'border-t border-slate-200 pt-6 space-y-5'}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h4 className="text-base font-bold text-slate-900 flex items-center gap-2">

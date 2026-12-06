@@ -45,12 +45,13 @@ service cloud.firestore {
     // --- Entity Validation Blueprints ---
     function isValidUser(data) {
       return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'displayName', 'email', 'role', 'specialty', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'role', 'specialty', 'studentCode', 'createdAt', 'updatedAt'])
         && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
         && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
         && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
         && data.role in ['member', 'admin']
         && (!('specialty' in data) || (data.specialty is string && data.specialty.size() <= 120))
+        && (!('studentCode' in data) || (data.studentCode is string && data.studentCode.size() <= 10))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -140,9 +141,12 @@ service cloud.firestore {
 
     function isValidIssuedCredential(data) {
       return data.keys().hasAll(['userId', 'userName', 'itemId', 'itemTitle', 'category', 'credentialCode', 'specialtyTitle', 'serialNumber', 'createdAt'])
-        && data.keys().hasOnly(['userId', 'userName', 'itemId', 'itemTitle', 'category', 'credentialCode', 'specialtyTitle', 'serialNumber', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'userName', 'certEnglishName', 'studentCode', 'compositeCode', 'itemId', 'itemTitle', 'category', 'credentialCode', 'specialtyTitle', 'serialNumber', 'createdAt'])
         && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
         && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 120
+        && (!('certEnglishName' in data) || data.certEnglishName == null || (data.certEnglishName is string && data.certEnglishName.size() <= 120))
+        && (!('studentCode' in data) || (data.studentCode is string && data.studentCode.size() <= 10))
+        && (!('compositeCode' in data) || (data.compositeCode is string && data.compositeCode.size() <= 20))
         && data.itemId is string && data.itemId.size() >= 1 && data.itemId.size() <= 64 && data.itemId.matches('^[a-zA-Z0-9_\\-]+$')
         && data.itemTitle is string && data.itemTitle.size() >= 1 && data.itemTitle.size() <= 200
         && data.category in ['free_podcast', 'paid_podcast', 'advanced_course']
@@ -169,7 +173,7 @@ service cloud.firestore {
         && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
         && data.body is string && data.body.size() >= 1 && data.body.size() <= 500
-        && data.type in ['podcast', 'telegram', 'payment', 'credential', 'system']
+        && data.type in ['podcast', 'telegram', 'payment', 'credential', 'system', 'safety_alert', 'compliance_watch']
         && data.read is bool
         && data.createdAt is timestamp;
     }
@@ -206,6 +210,78 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidKnowledgeInsight(data) {
+      return data.keys().hasAll(['id', 'slug', 'headline', 'summary', 'category', 'status', 'trustScore', 'confidenceLevel', 'alertCategory', 'alertPriority', 'watchStatus', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'slug', 'metaTitle', 'metaDescription', 'headline', 'summary', 'coverImage',
+          'category', 'industries', 'interests', 'publishDate', 'lastUpdatedAt', 'status',
+          'scheduledAt', 'isFeatured', 'isWeeklyIncident', 'relatedPodcastId',
+          'trustScore', 'confidenceLevel', 'preliminaryNotice', 'rejectedLowTrust',
+          'sources', 'reviewerName', 'facts', 'analysis', 'hypotheses',
+          'whatHappened', 'timeline', 'directCauses', 'contributingFactors', 'rootCauseNodes',
+          'correctiveActions', 'preventiveActions', 'lessonsLearned',
+          'executiveSummary', 'shortBulletin', 'podcastScript', 'telegramPost', 'socialSummary',
+          'alertCategory', 'alertPriority', 'watchStatus', 'impactAnalysis', 'standardDiff',
+          'weeklyQuiz', 'revisionHistory', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 80 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 140
+        && (!('metaTitle' in data) || (data.metaTitle is string && data.metaTitle.size() <= 180))
+        && (!('metaDescription' in data) || (data.metaDescription is string && data.metaDescription.size() <= 360))
+        && data.headline is string && data.headline.size() >= 4 && data.headline.size() <= 240
+        && data.summary is string && data.summary.size() >= 8 && data.summary.size() <= 1500
+        && (!('coverImage' in data) || data.coverImage == null || (data.coverImage is string && data.coverImage.size() <= 400))
+        && data.category in ['incidents', 'standards', 'regulations', 'case_studies', 'lessons', 'statistics']
+        && (!('industries' in data) || (data.industries is list && data.industries.size() <= 12))
+        && (!('interests' in data) || (data.interests is list && data.interests.size() <= 12))
+        && (!('publishDate' in data) || (data.publishDate is string && data.publishDate.size() <= 64))
+        && (!('lastUpdatedAt' in data) || (data.lastUpdatedAt is string && data.lastUpdatedAt.size() <= 64))
+        && data.status in ['draft', 'under_review', 'approved', 'published']
+        && (!('scheduledAt' in data) || data.scheduledAt == null || (data.scheduledAt is string && data.scheduledAt.size() <= 64))
+        && (!('isFeatured' in data) || data.isFeatured is bool)
+        && (!('isWeeklyIncident' in data) || data.isWeeklyIncident is bool)
+        && (!('relatedPodcastId' in data) || data.relatedPodcastId == null || (data.relatedPodcastId is string && data.relatedPodcastId.size() <= 64))
+        && data.trustScore is number && data.trustScore >= 0 && data.trustScore <= 100
+        && data.confidenceLevel in ['high', 'medium', 'developing']
+        && (!('preliminaryNotice' in data) || data.preliminaryNotice == null || (data.preliminaryNotice is string && data.preliminaryNotice.size() <= 200))
+        && (!('rejectedLowTrust' in data) || data.rejectedLowTrust is bool)
+        && (!('sources' in data) || (data.sources is list && data.sources.size() <= 20))
+        && (!('reviewerName' in data) || (data.reviewerName is string && data.reviewerName.size() <= 140))
+        && (!('facts' in data) || (data.facts is list && data.facts.size() <= 40))
+        && (!('analysis' in data) || (data.analysis is string && data.analysis.size() <= 4000))
+        && (!('hypotheses' in data) || (data.hypotheses is list && data.hypotheses.size() <= 25))
+        && (!('whatHappened' in data) || (data.whatHappened is string && data.whatHappened.size() <= 3000))
+        && (!('timeline' in data) || (data.timeline is list && data.timeline.size() <= 30))
+        && (!('directCauses' in data) || (data.directCauses is list && data.directCauses.size() <= 25))
+        && (!('contributingFactors' in data) || (data.contributingFactors is list && data.contributingFactors.size() <= 25))
+        && (!('rootCauseNodes' in data) || (data.rootCauseNodes is list && data.rootCauseNodes.size() <= 25))
+        && (!('correctiveActions' in data) || (data.correctiveActions is list && data.correctiveActions.size() <= 25))
+        && (!('preventiveActions' in data) || (data.preventiveActions is list && data.preventiveActions.size() <= 25))
+        && (!('lessonsLearned' in data) || (data.lessonsLearned is list && data.lessonsLearned.size() <= 25))
+        && (!('executiveSummary' in data) || data.executiveSummary is map)
+        && (!('shortBulletin' in data) || (data.shortBulletin is string && data.shortBulletin.size() <= 1500))
+        && (!('podcastScript' in data) || (data.podcastScript is string && data.podcastScript.size() <= 6000))
+        && (!('telegramPost' in data) || (data.telegramPost is string && data.telegramPost.size() <= 2500))
+        && (!('socialSummary' in data) || (data.socialSummary is string && data.socialSummary.size() <= 1500))
+        && data.alertCategory in ['major_incident', 'osha_update', 'iso_update', 'nfpa_update', 'labor_law', 'chemical_alert', 'construction_alert', 'electrical_alert', 'global_bulletin']
+        && data.alertPriority in ['critical', 'important', 'informational']
+        && data.watchStatus in ['active', 'archived', 'superseded']
+        && (!('impactAnalysis' in data) || data.impactAnalysis is map)
+        && (!('standardDiff' in data) || data.standardDiff == null || data.standardDiff is map)
+        && (!('weeklyQuiz' in data) || (data.weeklyQuiz is list && data.weeklyQuiz.size() <= 15))
+        && (!('revisionHistory' in data) || (data.revisionHistory is list && data.revisionHistory.size() <= 30))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAlertPreferences(data) {
+      return data.keys().hasAll(['userId', 'interests', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'interests', 'updatedAt'])
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.interests is list && data.interests.size() <= 12
+        && data.updatedAt is timestamp;
+    }
+
     // --- Collection Rules ---
     match /users/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
@@ -226,7 +302,7 @@ service cloud.firestore {
           (isOwner(userId)
             && incoming().role == existing().role
             && incoming().email == existing().email
-            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'specialty', 'updatedAt']))
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'specialty', 'studentCode', 'updatedAt']))
           || isAdmin()
         );
     }
@@ -317,7 +393,15 @@ service cloud.firestore {
             incoming().userId == request.auth.uid
             && credentialId == request.auth.uid + '_' + incoming().itemId
             && get(/databases/$(database)/documents/quizAttempts/$(request.auth.uid + '_' + incoming().itemId)).data.passed == true
-            && exists(/databases/$(database)/documents/entitlements/$(request.auth.uid + '_' + incoming().itemId))
+            && (
+              exists(/databases/$(database)/documents/entitlements/$(request.auth.uid + '_' + incoming().itemId))
+              || incoming().category == 'free_podcast'
+              || (
+                exists(/databases/$(database)/documents/catalogItems/$(incoming().itemId))
+                && get(/databases/$(database)/documents/catalogItems/$(incoming().itemId)).data.priceEgp == 0
+                && get(/databases/$(database)/documents/catalogItems/$(incoming().itemId)).data.credentialFeeEgp == 0
+              )
+            )
           )
         );
     }
@@ -441,6 +525,38 @@ service cloud.firestore {
             && incoming().diff(existing()).affectedKeys().hasOnly(['certificatesCount', 'updatedAt'])
           )
         );
+    }
+    match /knowledgeInsights/{insightId} {
+      allow get: if isValidId(insightId) && ((resource != null && existing().status == 'published') || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isAdmin()
+        && isValidId(insightId)
+        && isValidKnowledgeInsight(incoming())
+        && incoming().id == insightId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(insightId)
+        && isValidKnowledgeInsight(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(insightId);
+    }
+
+    match /alertPreferences/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidAlertPreferences(incoming())
+        && incoming().userId == userId
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidAlertPreferences(incoming())
+        && incoming().userId == existing().userId
+        && incoming().updatedAt == request.time;
     }
   }
 }

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   BookmarkCheck,
   CheckCircle2,
@@ -12,7 +12,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { addDoc, collection } from 'firebase/firestore';
-import type { GeneratedSafetyPlan, MeetingMessage } from '../types/platform';
+import type { GeneratedSafetyPlan, MeetingMessage, ToolPrefillContext } from '../types/platform';
 import {
   db,
   handleFirestoreError,
@@ -23,10 +23,11 @@ import {
 
 interface AiMeetingRoomProps {
   user: User | null;
+  prefillContext?: ToolPrefillContext | null;
   onSignInPrompt: () => void;
 }
 
-export function AiMeetingRoom({ user, onSignInPrompt }: AiMeetingRoomProps) {
+export function AiMeetingRoom({ user, prefillContext, onSignInPrompt }: AiMeetingRoomProps) {
   const [planType, setPlanType] = useState<'safety_plan' | 'emergency_plan'>('safety_plan');
   const [facilityName, setFacilityName] = useState('');
   const [speakReply, setSpeakReply] = useState(true);
@@ -46,6 +47,16 @@ export function AiMeetingRoom({ user, onSignInPrompt }: AiMeetingRoomProps) {
   const [savingPlan, setSavingPlan] = useState(false);
   const [planSaved, setPlanSaved] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!prefillContext || prefillContext.target !== 'emergency_plan') return;
+    setPlanType('emergency_plan');
+    setFacilityName(prefillContext.siteType);
+    setInput(
+      `نحتاج لإعداد خطة طوارئ واستجابة سريعة بخصوص: ${prefillContext.sourceTitle}.\nالموقع: ${prefillContext.siteType}.\n${prefillContext.notes}`,
+    );
+    setPlanSaved(false);
+  }, [prefillContext]);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);

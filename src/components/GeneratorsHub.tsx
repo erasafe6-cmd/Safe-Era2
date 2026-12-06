@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import {
   AlertTriangle,
   BookmarkCheck,
@@ -10,7 +10,7 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import { addDoc, collection } from 'firebase/firestore';
-import type { GeneratedRiskReport } from '../types/platform';
+import type { GeneratedRiskReport, ToolPrefillContext } from '../types/platform';
 import {
   db,
   handleFirestoreError,
@@ -21,6 +21,7 @@ import {
 
 interface GeneratorsHubProps {
   user: User | null;
+  prefillContext?: ToolPrefillContext | null;
   onSignInPrompt: () => void;
 }
 
@@ -36,7 +37,7 @@ function getRiskLabel(score: number) {
   return { text: 'منخفض', cls: 'text-[#047857] bg-emerald-50 border-emerald-200' };
 }
 
-export function GeneratorsHub({ user, onSignInPrompt }: GeneratorsHubProps) {
+export function GeneratorsHub({ user, prefillContext, onSignInPrompt }: GeneratorsHubProps) {
   const [generatorType, setGeneratorType] = useState<GeneratorType>('jsa');
   const [activity, setActivity] = useState('');
   const [siteType, setSiteType] = useState('مصنع خطوط إنتاج صناعية');
@@ -48,6 +49,23 @@ export function GeneratorsHub({ user, onSignInPrompt }: GeneratorsHubProps) {
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [report, setReport] = useState<GeneratedRiskReport | null>(null);
+
+  useEffect(() => {
+    if (!prefillContext) return;
+    if (prefillContext.target === 'ppe') {
+      setGeneratorType('ppe');
+    } else if (prefillContext.target === 'jsa' || prefillContext.target === 'hira') {
+      setGeneratorType('jsa');
+    } else {
+      return;
+    }
+    setActivity(prefillContext.activity);
+    setSiteType(prefillContext.siteType);
+    setEquipment(prefillContext.equipment);
+    setExtraNotes(prefillContext.notes);
+    setSavedSuccess(false);
+    setErrorMsg(null);
+  }, [prefillContext]);
 
   async function handleGenerate(e: FormEvent) {
     e.preventDefault();

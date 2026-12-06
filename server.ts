@@ -745,8 +745,15 @@ ${modulesText}
   // Send a test message ping to the Telegram channel to verify bot credentials & connection
   app.post('/api/telegram/test-connection', async (_req: Request, res: Response) => {
     try {
-      const token = process.env.TELEGRAM_BOT_TOKEN?.trim() || '7823377507:AAH...';
-      const channelId = process.env.TELEGRAM_CHANNEL_ID?.trim() || '@SafeEraHSE';
+      const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
+      const channelId = process.env.TELEGRAM_CHANNEL_ID?.trim();
+      if (!token || !channelId) {
+        res.status(400).json({
+          ok: false,
+          error: 'يرجى ضبط متغيرات TELEGRAM_BOT_TOKEN و TELEGRAM_CHANNEL_ID في إعدادات البيئة أولاً.',
+        });
+        return;
+      }
 
       const testText = [
         '🛡️ *رسالة اختبار من منصة Safe Era للسلامة والصحة المهنية*',
@@ -1518,6 +1525,586 @@ ${transcript || 'طلب عام لبناء خطة قياسية لمنشأة مت�
       console.error('Catalog banner generation error:', msg);
       res.status(500).json({
         error: msg || 'تعذر توليد البانر التوضيحي.',
+      });
+    }
+  });
+
+  // --- Safe Era Insights Center: Trusted Sources Allowlist & Fact-Check Collector ---
+  const TRUSTED_HSE_DOMAINS = [
+    'osha.gov',
+    'cdc.gov',
+    'dol.gov',
+    'nfpa.org',
+    'iso.org',
+    'ilo.org',
+    'hse.gov.uk',
+    'osha.europa.eu',
+    'ccohs.ca',
+    'csb.gov',
+    'who.int',
+    'epa.gov',
+    'eur-lex.europa.eu',
+    'ansi.org',
+    'astm.org',
+    'assp.org',
+    'manpower.gov.eg',
+    'gov.eg',
+    'nebosh.org.uk',
+    'iosh.com',
+  ];
+
+  function extractRootHost(rawUrl: string): string {
+    try {
+      const parsed = new URL(rawUrl.trim());
+      return parsed.hostname.toLowerCase().replace(/^www\./, '');
+    } catch {
+      return '';
+    }
+  }
+
+  function isTrustedHseUrl(rawUrl: string): boolean {
+    const host = extractRootHost(rawUrl);
+    if (!host) return false;
+    return TRUSTED_HSE_DOMAINS.some((domain) => host === domain || host.endsWith(`.${domain}`));
+  }
+
+  function isRegulatoryAuthoritativeHost(host: string): boolean {
+    const reg = ['osha.gov', 'dol.gov', 'hse.gov.uk', 'iso.org', 'nfpa.org', 'ilo.org', 'csb.gov', 'osha.europa.eu', 'ccohs.ca', 'cdc.gov'];
+    return reg.some((d) => host === d || host.endsWith(`.${d}`));
+  }
+
+  app.post('/api/insights/collect', verifyFirebaseUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      if (!isVerifiedAdmin(req.verifiedUser)) {
+        res.status(403).json({ error: 'صلاحيات المالك مطلوبة لتشغيل المجمّع المعرفي الآلي.' });
+        return;
+      }
+
+      const { topicFocus, categoryHint, standardHint } = req.body || {};
+      const { ai } = getAiClients();
+
+      const focusPrompt = String(topicFocus || '').trim().slice(0, 300);
+      const catHint = String(categoryHint || 'incidents_and_standards').trim().slice(0, 100);
+      const stdHint = String(standardHint || 'OSHA, ISO 45001, ISO 14001, NFPA, ILO, HSE UK').trim().slice(0, 160);
+
+      // Pass 1: Live Google Search Grounding restricted to authoritative regulatory bodies
+      const searchQueryPrompt = `
+ابحث عبر الويب عن أحدث التحديثات الرسمية والتحقيقات المنشورة في مجال السلامة والصحة المهنية (HSE) لعام 2025 و 2026 حصراً من الجهات الرسمية الموثوقة التالية:
+OSHA (osha.gov), NIOSH (cdc.gov/niosh), US Department of Labor (dol.gov), CSB (csb.gov), NFPA (nfpa.org), ISO (iso.org), ILO (ilo.org), HSE UK (hse.gov.uk), EU-OSHA (osha.europa.eu), CCOHS (ccohs.ca).
+التركيز المطلوب: ${focusPrompt || 'تحقيقات حوادث صناعية وإنشائية حديثة، تحديثات OSHA و ISO 45001 و NFPA، وتنبيهات تشريعية رسمية'}.
+التصنيف المستهدف: ${catHint}. المعايير ذات الصلة: ${stdHint}.
+يُمنع منعاً باتاً الاعتماد على المدونات غير الرسمية أو المنتديات أو منشورات التواصل الاجتماعي.
+اكتب ملخصاً واقعياً لـ 3 موضوعات موثقة مع ذكر اسم الجهة الرسمية، التاريخ الفعلي، والوقائع المؤكدة فقط، وما يزال قيد التحقيق.
+`;
+
+      const groundedResponse = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: searchQueryPrompt,
+        config: {
+          tools: [{ googleSearch: {} }],
+          systemInstruction:
+            'أنت محرر أخبار سلامة مهنية وخبير امتثال تنظيمي في Safe Era. اجمع معلومات من مصادر رسمية موثوقة فقط ولا تختلق أي أرقام أو روابط.',
+        },
+      });
+
+      const groundedText = (groundedResponse.text || '').trim();
+      const groundingMeta = groundedResponse.candidates?.[0]?.groundingMetadata as
+        | {
+            groundingChunks?: Array<{ web?: { uri?: string; title?: string } }>;
+            webSearchQueries?: string[];
+          }
+        | undefined;
+
+      const groundedLinks = (groundingMeta?.groundingChunks || [])
+        .map((c) => ({
+          url: String(c.web?.uri || '').trim(),
+          title: String(c.web?.title || '').trim(),
+        }))
+        .filter((x) => x.url && isTrustedHseUrl(x.url));
+
+      // Deduplicate trusted grounded links by host
+      const uniqueGroundedByUrl = new Map<string, { url: string; title: string }>();
+      for (const link of groundedLinks) {
+        if (!uniqueGroundedByUrl.has(link.url)) {
+          uniqueGroundedByUrl.set(link.url, link);
+        }
+      }
+      const verifiedGroundedList = Array.from(uniqueGroundedByUrl.values()).slice(0, 12);
+
+      const groundedSummaryBlock = verifiedGroundedList.length
+        ? verifiedGroundedList.map((g, i) => `${i + 1}. ${g.title} — ${g.url}`).join('\n')
+        : 'ملاحظة: اعتمد فقط على الروابط الرسمية المثبتة في نص البحث أعلاه إن وُجدت من نطاقات osha.gov أو hse.gov.uk أو csb.gov أو iso.org أو nfpa.org أو ilo.org أو cdc.gov.';
+
+      // Pass 2: Structured Editorial & Fact-Checking Synthesis
+      const synthPrompt = `
+استناداً حصراً إلى نتائج البحث الرسمي التالية، حوّل النتائج إلى 2 إلى 3 مسودات مقالات/تحليلات احترافية باللغة العربية لمنصة Safe Era:
+
+نتائج البحث:
+${groundedText.slice(0, 7000)}
+
+الروابط الموثقة المستخرجة من البحث:
+${groundedSummaryBlock}
+
+القواعد الإلزامية الصارمة:
+1. افصل تماماً بين:
+   - facts: الوقائع المؤكدة والثابتة فقط (أحداث، قرارات، بنود مواصفة، تواريخ رسمية).
+   - analysis: التحليل المهني الهندسي للإدارة والأسباب.
+   - hypotheses: الفرضيات المحتملة أو الجوانب التي ما تزال قيد التحقيق الرسمي.
+2. لا تضع أي رابط خارج النطاقات الرسمية الموثوقة (osha.gov, cdc.gov, dol.gov, csb.gov, nfpa.org, iso.org, ilo.org, hse.gov.uk, osha.europa.eu, ccohs.ca, epa.gov, who.int).
+3. أنتج 5 مخرجات جاهزة لكل عنصر: المقال الكامل (breakdown)، النشرة المختصرة (shortBulletin)، سكربت البودكاست (podcastScript)، منشور تليجرام (telegramPost)، ملخص السوشيال (socialSummary).
+4. صمّم مخطط الأسباب الجذرية (rootCauseNodes) من 4 مستويات ('event', 'direct', 'contributing', 'root').
+5. إذا وُجد تحديث مواصفة قياسية (OSHA, ISO 45001, ISO 14001, NFPA, ILO) املأ standardDiff بدقة.
+`;
+
+      const synthResponse = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: synthPrompt,
+        config: {
+          systemInstruction:
+            'أنت رئيس تحرير مركز المعرفة والتحليلات في Safe Era. حافظ على اللغة العربية الهندسية الرصينة والدقة القانونية والتفريق الصارم بين الوقائع والفرضيات.',
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              items: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    slug: { type: Type.STRING },
+                    metaTitle: { type: Type.STRING },
+                    metaDescription: { type: Type.STRING },
+                    headline: { type: Type.STRING },
+                    summary: { type: Type.STRING },
+                    category: {
+                      type: Type.STRING,
+                      enum: ['incidents', 'standards', 'regulations', 'case_studies', 'lessons', 'statistics'],
+                    },
+                    industries: {
+                      type: Type.ARRAY,
+                      items: {
+                        type: Type.STRING,
+                        enum: [
+                          'construction',
+                          'manufacturing',
+                          'oil_gas',
+                          'electrical',
+                          'fire_safety',
+                          'lifting',
+                          'excavation',
+                          'confined_space',
+                          'chemical_safety',
+                        ],
+                      },
+                    },
+                    interests: {
+                      type: Type.ARRAY,
+                      items: {
+                        type: Type.STRING,
+                        enum: [
+                          'construction',
+                          'manufacturing',
+                          'oil_gas',
+                          'fire_safety',
+                          'electrical',
+                          'environmental',
+                          'occupational_health',
+                          'iso_standards',
+                          'osha_standards',
+                        ],
+                      },
+                    },
+                    publishDate: { type: Type.STRING },
+                    sources: {
+                      type: Type.ARRAY,
+                      items: {
+                        type: Type.OBJECT,
+                        properties: {
+                          name: { type: Type.STRING },
+                          publishDate: { type: Type.STRING },
+                          url: { type: Type.STRING },
+                          authorityType: { type: Type.STRING },
+                        },
+                        required: ['name', 'publishDate', 'url'],
+                      },
+                    },
+                    facts: { type: Type.ARRAY, items: { type: Type.STRING } },
+                    analysis: { type: Type.STRING },
+                    hypotheses: { type: Type.ARRAY, items: { type: Type.STRING } },
+                    whatHappened: { type: Type.STRING },
+                    timeline: { type: Type.ARRAY, items: { type: Type.STRING } },
+                    directCauses: { type: Type.ARRAY, items: { type: Type.STRING } },
+                    contributingFactors: { type: Type.ARRAY, items: { type: Type.STRING } },
+                    rootCauseNodes: {
+                      type: Type.ARRAY,
+                      items: {
+                        type: Type.OBJECT,
+                        properties: {
+                          id: { type: Type.STRING },
+                          level: {
+                            type: Type.STRING,
+                            enum: ['event', 'direct', 'contributing', 'root'],
+                          },
+                          label: { type: Type.STRING },
+                          detail: { type: Type.STRING },
+                        },
+                        required: ['id', 'level', 'label'],
+                      },
+                    },
+                    correctiveActions: { type: Type.ARRAY, items: { type: Type.STRING } },
+                    preventiveActions: { type: Type.ARRAY, items: { type: Type.STRING } },
+                    lessonsLearned: { type: Type.ARRAY, items: { type: Type.STRING } },
+                    executiveSummary: {
+                      type: Type.OBJECT,
+                      properties: {
+                        keyChange: { type: Type.STRING },
+                        businessImpact: { type: Type.STRING },
+                        requiredAction: { type: Type.STRING },
+                      },
+                      required: ['keyChange', 'businessImpact', 'requiredAction'],
+                    },
+                    shortBulletin: { type: Type.STRING },
+                    podcastScript: { type: Type.STRING },
+                    telegramPost: { type: Type.STRING },
+                    socialSummary: { type: Type.STRING },
+                    alertCategory: {
+                      type: Type.STRING,
+                      enum: [
+                        'major_incident',
+                        'osha_update',
+                        'iso_update',
+                        'nfpa_update',
+                        'labor_law',
+                        'chemical_alert',
+                        'construction_alert',
+                        'electrical_alert',
+                        'global_bulletin',
+                      ],
+                    },
+                    alertPriority: {
+                      type: Type.STRING,
+                      enum: ['critical', 'important', 'informational'],
+                    },
+                    impactAnalysis: {
+                      type: Type.OBJECT,
+                      properties: {
+                        whatChanged: { type: Type.STRING },
+                        whoAffected: { type: Type.STRING },
+                        requiredActions: { type: Type.ARRAY, items: { type: Type.STRING } },
+                        deadline: { type: Type.STRING },
+                        nonComplianceRisks: { type: Type.STRING },
+                        relatedStandards: { type: Type.ARRAY, items: { type: Type.STRING } },
+                      },
+                      required: ['whatChanged', 'whoAffected', 'requiredActions', 'nonComplianceRisks', 'relatedStandards'],
+                    },
+                    standardDiff: {
+                      type: Type.OBJECT,
+                      properties: {
+                        standard: {
+                          type: Type.STRING,
+                          enum: ['OSHA', 'ISO 45001', 'ISO 14001', 'NFPA', 'ILO'],
+                        },
+                        previousRequirement: { type: Type.STRING },
+                        newUpdate: { type: Type.STRING },
+                        workplaceImpact: { type: Type.STRING },
+                      },
+                    },
+                  },
+                  required: [
+                    'slug',
+                    'metaTitle',
+                    'metaDescription',
+                    'headline',
+                    'summary',
+                    'category',
+                    'industries',
+                    'interests',
+                    'publishDate',
+                    'sources',
+                    'facts',
+                    'analysis',
+                    'hypotheses',
+                    'whatHappened',
+                    'timeline',
+                    'directCauses',
+                    'contributingFactors',
+                    'rootCauseNodes',
+                    'correctiveActions',
+                    'preventiveActions',
+                    'lessonsLearned',
+                    'executiveSummary',
+                    'shortBulletin',
+                    'podcastScript',
+                    'telegramPost',
+                    'socialSummary',
+                    'alertCategory',
+                    'alertPriority',
+                    'impactAnalysis',
+                  ],
+                },
+              },
+            },
+            required: ['items'],
+          },
+        },
+      });
+
+      const rawParsed = JSON.parse((synthResponse.text || '{"items":[]}').trim()) as {
+        items?: Array<Record<string, unknown>>;
+      };
+
+      const rawItems = Array.isArray(rawParsed.items) ? rawParsed.items : [];
+      const nowIso = new Date().toISOString().slice(0, 10);
+      const candidates: Array<Record<string, unknown>> = [];
+      const rejectedMessages: string[] = [];
+
+      for (let idx = 0; idx < rawItems.length; idx++) {
+        const raw = rawItems[idx];
+        const rawSources = Array.isArray(raw.sources)
+          ? (raw.sources as Array<{ name?: string; publishDate?: string; url?: string; authorityType?: string }>)
+          : [];
+
+        // Keep only sources on trusted domains
+        const validSources = rawSources
+          .filter((s) => s.url && isTrustedHseUrl(String(s.url)))
+          .slice(0, 6);
+
+        // Also supplement from grounded allowlisted URLs if model omitted them
+        const uniqueHosts = new Set<string>();
+        for (const src of validSources) {
+          const h = extractRootHost(String(src.url));
+          if (h) uniqueHosts.add(h);
+        }
+        if (uniqueHosts.size === 0 && verifiedGroundedList.length > 0) {
+          for (const g of verifiedGroundedList.slice(0, 2)) {
+            const h = extractRootHost(g.url);
+            if (h && !uniqueHosts.has(h)) {
+              uniqueHosts.add(h);
+              validSources.push({
+                name: g.title || h,
+                publishDate: String(raw.publishDate || nowIso),
+                url: g.url,
+                authorityType: 'جهة رسمية موثقة',
+              });
+            }
+          }
+        }
+
+        const hasRegulatory = Array.from(uniqueHosts).some((h) => isRegulatoryAuthoritativeHost(h));
+        let trustScore = 40;
+        let confidenceLevel: 'high' | 'medium' | 'developing' = 'developing';
+        let preliminaryNotice: string | null = null;
+        let rejectedLowTrust = false;
+
+        if (uniqueHosts.size >= 2 && hasRegulatory) {
+          trustScore = 96;
+          confidenceLevel = 'high';
+        } else if (uniqueHosts.size >= 2) {
+          trustScore = 88;
+          confidenceLevel = 'high';
+        } else if (uniqueHosts.size === 1 && hasRegulatory) {
+          trustScore = 74;
+          confidenceLevel = 'developing';
+          preliminaryNotice = 'معلومة أولية قيد التحقق';
+        } else if (uniqueHosts.size === 1) {
+          trustScore = 66;
+          confidenceLevel = 'developing';
+          preliminaryNotice = 'معلومة أولية قيد التحقق';
+        } else {
+          trustScore = 35;
+          rejectedLowTrust = true;
+        }
+
+        if (rejectedLowTrust || trustScore < 60) {
+          rejectedMessages.push(
+            `"${String(raw.headline || `مسودة ${idx + 1}`).slice(0, 70)}": لا توجد مصادر موثوقة كافية للنشر حالياً.`,
+          );
+          continue;
+        }
+
+        const cleanSlug =
+          String(raw.slug || `insight-${Date.now()}-${idx}`)
+            .toLowerCase()
+            .replace(/[^a-z0-9-]+/g, '-')
+            .replace(/^-+|-+$/g, '')
+            .slice(0, 80) || `insight-${Date.now()}-${idx}`;
+
+        const diffObj = raw.standardDiff as { standard?: string; previousRequirement?: string; newUpdate?: string; workplaceImpact?: string } | undefined;
+        const validDiff =
+          diffObj && diffObj.standard && diffObj.previousRequirement && diffObj.newUpdate && diffObj.workplaceImpact
+            ? diffObj
+            : null;
+
+        candidates.push({
+          id: `ins-${Date.now().toString(36)}-${idx}`,
+          slug: cleanSlug,
+          metaTitle: String(raw.metaTitle || raw.headline || '').slice(0, 140),
+          metaDescription: String(raw.metaDescription || raw.summary || '').slice(0, 260),
+          headline: String(raw.headline || '').slice(0, 200),
+          summary: String(raw.summary || '').slice(0, 600),
+          category: raw.category || 'standards',
+          industries: Array.isArray(raw.industries) && raw.industries.length ? raw.industries : ['construction'],
+          interests: Array.isArray(raw.interests) && raw.interests.length ? raw.interests : ['osha_standards'],
+          publishDate: String(raw.publishDate || nowIso).slice(0, 30),
+          lastUpdatedAt: nowIso,
+          status: 'under_review',
+          scheduledAt: null,
+          isFeatured: false,
+          isWeeklyIncident: false,
+          relatedPodcastId: 'ws-01',
+          trustScore,
+          confidenceLevel,
+          preliminaryNotice: preliminaryNotice || '',
+          rejectedLowTrust: false,
+          sources: validSources,
+          reviewerName: req.verifiedUser?.displayName || 'مراجعة إدارة Safe Era',
+          facts: Array.isArray(raw.facts) ? (raw.facts as string[]).slice(0, 10) : [],
+          analysis: String(raw.analysis || ''),
+          hypotheses: Array.isArray(raw.hypotheses) ? (raw.hypotheses as string[]).slice(0, 8) : [],
+          whatHappened: String(raw.whatHappened || ''),
+          timeline: Array.isArray(raw.timeline) ? (raw.timeline as string[]).slice(0, 10) : [],
+          directCauses: Array.isArray(raw.directCauses) ? (raw.directCauses as string[]).slice(0, 8) : [],
+          contributingFactors: Array.isArray(raw.contributingFactors)
+            ? (raw.contributingFactors as string[]).slice(0, 8)
+            : [],
+          rootCauseNodes: Array.isArray(raw.rootCauseNodes) ? (raw.rootCauseNodes as unknown[]).slice(0, 12) : [],
+          correctiveActions: Array.isArray(raw.correctiveActions) ? (raw.correctiveActions as string[]).slice(0, 8) : [],
+          preventiveActions: Array.isArray(raw.preventiveActions) ? (raw.preventiveActions as string[]).slice(0, 8) : [],
+          lessonsLearned: Array.isArray(raw.lessonsLearned) ? (raw.lessonsLearned as string[]).slice(0, 8) : [],
+          executiveSummary: raw.executiveSummary || {
+            keyChange: String(raw.summary || '').slice(0, 180),
+            businessImpact: 'يتطلب مراجعة إجراءات الامتثال الميدانية.',
+            requiredAction: 'مراجعة تقييم المخاطر وتحديث تعليمات العمل.',
+          },
+          shortBulletin: String(raw.shortBulletin || ''),
+          podcastScript: String(raw.podcastScript || ''),
+          telegramPost: String(raw.telegramPost || ''),
+          socialSummary: String(raw.socialSummary || ''),
+          alertCategory: raw.alertCategory || 'global_bulletin',
+          alertPriority: raw.alertPriority || 'important',
+          watchStatus: 'active',
+          impactAnalysis: raw.impactAnalysis || {
+            whatChanged: String(raw.summary || ''),
+            whoAffected: 'فرق السلامة والمشرفين في المواقع الصناعية والإنشائية',
+            requiredActions: ['تحديث مصفوفة المخاطر HIRA', 'عقد محاضرة توعية قصيرة للعمال'],
+            deadline: 'تطبيق فوري خلال ٣٠ يوماً',
+            nonComplianceRisks: 'تعرض العاملين لمخاطر جسيمة ومخالفات تفتيش رسمية',
+            relatedStandards: ['OSHA', 'ISO 45001'],
+          },
+          standardDiff: validDiff,
+          revisionHistory: [
+            {
+              updatedAt: nowIso,
+              reason: 'تجميع آلي موثق بانتظار اعتماد المالك',
+              reviewerName: req.verifiedUser?.displayName || 'مجمّع Safe Era الآلي',
+            },
+          ],
+        });
+      }
+
+      res.json({
+        ok: true,
+        candidates,
+        rejectedCount: rejectedMessages.length,
+        rejectedMessages,
+        groundedLinksCount: verifiedGroundedList.length,
+      });
+    } catch (error) {
+      console.error('Insights auto-collect error:', error);
+      res.status(500).json({
+        error: error instanceof Error ? error.message : 'تعذر تشغيل خط التجميع التلقائي للأخبار.',
+      });
+    }
+  });
+
+  // Publish approved Insight / Compliance Alert to Telegram Channel + return 5-format status
+  app.post('/api/insights/publish-telegram', verifyFirebaseUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      if (!isVerifiedAdmin(req.verifiedUser)) {
+        res.status(403).json({ error: 'صلاحيات المالك مطلوبة للنشر التلقائي على تليغرام.' });
+        return;
+      }
+
+      const { headline, telegramPost, shortBulletin, slug, trustScore, alertPriority } = req.body || {};
+      const cleanHeadline = String(headline || '').trim();
+      if (!cleanHeadline) {
+        res.status(400).json({ error: 'عنوان التحليل مطلوب للنشر.' });
+        return;
+      }
+
+      const priorityBadge =
+        alertPriority === 'critical'
+          ? '🔴 تنبيه حرج وعاجل'
+          : alertPriority === 'important'
+            ? '🟠 تحديث تشريعي/معياري هام'
+            : '🟢 نشرة معرفة وتوعية';
+
+      const formattedMessage = [
+        `${priorityBadge} | Safe Era Insights Center`,
+        '',
+        `*${cleanHeadline}*`,
+        '',
+        String(telegramPost || shortBulletin || '').trim(),
+        '',
+        `🛡️ مؤشر الموثوقية: ${Number(trustScore || 90)}/100`,
+        slug ? `🔗 اقرأ التحليل الكامل على المنصة: ?insight=${encodeURIComponent(String(slug))}` : '',
+        '#SafeEra #السلامة_المهنية #HSE',
+      ]
+        .filter(Boolean)
+        .join('\n')
+        .slice(0, 3900);
+
+      const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
+      const channelId = process.env.TELEGRAM_CHANNEL_ID?.trim();
+
+      if (!token || !channelId) {
+        res.json({
+          ok: true,
+          dispatched: false,
+          configured: false,
+          formattedMessage,
+          message: 'تم اعتماد المنشور وتجهيز الصيغ الخمس. (أضف أسرار تليغرام للإرسال التلقائي المباشر).',
+        });
+        return;
+      }
+
+      const tgRes = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: channelId,
+          text: formattedMessage,
+          parse_mode: 'Markdown',
+        }),
+      });
+      const tgJson = (await tgRes.json().catch(() => ({}))) as {
+        ok?: boolean;
+        description?: string;
+        result?: { message_id?: number };
+      };
+
+      if (!tgRes.ok || !tgJson.ok) {
+        res.status(502).json({
+          ok: false,
+          dispatched: false,
+          configured: true,
+          error: tgJson.description || 'تعذر إرسال النشرة لقناة تليغرام.',
+        });
+        return;
+      }
+
+      res.json({
+        ok: true,
+        dispatched: true,
+        configured: true,
+        telegramMessageId: tgJson.result?.message_id ?? null,
+        formattedMessage,
+        message: 'تم اعتماد المقال ونشر النشرة التلقائية على قناة تليغرام ✅',
+      });
+    } catch (error) {
+      console.error('Insights Telegram dispatch error:', error);
+      res.status(500).json({
+        error: error instanceof Error ? error.message : 'تعذر النشر على تليغرام.',
       });
     }
   });

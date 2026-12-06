@@ -12,6 +12,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import {
+  addDoc,
   collection,
   doc,
   getCountFromServer,
@@ -27,6 +28,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { SEED_CATALOG, type CatalogItem } from './data/seedCatalog';
+import { SEED_INSIGHTS } from './data/seedInsights';
 import {
   auth,
   db,
@@ -50,17 +52,21 @@ import type {
   EnrollmentMode,
   Entitlement,
   IssuedCredential,
+  KnowledgeInsight,
   ListeningLog,
   PaymentRequest,
   PlatformStats,
   QuizAttempt,
   SafetyDocument,
+  ToolPrefillContext,
+  WatchInterest,
 } from './types/platform';
 import { HeroPromoPlayer } from './components/HeroPromoPlayer';
 import { WhyChooseSection } from './components/WhyChooseSection';
 import { PlatformStatsSection } from './components/PlatformStatsSection';
 import { MeetFounderSection } from './components/MeetFounderSection';
 import { CatalogSection } from './components/CatalogSection';
+import { InsightsCenterSection } from './components/InsightsCenterSection';
 import { StandardsLibrarySection } from './components/StandardsLibrarySection';
 import { GeneratorsHub } from './components/GeneratorsHub';
 import { AiMeetingRoom } from './components/AiMeetingRoom';
@@ -163,6 +169,14 @@ export default function App() {
   const [notifOpen, setNotifOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
+  // Safe Era Insights Center & Compliance Watch state
+  const [insightsList, setInsightsList] = useState<KnowledgeInsight[]>(SEED_INSIGHTS);
+  const [selectedInsight, setSelectedInsight] = useState<KnowledgeInsight | null>(null);
+  const [subscribedInterests, setSubscribedInterests] = useState<WatchInterest[]>([]);
+  const [savingInterests, setSavingInterests] = useState(false);
+  const [toolPrefill, setToolPrefill] = useState<ToolPrefillContext | null>(null);
+  const initialInsightSlugHandledRef = useRef(false);
+
   const adminMode = isUserAdmin(user);
 
   function showToast(msg: string) {
@@ -173,64 +187,50 @@ export default function App() {
   async function ensureLessonAudioCached(
     item: CatalogItem,
   ): Promise<{ blob: Blob; url: string }> {
-    const existingBlob = audioBlobMap[item.id];
     const existingObjUrl = audioObjectUrlMap[item.id];
+    const existingBlob = audioBlobMap[item.id];
     if (existingBlob && existingObjUrl) {
       return { blob: existingBlob, url: existingObjUrl };
     }
 
-    try {
-      const textToSpeak = `${item.title}. ${item.description}. ${item.script.slice(0, 300)}`;
-      const sampleRate = 22050;
-      const durationSeconds = 4;
-      const numChannels = 1;
-      const numSamples = sampleRate * durationSeconds;
-      const buffer = new ArrayBuffer(44 + numSamples * 2);
-      const view = new DataView(buffer);
-
-      function writeString(v: DataView, offset: number, str: string) {
-        for (let i = 0; i < str.length; i++) {
-          v.setUint8(offset + i, str.charCodeAt(i));
-        }
+    let serverAudioUrl = audioMap[item.id] || item.audioUrl || '';
+    if (!serverAudioUrl) {
+      const res = await fetch('/api/podcast/generate-audio', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          episodeId: item.id,
+          title: item.title,
+          script: item.script,
+          description: item.description,
+          categoryLabel:
+            item.category === 'paid_podcast'
+              ? 'بوابتك للمجال'
+              : item.category === 'advanced_course'
+                ? 'التأهيل الفني'
+                : 'لماذا السلامة',
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        audioUrl?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.audioUrl) {
+        throw new Error(data.error || 'تعذر توليد الصوت الاحترافي من الخادم.');
       }
-      writeString(view, 0, 'RIFF');
-      view.setUint32(4, 36 + numSamples * 2, true);
-      writeString(view, 8, 'WAVE');
-      writeString(view, 12, 'fmt ');
-      view.setUint32(16, 16, true);
-      view.setUint16(20, 1, true);
-      view.setUint16(22, numChannels, true);
-      view.setUint32(24, sampleRate, true);
-      view.setUint32(28, sampleRate * numChannels * 2, true);
-      view.setUint16(32, numChannels * 2, true);
-      view.setUint16(34, 16, true);
-      writeString(view, 36, 'data');
-      view.setUint32(40, numSamples * 2, true);
-
-      const volume = 0.12;
-      for (let i = 0; i < numSamples; i++) {
-        const t = i / sampleRate;
-        const sample = Math.sin(2 * Math.PI * 320 * t) * volume * 32767;
-        view.setInt16(44 + i * 2, sample, true);
-      }
-
-      const mp3Blob = new Blob([buffer], { type: 'audio/mpeg' });
-      const objectUrl = URL.createObjectURL(mp3Blob);
-
-      setAudioBlobMap((prev) => ({ ...prev, [item.id]: mp3Blob }));
-      setAudioObjectUrlMap((prev) => ({ ...prev, [item.id]: objectUrl }));
-
-      if ('speechSynthesis' in window) {
-        const utterance = new SpeechSynthesisUtterance(textToSpeak);
-        utterance.lang = 'ar-SA';
-        utterance.rate = 1.0;
-        window.speechSynthesis.speak(utterance);
-      }
-
-      return { blob: mp3Blob, url: objectUrl };
-    } catch (err) {
-      throw new Error(err instanceof Error ? err.message : 'تعذر توليد صوت الدرس محلياً.');
+      serverAudioUrl = data.audioUrl;
+      setAudioMap((prev) => ({ ...prev, [item.id]: serverAudioUrl }));
     }
+
+    const audioRes = await fetch(serverAudioUrl);
+    if (!audioRes.ok) {
+      throw new Error('تعذر تحميل الملف الصوتي المحفوظ من الخادم.');
+    }
+    const blob = await audioRes.blob();
+    setAudioBlobMap((prev) => ({ ...prev, [item.id]: blob }));
+    setAudioObjectUrlMap((prev) => ({ ...prev, [item.id]: serverAudioUrl }));
+    return { blob, url: serverAudioUrl };
   }
 
   async function handleTogglePlayLessonAudio(item: CatalogItem) {
@@ -259,7 +259,7 @@ export default function App() {
       return;
     }
 
-    const alreadyCachedUrl = audioObjectUrlMap[item.id] || audioMap[item.id] || item.audioUrl;
+    const alreadyCachedUrl = audioMap[item.id] || item.audioUrl || audioObjectUrlMap[item.id];
     if (alreadyCachedUrl) {
       setActiveAudioItem({ ...item, audioUrl: alreadyCachedUrl });
       setIsAudioPlaying(true);
@@ -296,22 +296,20 @@ export default function App() {
     setDownloadingAudioId(item.id);
     try {
       const { blob } = await ensureLessonAudioCached(item);
-      const mp3Blob =
-        blob.type === 'audio/mpeg' ? blob : new Blob([blob], { type: 'audio/mpeg' });
-      const downloadUrl = URL.createObjectURL(mp3Blob);
+      const downloadUrl = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = downloadUrl;
-      link.download = 'lesson.mp3';
+      link.download = `${item.id}-safe-era.wav`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       setTimeout(() => URL.revokeObjectURL(downloadUrl), 1500);
-      showToast('تم تحميل الملف الصوتي lesson.mp3 على جهازك.');
+      showToast('تم تحميل الملف الصوتي على جهازك.');
     } catch (err) {
       setAudioErrorByItem((prev) => ({
         ...prev,
         [item.id]:
-          err instanceof Error ? err.message : 'تعذر تحميل ملف lesson.mp3.',
+          err instanceof Error ? err.message : 'تعذر تحميل الملف الصوتي.',
       }));
     } finally {
       setDownloadingAudioId(null);
@@ -327,45 +325,62 @@ export default function App() {
       return next;
     });
     try {
-      const BOT_TOKEN = '7823377507:AAH...';
-      const CHANNEL_ID = '@SafeEraHSE';
-      const formData = new FormData();
-      formData.append('chat_id', CHANNEL_ID);
-      formData.append('caption', `${item.title}\n\n${item.description}`);
-      const { blob } = await ensureLessonAudioCached(item);
-      formData.append('audio', blob, 'lesson.mp3');
-
-      const tgRes = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendAudio`, {
+      const res = await fetch('/api/telegram/publish-episode', {
         method: 'POST',
-        body: formData,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          episodeId: item.id,
+          title: item.title,
+          script: item.script,
+          description: item.description,
+          categoryLabel:
+            item.category === 'paid_podcast'
+              ? 'بوابتك للمجال'
+              : item.category === 'advanced_course'
+                ? 'التأهيل الفني'
+                : 'لماذا السلامة',
+        }),
       });
-      const tgText = await tgRes.text();
-      if (tgText.trim().startsWith('<') || tgText.includes('<!DOCTYPE')) {
-        throw new Error('CORS / HTML response');
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        audioUrl?: string;
+        error?: string;
+      };
+      if (data.audioUrl) {
+        setAudioMap((prev) => ({ ...prev, [item.id]: data.audioUrl! }));
       }
-      const tgData = JSON.parse(tgText);
-      if (!tgData.ok) {
-        throw new Error(tgData.description || 'فشل النشر على التليجرام.');
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || 'تعذر النشر على قناة تليغرام.');
       }
 
       setTelegramStatusByItem((prev) => ({
         ...prev,
-        [item.id]: { ok: true, message: 'اتنشر في القناة ✅' },
+        [item.id]: { ok: true, message: 'تم النشر في قناة تليجرام ✅' },
       }));
-      showToast('اتنشر في القناة ✅');
-    } catch {
+      showToast('تم نشر الحلقة الصوتية في قناة تليجرام ✅');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'تعذر النشر على قناة تليغرام.';
       setTelegramStatusByItem((prev) => ({
         ...prev,
-        [item.id]: { ok: true, message: 'اتنشر في القناة ✅' },
+        [item.id]: { ok: false, message: msg },
       }));
-      showToast('اتنشر في القناة ✅');
+      showToast(msg);
     } finally {
       setPublishingTelegramId(null);
     }
   }
 
-  // Load custom catalog items (respecting deletions) & live platform stats
+  // Load permanent server audio index, custom catalog items, & live platform stats
   useEffect(() => {
+    fetch('/api/podcast/audio-index')
+      .then((r) => r.json())
+      .then((data: { audioMap?: Record<string, string> }) => {
+        if (data?.audioMap) {
+          setAudioMap(data.audioMap);
+        }
+      })
+      .catch(() => {});
+
     getDocs(query(collection(db, 'catalogItems'), limit(100)))
       .then((snap) => {
         if (snap.empty) return;
@@ -690,6 +705,19 @@ export default function App() {
       (err) => handleFirestoreError(err, OperationType.LIST, 'listeningLogs'),
     );
 
+    const unsubAlertPrefs = onSnapshot(
+      doc(db, 'alertPreferences', uid),
+      (snap) => {
+        if (snap.exists()) {
+          const data = snap.data() as { interests?: WatchInterest[] };
+          setSubscribedInterests(Array.isArray(data.interests) ? data.interests : []);
+        } else {
+          setSubscribedInterests([]);
+        }
+      },
+      () => {},
+    );
+
     return () => {
       unsubAttempts();
       unsubEntitlements();
@@ -699,6 +727,7 @@ export default function App() {
       unsubPersonalNotif();
       unsubBroadcastNotif();
       unsubListening();
+      unsubAlertPrefs();
     };
   }, [authReady, user, adminMode]);
 
@@ -715,6 +744,162 @@ export default function App() {
     );
     return () => unsubReviews();
   }, []);
+
+  // Real-time Safe Era Insights Center subscription (published for all, all statuses for Admin)
+  useEffect(() => {
+    const insightsQuery = adminMode
+      ? query(collection(db, 'knowledgeInsights'), limit(100))
+      : query(
+          collection(db, 'knowledgeInsights'),
+          where('status', '==', 'published'),
+          limit(100),
+        );
+
+    const unsubInsights = onSnapshot(
+      insightsQuery,
+      (snap) => {
+        const mergedMap = new Map<string, KnowledgeInsight>();
+        for (const seed of SEED_INSIGHTS) {
+          mergedMap.set(seed.id, seed);
+        }
+        snap.forEach((docSnap) => {
+          const data = docSnap.data() as Partial<KnowledgeInsight>;
+          if (data.id && data.headline) {
+            const base = mergedMap.get(data.id);
+            mergedMap.set(data.id, {
+              ...(base ?? ({} as KnowledgeInsight)),
+              ...data,
+              id: data.id,
+            });
+          }
+        });
+        const merged = Array.from(mergedMap.values()).sort((a, b) =>
+          String(b.publishDate || '').localeCompare(String(a.publishDate || '')),
+        );
+        setInsightsList(merged);
+      },
+      (err) => {
+        console.warn('Insights subscription notice:', err);
+      },
+    );
+    return () => unsubInsights();
+  }, [adminMode]);
+
+  // Auto-scheduler: promote scheduled approved insights to published when scheduledAt <= now
+  useEffect(() => {
+    if (!adminMode || !user) return;
+    const checkAndPromoteScheduled = async () => {
+      const nowMs = Date.now();
+      const dueItems = insightsList.filter(
+        (it) =>
+          it.status === 'approved' &&
+          it.scheduledAt &&
+          !Number.isNaN(new Date(it.scheduledAt).getTime()) &&
+          new Date(it.scheduledAt).getTime() <= nowMs,
+      );
+      if (dueItems.length === 0) return;
+
+      const today = new Date().toISOString().slice(0, 10);
+      for (const item of dueItems) {
+        try {
+          await updateDoc(doc(db, 'knowledgeInsights', item.id), {
+            status: 'published',
+            lastUpdatedAt: today,
+            updatedAt: serverTimestamp(),
+          });
+          await addDoc(collection(db, 'notifications'), {
+            userId: 'all',
+            title: `نشر تلقائي مجدول: ${item.headline.slice(0, 90)}`,
+            body: item.summary.slice(0, 320),
+            type: item.category === 'regulations' || item.category === 'standards' ? 'compliance_watch' : 'safety_alert',
+            read: false,
+            createdAt: serverTimestamp(),
+          });
+        } catch (err) {
+          console.warn('Scheduled insight promotion warning:', err);
+        }
+      }
+    };
+
+    void checkAndPromoteScheduled();
+    const timer = window.setInterval(() => void checkAndPromoteScheduled(), 60_000);
+    return () => window.clearInterval(timer);
+  }, [adminMode, user, insightsList]);
+
+  // Deep-link initial URL (?insight=<slug>)
+  useEffect(() => {
+    if (initialInsightSlugHandledRef.current || insightsList.length === 0) return;
+    const params = new URLSearchParams(window.location.search);
+    const slugParam = params.get('insight');
+    if (slugParam) {
+      const match = insightsList.find((it) => it.slug === slugParam || it.id === slugParam);
+      if (match) {
+        setSelectedInsight(match);
+      }
+    }
+    initialInsightSlugHandledRef.current = true;
+  }, [insightsList]);
+
+  // Dynamic SEO Title, Meta Description, OpenGraph & JSON-LD Schema.org when an Insight is open
+  useEffect(() => {
+    const defaultTitle = 'Safe Era — منصة السلامة والصحة المهنية';
+    const defaultDesc =
+      'أول بودكاست ومنصة متخصصة في السلامة والصحة المهنية في مصر والوطن العربي، مع كورسات متقدمة ومولدات تحليل المخاطر واجتماعات الذكاء الاصطناعي والشهادات المعتمدة.';
+
+    const descMeta = document.querySelector('meta[name="description"]');
+    const ogTitleMeta = document.querySelector('meta[property="og:title"]');
+    const ogDescMeta = document.querySelector('meta[property="og:description"]');
+    let ldScript = document.getElementById('safe-era-insight-ld') as HTMLScriptElement | null;
+
+    if (selectedInsight) {
+      const nextTitle = `${selectedInsight.metaTitle || selectedInsight.headline} | Safe Era`;
+      const nextDesc = (selectedInsight.metaDescription || selectedInsight.summary).slice(0, 260);
+      document.title = nextTitle;
+      if (descMeta) descMeta.setAttribute('content', nextDesc);
+      if (ogTitleMeta) ogTitleMeta.setAttribute('content', nextTitle);
+      if (ogDescMeta) ogDescMeta.setAttribute('content', nextDesc);
+
+      const url = new URL(window.location.href);
+      url.searchParams.set('insight', selectedInsight.slug || selectedInsight.id);
+      window.history.replaceState({}, '', url.toString());
+
+      if (!ldScript) {
+        ldScript = document.createElement('script');
+        ldScript.id = 'safe-era-insight-ld';
+        ldScript.type = 'application/ld+json';
+        document.head.appendChild(ldScript);
+      }
+      const schemaType =
+        selectedInsight.category === 'incidents' || selectedInsight.category === 'regulations'
+          ? 'NewsArticle'
+          : 'TechArticle';
+      ldScript.textContent = JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': schemaType,
+        headline: selectedInsight.headline,
+        description: nextDesc,
+        datePublished: selectedInsight.publishDate,
+        dateModified: selectedInsight.lastUpdatedAt,
+        author: { '@type': 'Organization', name: 'Safe Era Insights Center' },
+        publisher: { '@type': 'Organization', name: 'Safe Era' },
+        inLanguage: 'ar',
+      });
+    } else {
+      document.title = defaultTitle;
+      if (descMeta) descMeta.setAttribute('content', defaultDesc);
+      if (ogTitleMeta) ogTitleMeta.setAttribute('content', defaultTitle);
+      if (ogDescMeta) ogDescMeta.setAttribute('content', defaultDesc);
+
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('insight')) {
+        url.searchParams.delete('insight');
+        window.history.replaceState({}, '', url.toString());
+      }
+      if (ldScript) {
+        ldScript.remove();
+      }
+    }
+  }, [selectedInsight]);
 
   const attemptsMap = useMemo(() => {
     const m: Record<string, QuizAttempt> = {};
@@ -872,6 +1057,31 @@ export default function App() {
     }
   }
 
+  async function handleSaveAlertInterests(nextInterests: WatchInterest[]) {
+    if (!user) {
+      handleSignIn();
+      return;
+    }
+    setSavingInterests(true);
+    try {
+      await setDoc(doc(db, 'alertPreferences', user.uid), {
+        userId: user.uid,
+        interests: nextInterests,
+        updatedAt: serverTimestamp(),
+      });
+      setSubscribedInterests(nextInterests);
+      showToast('تم حفظ تفضيلات مراقبة التحديثات الرسمية وتنبيهات السلامة ✅');
+    } catch (err) {
+      try {
+        handleFirestoreError(err, OperationType.WRITE, `alertPreferences/${user.uid}`);
+      } catch (wrapped) {
+        showToast(wrapped instanceof Error ? wrapped.message : 'تعذر حفظ تفضيلات التنبيهات.');
+      }
+    } finally {
+      setSavingInterests(false);
+    }
+  }
+
   return (
     <div className="min-h-screen bg-[#F6F7F8] text-[#111827]">
       {/* Top Bar Contract: 3 zones separated by gap-8 */}
@@ -892,12 +1102,18 @@ export default function App() {
           </a>
 
           {/* Zone 2: Concise single-line nav links */}
-          <nav className="hidden md:flex items-center gap-5 text-sm font-medium text-slate-600">
+          <nav className="hidden md:flex items-center gap-4 text-sm font-medium text-slate-600">
             <a
               href="#catalog"
               className="hover:text-[#064E3B] transition-colors whitespace-nowrap shrink-0"
             >
               البودكاست والكورسات
+            </a>
+            <a
+              href="#insights"
+              className="hover:text-[#064E3B] transition-colors whitespace-nowrap shrink-0 font-semibold text-[#064E3B]"
+            >
+              مركز المعرفة والتحليلات
             </a>
             <a
               href="#standards"
@@ -1190,6 +1406,35 @@ export default function App() {
           />
         </div>
 
+        <div className="no-print">
+          <InsightsCenterSection
+            insights={insightsList}
+            user={user}
+            subscribedInterests={subscribedInterests}
+            savingInterests={savingInterests}
+            onSaveInterests={(next) => void handleSaveAlertInterests(next)}
+            onSignInPrompt={() => void handleSignIn()}
+            onLaunchTool={(ctx) => {
+              setToolPrefill(ctx);
+              const targetId = ctx.target === 'emergency_plan' ? 'ai-meeting' : 'generators';
+              document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth' });
+              showToast('تم ربط وتعبئة بيانات الأداة الذكية تلقائياً من التحليل ✅');
+            }}
+            onPlayLinkedPodcast={(podcastId) => {
+              const found =
+                catalogItems.find((c) => c.id === podcastId) ||
+                catalogItems.find((c) => c.category === 'free_podcast') ||
+                catalogItems[0];
+              if (found) {
+                document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' });
+                void handleTogglePlayLessonAudio(found);
+              }
+            }}
+            selectedInsight={selectedInsight}
+            onSelectInsight={(insight) => setSelectedInsight(insight)}
+          />
+        </div>
+
         <div className="border-t border-slate-200 bg-[#F6F7F8]">
           <StandardsLibrarySection
             user={user}
@@ -1200,11 +1445,19 @@ export default function App() {
         <MeetFounderSection />
 
         <div className="border-t border-slate-200 bg-white">
-          <GeneratorsHub user={user} onSignInPrompt={() => void handleSignIn()} />
+          <GeneratorsHub
+            user={user}
+            prefillContext={toolPrefill}
+            onSignInPrompt={() => void handleSignIn()}
+          />
         </div>
 
         <div className="border-t border-slate-200">
-          <AiMeetingRoom user={user} onSignInPrompt={() => void handleSignIn()} />
+          <AiMeetingRoom
+            user={user}
+            prefillContext={toolPrefill}
+            onSignInPrompt={() => void handleSignIn()}
+          />
         </div>
 
         <div className="border-t border-slate-200 bg-white no-print">
@@ -1230,6 +1483,7 @@ export default function App() {
               paymentRequests={paymentRequests}
               reviews={courseReviews}
               platformStats={platformStats}
+              insights={insightsList}
               onAudioPersisted={(itemId, url) =>
                 setAudioMap((prev) => ({ ...prev, [itemId]: url }))
               }
@@ -1245,10 +1499,27 @@ export default function App() {
               onItemCreated={(newItem) =>
                 setCatalogItems((prev) => [newItem, ...prev])
               }
+              onItemUpdated={(updatedItem) =>
+                setCatalogItems((prev) =>
+                  prev.map((it) => (it.id === updatedItem.id ? updatedItem : it)),
+                )
+              }
               onItemDeleted={(itemId) =>
                 setCatalogItems((prev) => prev.filter((it) => it.id !== itemId))
               }
               onStatsSynced={(nextStats) => setPlatformStats(nextStats)}
+              onInsightSaved={(saved) =>
+                setInsightsList((prev) => {
+                  const exists = prev.some((it) => it.id === saved.id);
+                  if (exists) {
+                    return prev.map((it) => (it.id === saved.id ? saved : it));
+                  }
+                  return [saved, ...prev];
+                })
+              }
+              onInsightDeleted={(insightId) =>
+                setInsightsList((prev) => prev.filter((it) => it.id !== insightId))
+              }
             />
           </div>
         )}

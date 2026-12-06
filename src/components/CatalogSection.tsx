@@ -395,7 +395,10 @@ export function CatalogSection({
             const pendingPayment = paymentsByItem[item.id];
             const credential = credentialsMap[item.id];
             const isCourse = item.category === 'advanced_course';
-            const courseLocked = isCourse && !entitlement;
+            const isFreeAutoCert =
+              item.category === 'free_podcast' ||
+              (Number(item.priceEgp || 0) === 0 && Number(item.credentialFeeEgp || 0) === 0);
+            const courseLocked = isCourse && !entitlement && !isFreeAutoCert;
             const wrongCount = attempt?.wrongQuestionIds?.length || 0;
             const itemReviews = reviewsByItem[item.id] || [];
             const avgRating =
@@ -505,7 +508,16 @@ export function CatalogSection({
 
                 {/* Progress / Fee Row */}
                 <div className="pt-4 border-t border-slate-100 space-y-3">
-                  {isCourse ? (
+                  {isFreeAutoCert ? (
+                    <div className="flex items-center justify-between text-xs bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
+                      <span className="text-[#064E3B] font-semibold">
+                        برنامج مجاني بالكامل:
+                      </span>
+                      <span className="font-bold text-[#064E3B]">
+                        شهادة فورية مجاناً عند اجتياز ٨٠٪
+                      </span>
+                    </div>
+                  ) : isCourse ? (
                     <div className="space-y-1.5 bg-[#F6F7F8] border border-slate-200 rounded-lg p-3 text-xs">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-slate-600">باقة القراءة والاستماع الذاتي:</span>
@@ -557,7 +569,7 @@ export function CatalogSection({
                     </div>
                   )}
 
-                  {attempt?.passed && !credential && !entitlement && (
+                  {attempt?.passed && !credential && !entitlement && !isFreeAutoCert && (
                     <div className="text-xs text-[#064E3B] bg-[#064E3B]/5 border border-[#064E3B]/20 rounded-lg px-3 py-2 flex items-center gap-1.5">
                       <CheckCircle2 className="w-4 h-4 shrink-0" />
                       <span>تم اجتياز الاختبار — بانتظار سداد رسوم الاعتماد</span>
@@ -705,7 +717,7 @@ export function CatalogSection({
                         <Award className="w-4 h-4" />
                         <span>تحميل الشهادة + الكارنيه + استيكر الخوذة</span>
                       </button>
-                    ) : !entitlement ? (
+                    ) : !entitlement && !isFreeAutoCert ? (
                       isCourse ? (
                         <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-2">
                           <button
@@ -784,7 +796,7 @@ export function CatalogSection({
           item={gatewayItem}
           user={user}
           userName={userName}
-          studentCode={studentCode || 'SE-USR-94821'}
+          studentCode={studentCode || '821'}
           credential={credentialsMap[gatewayItem.id]}
           attempt={attemptsMap[gatewayItem.id]}
           entitlement={entitlementsMap[gatewayItem.id]}

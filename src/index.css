@@ -1,4 +1,30 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@keyframes safe-era-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(50%);
+  }
+}
+
+.safe-era-ticker-track {
+  display: flex;
+  width: max-content;
+  animation: safe-era-marquee 42s linear infinite;
+}
+
+.safe-era-ticker:hover .safe-era-ticker-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .safe-era-ticker-track {
+    animation: none;
+  }
+}
 
 @layer base {
   :root {

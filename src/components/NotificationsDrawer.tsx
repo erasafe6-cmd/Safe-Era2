@@ -57,11 +57,23 @@ export function NotificationsDrawer({
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-slate-900">{n.title}</span>
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      {n.type === 'compliance_watch' && (
+                        <span className="px-1.5 py-0.5 rounded bg-[#0F172A] text-[#E5C158] text-[10px] font-bold shrink-0">
+                          امتثال
+                        </span>
+                      )}
+                      {n.type === 'safety_alert' && (
+                        <span className="px-1.5 py-0.5 rounded bg-red-50 border border-red-200 text-red-700 text-[10px] font-bold shrink-0">
+                          تنبيه سلامة
+                        </span>
+                      )}
+                      <span className="text-xs font-bold text-slate-900 truncate">{n.title}</span>
+                    </div>
                     {isRead ? (
                       <CheckCheck className="w-4 h-4 text-slate-400 shrink-0" />
                     ) : (
-                      <span className="text-[11px] font-semibold text-[#064E3B]">جديد</span>
+                      <span className="text-[11px] font-semibold text-[#064E3B] shrink-0">جديد</span>
                     )}
                   </div>
                   <p className="text-xs text-slate-600 leading-relaxed">{n.body}</p>

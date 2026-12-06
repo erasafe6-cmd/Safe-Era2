@@ -10,6 +10,7 @@
         "email": { "type": "string", "format": "email", "maxLength": 160 },
         "role": { "type": "string", "enum": ["member", "admin"] },
         "specialty": { "type": "string", "maxLength": 120 },
+        "studentCode": { "type": "string", "maxLength": 10 },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -110,6 +111,9 @@
       "properties": {
         "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "userName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "certEnglishName": { "type": "string", "maxLength": 120 },
+        "studentCode": { "type": "string", "maxLength": 10 },
+        "compositeCode": { "type": "string", "maxLength": 20 },
         "itemId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "itemTitle": { "type": "string", "minLength": 1, "maxLength": 200 },
         "category": { "type": "string", "enum": ["free_podcast", "paid_podcast", "advanced_course"] },
@@ -142,7 +146,7 @@
         "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
         "title": { "type": "string", "minLength": 1, "maxLength": 160 },
         "body": { "type": "string", "minLength": 1, "maxLength": 500 },
-        "type": { "type": "string", "enum": ["podcast", "telegram", "payment", "credential", "system"] },
+        "type": { "type": "string", "enum": ["podcast", "telegram", "payment", "credential", "system", "safety_alert", "compliance_watch"] },
         "read": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
@@ -188,6 +192,73 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["subscribersCount", "certificatesCount", "baselineTrainingHours", "updatedAt"]
+    },
+    "KnowledgeInsight": {
+      "title": "KnowledgeInsight",
+      "description": "Verified HSE Insight, Accident Investigation, Standards Update, or Official Compliance Alert managed with moderation workflow",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "metaTitle": { "type": "string", "maxLength": 180 },
+        "metaDescription": { "type": "string", "maxLength": 360 },
+        "headline": { "type": "string", "minLength": 4, "maxLength": 240 },
+        "summary": { "type": "string", "minLength": 8, "maxLength": 1500 },
+        "coverImage": { "type": "string", "maxLength": 400 },
+        "category": { "type": "string", "enum": ["incidents", "standards", "regulations", "case_studies", "lessons", "statistics"] },
+        "industries": { "type": "array" },
+        "interests": { "type": "array" },
+        "publishDate": { "type": "string", "maxLength": 64 },
+        "lastUpdatedAt": { "type": "string", "maxLength": 64 },
+        "status": { "type": "string", "enum": ["draft", "under_review", "approved", "published"] },
+        "scheduledAt": { "type": "string", "maxLength": 64 },
+        "isFeatured": { "type": "boolean" },
+        "isWeeklyIncident": { "type": "boolean" },
+        "relatedPodcastId": { "type": "string", "maxLength": 64 },
+        "trustScore": { "type": "number" },
+        "confidenceLevel": { "type": "string", "enum": ["high", "medium", "developing"] },
+        "preliminaryNotice": { "type": "string", "maxLength": 200 },
+        "rejectedLowTrust": { "type": "boolean" },
+        "sources": { "type": "array" },
+        "reviewerName": { "type": "string", "maxLength": 140 },
+        "facts": { "type": "array" },
+        "analysis": { "type": "string", "maxLength": 4000 },
+        "hypotheses": { "type": "array" },
+        "whatHappened": { "type": "string", "maxLength": 3000 },
+        "timeline": { "type": "array" },
+        "directCauses": { "type": "array" },
+        "contributingFactors": { "type": "array" },
+        "rootCauseNodes": { "type": "array" },
+        "correctiveActions": { "type": "array" },
+        "preventiveActions": { "type": "array" },
+        "lessonsLearned": { "type": "array" },
+        "executiveSummary": { "type": "object" },
+        "shortBulletin": { "type": "string", "maxLength": 1500 },
+        "podcastScript": { "type": "string", "maxLength": 6000 },
+        "telegramPost": { "type": "string", "maxLength": 2500 },
+        "socialSummary": { "type": "string", "maxLength": 1500 },
+        "alertCategory": { "type": "string", "enum": ["major_incident", "osha_update", "iso_update", "nfpa_update", "labor_law", "chemical_alert", "construction_alert", "electrical_alert", "global_bulletin"] },
+        "alertPriority": { "type": "string", "enum": ["critical", "important", "informational"] },
+        "watchStatus": { "type": "string", "enum": ["active", "archived", "superseded"] },
+        "impactAnalysis": { "type": "object" },
+        "standardDiff": { "type": "object" },
+        "weeklyQuiz": { "type": "array" },
+        "revisionHistory": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "slug", "headline", "summary", "category", "status", "trustScore", "confidenceLevel", "alertCategory", "alertPriority", "watchStatus", "createdAt", "updatedAt"]
+    },
+    "AlertPreferences": {
+      "title": "AlertPreferences",
+      "description": "Subscriber industry and standards alert subscription interests",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "interests": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "interests", "updatedAt"]
     }
   },
   "firestore": {
@@ -234,6 +305,14 @@
     "/platformStats/{statId}": {
       "schema": { "$ref": "#/entities/PlatformStats" },
       "description": "Public aggregate metrics summary document (public)"
+    },
+    "/knowledgeInsights/{insightId}": {
+      "schema": { "$ref": "#/entities/KnowledgeInsight" },
+      "description": "Verified Safe Era Insights articles, investigations, standards updates, and compliance alerts"
+    },
+    "/alertPreferences/{userId}": {
+      "schema": { "$ref": "#/entities/AlertPreferences" },
+      "description": "Personalized safety and regulatory alert subscription preferences per user"
     }
   }
 }

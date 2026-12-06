@@ -1,9 +1,14 @@
-import { useState } from 'react';
-import { Award, BadgeCheck, BookOpenCheck, FileText, RefreshCw, ShieldCheck, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Award, BadgeCheck, BookOpenCheck, Eye, FileText, RefreshCw, ShieldCheck, X } from 'lucide-react';
 import type { CatalogItem } from '../data/seedCatalog';
 import type { IssuedCredential, QuizAttempt, SafetyDocument } from '../types/platform';
 import type { User } from '../lib/firebase';
 import { CourseStudyPackPanel } from './CourseStudyPackPanel';
+import {
+  renderCertificatePng,
+  renderHelmetStickerPng,
+  renderIdCardPng,
+} from '../utils/credentialRenderer';
 
 interface CredentialsWalletProps {
   user: User | null;
@@ -16,6 +21,21 @@ interface CredentialsWalletProps {
   onOpenCredential: (cred: IssuedCredential) => void;
   onResumeQuiz: (item: CatalogItem) => void;
 }
+
+const SAMPLE_CREDENTIAL: IssuedCredential = {
+  id: 'sample-showcase-ws-821',
+  userId: 'sample',
+  userName: 'م. أحمد خالد المنصوري',
+  certEnglishName: 'AHMED KHALED ELMANSOURY',
+  studentCode: '821',
+  compositeCode: 'WS-821',
+  itemId: 'ws-01',
+  itemTitle: 'لماذا السلامة؟ — العمل الآمن في المرتفعات',
+  category: 'free_podcast',
+  credentialCode: 'WS',
+  specialtyTitle: 'العمل الآمن في المرتفعات والحماية من السقوط (OSHA 1926)',
+  serialNumber: 'SE-2026-WS-821',
+};
 
 export function CredentialsWallet({
   user,
@@ -32,6 +52,44 @@ export function CredentialsWallet({
     item: CatalogItem;
     cred: IssuedCredential;
   } | null>(null);
+  const [showcaseTab, setShowcaseTab] = useState<'certificate' | 'id_card' | 'helmet_sticker'>(
+    'certificate',
+  );
+  const [showcasePreviews, setShowcasePreviews] = useState<{
+    certificate?: string;
+    id_card?: string;
+    helmet_sticker?: string;
+  }>({});
+
+  useEffect(() => {
+    let active = true;
+    // Generate crisp live sample showcase canvases once on mount
+    const samplePhotoSvg =
+      'data:image/svg+xml;utf8,' +
+      encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="280" viewBox="0 0 240 280"><rect width="240" height="280" fill="#1E293B"/><circle cx="120" cy="96" r="44" fill="#94A3B8"/><path d="M40 265 C40 198 200 198 200 265" fill="#64748B"/><path d="M72 78 C72 44 168 44 168 78 L176 84 L64 84 Z" fill="#EAB308"/><rect x="108" y="42" width="24" height="32" rx="4" fill="#CA8A04"/></svg>`,
+      );
+
+    Promise.all([
+      renderCertificatePng(SAMPLE_CREDENTIAL),
+      renderIdCardPng({ ...SAMPLE_CREDENTIAL, userPhotoUrl: samplePhotoSvg }),
+      renderHelmetStickerPng(SAMPLE_CREDENTIAL),
+    ])
+      .then(([cert, idCard, sticker]) => {
+        if (!active) return;
+        setShowcasePreviews({
+          certificate: cert,
+          id_card: idCard,
+          helmet_sticker: sticker,
+        });
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const pendingMistakeAttempts = attempts.filter(
     (a) => !a.passed && a.wrongQuestionIds.length > 0,
   );
@@ -46,6 +104,93 @@ export function CredentialsWallet({
           تُحفظ هنا جميع الشهادات المعتمدة وكارنيهات Safe Era واستيكرات الخوذة الصادرة لك،
           إضافة إلى الاختبارات التي تحتاج لتصحيح نقاطها ووثائق المخاطر وخطط الطوارئ.
         </p>
+      </div>
+
+      {/* Live Interactive Credential Showcase */}
+      <div className="bg-[#0B1120] border border-[#C59B38]/35 rounded-2xl p-5 sm:p-6 text-white space-y-5 shadow-lg">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="text-xs font-semibold text-[#E5C158] flex items-center gap-1.5">
+              <Eye className="w-4 h-4" />
+              <span>النموذج الاستعراضي الحي لوثائق اعتماد Safe Era</span>
+            </div>
+            <h3 className="text-lg font-bold text-white mt-0.5">
+              استعرض الحزمة الثلاثية قبل التخرج (كود مختصر <span className="font-mono-num ltr-inline text-[#E5C158]">WS-821</span>)
+            </h3>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5 bg-slate-900/90 p-1 rounded-xl border border-slate-700/70 text-xs">
+            <button
+              type="button"
+              onClick={() => setShowcaseTab('certificate')}
+              className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${
+                showcaseTab === 'certificate'
+                  ? 'bg-[#C59B38] text-[#0B1120]'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              الشهادة المعتمدة
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowcaseTab('id_card')}
+              className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${
+                showcaseTab === 'id_card'
+                  ? 'bg-[#C59B38] text-[#0B1120]'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              كارنيه التدريب بالصورة
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowcaseTab('helmet_sticker')}
+              className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${
+                showcaseTab === 'helmet_sticker'
+                  ? 'bg-[#C59B38] text-[#0B1120]'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              استيكر الخوذة الدائري
+            </button>
+          </div>
+        </div>
+
+        <div className="grid md:grid-cols-12 gap-5 items-center">
+          <div className="md:col-span-8 bg-[#0F172A] border border-slate-800 rounded-xl p-4 flex items-center justify-center min-h-[260px]">
+            {showcasePreviews[showcaseTab] ? (
+              <img
+                src={showcasePreviews[showcaseTab]}
+                alt="نموذج استعراضي حي لوثيقة Safe Era"
+                className={
+                  showcaseTab === 'helmet_sticker'
+                    ? 'max-h-[250px] w-auto object-contain rounded-full shadow-xl'
+                    : 'max-h-[280px] w-auto object-contain rounded-lg shadow-xl'
+                }
+              />
+            ) : (
+              <div className="text-xs text-slate-400">جارٍ تجهيز المعاينة الحية...</div>
+            )}
+          </div>
+
+          <div className="md:col-span-4 space-y-3 text-xs text-slate-300 leading-relaxed">
+            <div className="p-3.5 rounded-xl bg-slate-900/70 border border-slate-800 space-y-1.5">
+              <div className="font-bold text-[#E5C158]">مزايا حزمة الاعتماد التلقائية</div>
+              <p>
+                • <strong>شهادة رسمية</strong> موثقة بكود المشترك وكود الكورس المختصرين وتاريخ الاعتماد.
+              </p>
+              <p>
+                • <strong>كارنيه تدريبي ميداني</strong> يتضمن صورتك الشخصية واسم الكورس الذي تم اجتيازه.
+              </p>
+              <p>
+                • <strong>استيكر خوذة دائري</strong> للطباعة يظهر اسمك وكودك المختصر واسم الدورة بوضوح.
+              </p>
+              <p className="text-emerald-300 font-semibold pt-1">
+                حلقات «لماذا السلامة» وأي كورس مجاني (٠ ج.م) تُصدر الحزمة فور تحقيق ٨٠٪ بالاختبار.
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
 
       {!user ? (

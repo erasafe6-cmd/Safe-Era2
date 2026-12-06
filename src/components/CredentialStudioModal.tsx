@@ -1,5 +1,15 @@
-import { useState } from 'react';
-import { Award, BadgeCheck, Download, Printer, ShieldCheck, X } from 'lucide-react';
+import { useState, type ChangeEvent } from 'react';
+import {
+  AlertCircle,
+  Award,
+  BadgeCheck,
+  Camera,
+  Download,
+  Printer,
+  ShieldCheck,
+  Trash2,
+  X,
+} from 'lucide-react';
 import type { IssuedCredential } from '../types/platform';
 import {
   downloadCertificatePng,
@@ -12,19 +22,30 @@ interface CredentialStudioModalProps {
   onClose: () => void;
 }
 
+const USER_PHOTO_KEY = 'safe_era_user_photo';
+
 export function CredentialStudioModal({ credential, onClose }: CredentialStudioModalProps) {
   const [activeTab, setActiveTab] = useState<'certificate' | 'id_card' | 'helmet_sticker'>(
     'certificate',
   );
   const [downloading, setDownloading] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
 
-  // Subscriber Unique Code & Composite Certificate Code
-  const studentCode =
+  const studentCode = (
     credential.studentCode ||
     localStorage.getItem('safe_era_student_code') ||
-    'SE-USR-94821';
-  const compositeCode =
-    credential.compositeCode || `${credential.credentialCode}-${studentCode}`;
+    '821'
+  )
+    .replace(/[^a-zA-Z0-9]/g, '')
+    .slice(0, 3)
+    .toUpperCase();
+
+  const courseShortCode = (credential.credentialCode || 'SE')
+    .replace(/[^a-zA-Z0-9]/g, '')
+    .slice(0, 3)
+    .toUpperCase();
+
+  const compositeCode = `${courseShortCode}-${studentCode}`;
 
   const [englishName, setEnglishName] = useState<string>(() => {
     return (
@@ -32,6 +53,10 @@ export function CredentialStudioModal({ credential, onClose }: CredentialStudioM
       localStorage.getItem('safe_era_english_name') ||
       ''
     );
+  });
+
+  const [userPhotoUrl, setUserPhotoUrl] = useState<string>(() => {
+    return credential.userPhotoUrl || localStorage.getItem(USER_PHOTO_KEY) || '';
   });
 
   const issuedDate = (() => {
@@ -49,9 +74,61 @@ export function CredentialStudioModal({ credential, onClose }: CredentialStudioM
     studentCode,
     compositeCode,
     certEnglishName: englishName.trim() || undefined,
+    userPhotoUrl: userPhotoUrl || undefined,
   };
 
+  function handlePhotoUpload(e: ChangeEvent<HTMLInputElement>) {
+    setPhotoError(null);
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setPhotoError('يرجى اختيار ملف صورة صالح (JPG / PNG).');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        // Resize smoothly to crisp portrait max 480px to fit localStorage safely
+        const maxDim = 480;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const compressed = canvas.toDataURL('image/jpeg', 0.88);
+        setUserPhotoUrl(compressed);
+        try {
+          localStorage.setItem(USER_PHOTO_KEY, compressed);
+        } catch {
+          // Ignore quota issues cleanly while keeping active state
+        }
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function handleRemovePhoto() {
+    setUserPhotoUrl('');
+    try {
+      localStorage.removeItem(USER_PHOTO_KEY);
+    } catch {
+      // Ignore storage error
+    }
+  }
+
   async function handleDownload(kind: 'certificate' | 'id_card' | 'helmet_sticker' | 'all') {
+    setPhotoError(null);
+    if ((kind === 'id_card' || kind === 'all') && !userPhotoUrl) {
+      setActiveTab('id_card');
+      setPhotoError('رفع صورتك الشخصية إجباري قبل فتح تحميل كارنيه التدريب.');
+      return;
+    }
+
     setDownloading(kind);
     try {
       if (kind === 'certificate' || kind === 'all') {
@@ -77,7 +154,7 @@ export function CredentialStudioModal({ credential, onClose }: CredentialStudioM
               حزمة الاعتماد المهني الموحدة — Safe Era
             </h3>
             <p className="text-sm text-slate-600 mt-1">
-              تم توليد الشهادة المعتمدة وكارنيه الاعتماد واستيكر الخوذة بكود شهادة فريد مركب:{' '}
+              الشهادة المعتمدة وكارنيه التدريب واستيكر الخوذة الدائري بكود الشهادة المختصر:{' '}
               <span className="font-mono-num font-bold text-[#064E3B] ltr-inline">
                 {compositeCode}
               </span>
@@ -93,42 +170,101 @@ export function CredentialStudioModal({ credential, onClose }: CredentialStudioM
           </button>
         </div>
 
-        {/* English Name Input & Codes Banner */}
-        <div className="bg-[#EEF1F4] border border-slate-200 rounded-xl p-4 my-3 no-print space-y-2">
+        {/* English Name & Mandatory ID Card Photo Settings */}
+        <div className="bg-[#EEF1F4] border border-slate-200 rounded-xl p-4 my-3 no-print space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <label htmlFor="cert-english-name-input" className="text-xs font-bold text-slate-900 block">
-                اسمك باللغة الإنجليزية للشهادة (Full Name in English):
+              <label
+                htmlFor="cert-english-name-input"
+                className="text-xs font-bold text-slate-900 block"
+              >
+                اسمك باللغة الإنجليزية للشهادة والاستيكر (Full Name in English):
               </label>
               <span className="text-[11px] text-slate-600">
-                يُطبع هذا الاسم رسمياً بالخط اللاتيني على الشهادة المعتمدة، كارنيه الاعتماد، واستيكر الخوذة.
+                يُطبع رسمياً مع كود المشترك ({studentCode}) وكود الشهادة ({compositeCode}).
               </span>
             </div>
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <span className="text-xs font-semibold text-[#064E3B] bg-[#064E3B]/10 border border-[#064E3B]/20 px-2.5 py-1 rounded-md">
-                كود المشترك:{' '}
-                <span className="font-mono-num font-bold ltr-inline">{studentCode}</span>
+            <div className="flex flex-wrap items-center gap-2 shrink-0 text-xs font-semibold">
+              <span className="text-[#064E3B]">
+                كود المشترك: <span className="font-mono-num font-bold ltr-inline">{studentCode}</span>
               </span>
-              <span className="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-md">
+              <span aria-hidden="true">·</span>
+              <span className="text-amber-800">
                 كود الشهادة:{' '}
                 <span className="font-mono-num font-bold ltr-inline">{compositeCode}</span>
               </span>
             </div>
           </div>
-          <div className="relative">
-            <input
-              id="cert-english-name-input"
-              type="text"
-              value={englishName}
-              onChange={(e) => {
-                const val = e.target.value;
-                setEnglishName(val);
-                localStorage.setItem('safe_era_english_name', val);
-              }}
-              placeholder="اكتب اسمك بالإنجليزية مثل: MOHAMED ZEIN ABDELRAHMAN"
-              className="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 bg-white font-semibold text-slate-900 uppercase placeholder:normal-case placeholder:font-normal focus:outline-none focus:border-[#064E3B]"
-            />
+
+          <div className="grid sm:grid-cols-12 gap-3 items-center">
+            <div className="sm:col-span-7">
+              <input
+                id="cert-english-name-input"
+                type="text"
+                value={englishName}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setEnglishName(val);
+                  localStorage.setItem('safe_era_english_name', val);
+                }}
+                placeholder="اكتب اسمك بالإنجليزية مثل: MOHAMED ZEIN ABDELRAHMAN"
+                className="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 bg-white font-semibold text-slate-900 uppercase placeholder:normal-case placeholder:font-normal focus:outline-none focus:border-[#064E3B]"
+              />
+            </div>
+
+            <div className="sm:col-span-5 flex items-center justify-between gap-2.5 bg-white border border-slate-300 rounded-lg px-3 py-1.5">
+              <div className="flex items-center gap-2.5 min-w-0">
+                {userPhotoUrl ? (
+                  <img
+                    src={userPhotoUrl}
+                    alt="الصورة الشخصية للكارنيه"
+                    className="w-9 h-9 rounded-full object-cover border border-[#C59B38] shrink-0"
+                  />
+                ) : (
+                  <div className="w-9 h-9 rounded-full bg-amber-50 border border-amber-300 text-amber-700 flex items-center justify-center shrink-0">
+                    <Camera className="w-4 h-4" />
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-slate-900 truncate">
+                    {userPhotoUrl ? 'صورة الكارنيه جاهزة' : 'صورة الكارنيه (إجبارية)'}
+                  </div>
+                  <div className="text-[11px] text-slate-500 truncate">
+                    {userPhotoUrl ? 'تم فتح تحميل الكارنيه' : 'مطلوبة لفتح تحميل الكارنيه'}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                <label className="px-2.5 py-1.5 rounded-md bg-[#064E3B] text-white text-[11px] font-semibold hover:bg-[#047857] cursor-pointer whitespace-nowrap">
+                  <span>{userPhotoUrl ? 'تغيير' : 'رفع صورة'}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handlePhotoUpload}
+                    className="hidden"
+                  />
+                </label>
+                {userPhotoUrl && (
+                  <button
+                    type="button"
+                    onClick={handleRemovePhoto}
+                    aria-label="حذف الصورة الشخصية"
+                    className="p-1.5 rounded-md border border-slate-300 text-slate-600 hover:bg-red-50 hover:text-red-700"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
+
+          {photoError && (
+            <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-300 text-xs font-semibold text-amber-900 flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 text-amber-700" />
+              <span>{photoError}</span>
+            </div>
+          )}
         </div>
 
         {/* Segmented Preview Switcher */}
@@ -156,7 +292,7 @@ export function CredentialStudioModal({ credential, onClose }: CredentialStudioM
               }`}
             >
               <BadgeCheck className="w-4 h-4" />
-              <span>كارنيه الاعتماد</span>
+              <span>كارنيه التدريب</span>
             </button>
             <button
               type="button"
@@ -168,19 +304,22 @@ export function CredentialStudioModal({ credential, onClose }: CredentialStudioM
               }`}
             >
               <ShieldCheck className="w-4 h-4" />
-              <span>استيكر الخوذة</span>
+              <span>استيكر الخوذة الدائري</span>
             </button>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              disabled={downloading !== null}
+              disabled={downloading !== null || !userPhotoUrl}
+              title={!userPhotoUrl ? 'ارفع صورتك الشخصية أولاً لتضمين الكارنيه' : ''}
               onClick={() => void handleDownload('all')}
-              className="px-4 py-2 rounded-lg bg-[#064E3B] text-white text-xs font-semibold hover:bg-[#047857] disabled:opacity-60 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              className="px-4 py-2 rounded-lg bg-[#064E3B] text-white text-xs font-semibold hover:bg-[#047857] disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
               <Download className="w-4 h-4" />
-              <span>{downloading === 'all' ? 'جارٍ التجهيز...' : 'تحميل الحزمة الكاملة (٣ ملفات)'}</span>
+              <span>
+                {downloading === 'all' ? 'جارٍ التجهيز...' : 'تحميل الحزمة الكاملة (٣ ملفات)'}
+              </span>
             </button>
             <button
               type="button"
@@ -194,7 +333,22 @@ export function CredentialStudioModal({ credential, onClose }: CredentialStudioM
         </div>
 
         {/* Live Preview Stage */}
-        <div className="bg-[#EEF1F4] rounded-xl p-6 flex items-center justify-center border border-slate-200">
+        <div className="bg-[#EEF1F4] rounded-xl p-6 flex flex-col items-center justify-center border border-slate-200 gap-4">
+          {activeTab === 'id_card' && !userPhotoUrl && (
+            <div className="w-full max-w-lg p-3 rounded-lg bg-amber-50 border border-amber-300 text-xs text-amber-900 flex items-center justify-between gap-3">
+              <span>يجب رفع صورتك الشخصية أولاً لظهورها على الكارنيه وفتح زر التحميل.</span>
+              <label className="px-3 py-1.5 rounded bg-[#064E3B] text-white font-semibold cursor-pointer shrink-0">
+                <span>اختر الصورة</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handlePhotoUpload}
+                  className="hidden"
+                />
+              </label>
+            </div>
+          )}
+
           {activeTab === 'certificate' && (
             <div className="w-full max-w-3xl bg-[#FCFDFD] border-[6px] border-[#064E3B] p-1.5 rounded-lg">
               <div className="border-2 border-[#C59B38] bg-[#FCFDFD]">
@@ -231,7 +385,7 @@ export function CredentialStudioModal({ credential, onClose }: CredentialStudioM
                   </p>
                   <div className="text-xl font-bold text-[#064E3B]">{credential.itemTitle}</div>
                   <div className="text-xs text-slate-600">
-                    التخصص المعتمد: {credential.specialtyTitle} · كود الشهادة الفريد:{' '}
+                    التخصص المعتمد: {credential.specialtyTitle} · كود الشهادة المختصر:{' '}
                     <span className="font-mono-num font-bold text-[#064E3B] ltr-inline">
                       {compositeCode}
                     </span>
@@ -239,7 +393,7 @@ export function CredentialStudioModal({ credential, onClose }: CredentialStudioM
                   <div className="pt-6 mt-6 border-t border-slate-200 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-600">
                     <span>تاريخ الإصدار: {issuedDate}</span>
                     <span className="font-mono-num ltr-inline font-semibold text-slate-900">
-                      Code: {compositeCode} · SN: {credential.serialNumber}
+                      Code: {compositeCode} · ID: {studentCode} · SN: {credential.serialNumber}
                     </span>
                   </div>
                 </div>
@@ -248,12 +402,12 @@ export function CredentialStudioModal({ credential, onClose }: CredentialStudioM
           )}
 
           {activeTab === 'id_card' && (
-            <div className="w-full max-w-lg bg-white rounded-xl overflow-hidden border border-slate-300 shadow-sm">
+            <div className="w-full max-w-xl bg-white rounded-xl overflow-hidden border border-slate-300 shadow-sm">
               <div className="bg-[#14171A] px-5 py-4 border-b-4 border-[#C59B38] flex items-center justify-between gap-4">
                 <div>
-                  <div className="text-white font-bold text-base">كارنيه اعتماد مهني — Safe Era</div>
+                  <div className="text-white font-bold text-base">كارنيه تدريب واعتماد — Safe Era</div>
                   <div className="text-[#D4AF37] text-[11px] font-semibold ltr-inline">
-                    HSE ACCREDITATION ID CARD
+                    HSE TRAINING & ACCREDITATION ID CARD
                   </div>
                 </div>
                 <img
@@ -263,34 +417,57 @@ export function CredentialStudioModal({ credential, onClose }: CredentialStudioM
                   className="w-14 h-14 object-contain"
                 />
               </div>
-              <div className="p-6 space-y-4">
-                <div>
-                  <div className="text-xs text-slate-500">اسم المعتمد / Accredited Name</div>
-                  <div className="text-2xl font-bold text-slate-900 mt-0.5">
-                    {credential.userName}
-                  </div>
-                  {englishName && (
-                    <div className="text-sm font-bold text-[#064E3B] uppercase mt-0.5">
-                      {englishName}
+
+              <div className="p-6 flex flex-col sm:flex-row gap-5 items-center sm:items-start">
+                <div className="w-28 h-32 rounded-xl border-2 border-[#C59B38] bg-slate-100 overflow-hidden flex flex-col items-center justify-center shrink-0">
+                  {userPhotoUrl ? (
+                    <img
+                      src={userPhotoUrl}
+                      alt={credential.userName}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="text-center p-2 text-slate-400 space-y-1">
+                      <Camera className="w-6 h-6 mx-auto" />
+                      <span className="text-[10px] block font-semibold">الصورة مطلوبة</span>
                     </div>
                   )}
                 </div>
-                <div>
-                  <div className="text-xs text-slate-500">المسار / التخصص المعتمد</div>
-                  <div className="text-base font-bold text-[#064E3B] mt-0.5">
-                    {credential.specialtyTitle}
+
+                <div className="flex-1 space-y-3 text-right w-full">
+                  <div>
+                    <div className="text-xs text-slate-500">اسم المتدرب / Trainee Name</div>
+                    <div className="text-xl font-bold text-slate-900 mt-0.5">
+                      {credential.userName}
+                    </div>
+                    {englishName && (
+                      <div className="text-xs font-bold text-[#064E3B] uppercase mt-0.5">
+                        {englishName}
+                      </div>
+                    )}
                   </div>
-                  <div className="text-xs text-slate-600 mt-1">{credential.itemTitle}</div>
-                </div>
-                <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="font-mono-num font-bold text-slate-900 ltr-inline">
-                    CODE: {compositeCode}
-                  </span>
-                  <span className="font-mono-num text-slate-600 ltr-inline">
-                    USR: {studentCode}
-                  </span>
+
+                  <div>
+                    <div className="text-xs text-slate-500">الكورس / البرنامج التدريبي</div>
+                    <div className="text-sm font-bold text-[#064E3B] mt-0.5">
+                      {credential.itemTitle}
+                    </div>
+                    <div className="text-xs text-slate-600 mt-0.5">
+                      {credential.specialtyTitle}
+                    </div>
+                  </div>
+
+                  <div className="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="font-mono-num font-bold text-slate-900 ltr-inline">
+                      CERT: {compositeCode}
+                    </span>
+                    <span className="font-mono-num text-slate-600 ltr-inline">
+                      ID: {studentCode}
+                    </span>
+                  </div>
                 </div>
               </div>
+
               <div className="bg-[#064E3B] text-white px-5 py-2.5 flex items-center justify-between text-xs">
                 <span>تاريخ الاعتماد: {issuedDate}</span>
                 <span className="ltr-inline text-slate-200">SAFE ERA CERTIFIED</span>
@@ -300,25 +477,29 @@ export function CredentialStudioModal({ credential, onClose }: CredentialStudioM
 
           {activeTab === 'helmet_sticker' && (
             <div className="w-72 h-72 sm:w-80 sm:h-80 rounded-full bg-[#14171A] border-[8px] border-[#C59B38] p-2 flex items-center justify-center shadow-sm">
-              <div className="w-full h-full rounded-full border-4 border-[#065F46] flex flex-col items-center justify-center text-center p-5 gap-2">
+              <div className="w-full h-full rounded-full border-4 border-[#065F46] flex flex-col items-center justify-center text-center p-5 gap-1.5">
                 <img
                   src="/assets/aistudio/logo_b3db4c48.png"
                   alt="استيكر خوذة Safe Era"
                   referrerPolicy="no-referrer"
-                  className="w-20 h-20 object-contain"
+                  className="w-16 h-16 object-contain"
                 />
-                <div className="text-[#D4AF37] font-bold text-xs tracking-wider ltr-inline">
+                <div className="text-[#D4AF37] font-bold text-[11px] tracking-wider ltr-inline">
                   SAFE ERA CERTIFIED
                 </div>
-                <div className="text-white font-bold text-sm">معتمد سلامة وصحة مهنية</div>
-                <div className="bg-[#064E3B] border border-[#C59B38] px-3 py-1 rounded text-white text-xs font-semibold max-w-full truncate">
-                  {credential.specialtyTitle}
+                <div className="text-white text-sm font-bold leading-tight">
+                  {credential.userName}
                 </div>
-                <div className="text-slate-200 text-xs font-semibold">
-                  {englishName ? `${credential.userName} (${englishName})` : credential.userName}
+                {englishName && (
+                  <div className="text-slate-300 text-[10px] font-semibold uppercase">
+                    {englishName}
+                  </div>
+                )}
+                <div className="bg-[#064E3B] border border-[#C59B38] px-3 py-1 rounded text-white text-[11px] font-semibold max-w-full truncate">
+                  {credential.itemTitle}
                 </div>
-                <div className="text-[#D4AF37] font-mono-num text-[11px] ltr-inline font-bold">
-                  {compositeCode}
+                <div className="text-[#D4AF37] font-mono-num text-xs ltr-inline font-bold pt-0.5">
+                  {compositeCode} · {studentCode}
                 </div>
               </div>
             </div>
@@ -328,7 +509,7 @@ export function CredentialStudioModal({ credential, onClose }: CredentialStudioM
         {/* Individual Download Buttons */}
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 no-print">
           <p className="text-xs text-slate-500">
-            يمكنك تحميل كل وثيقة بصيغة PNG عالية الدقة جاهزة للطباعة واللصق على خوذة السلامة.
+            حمل الشهادة والكارنيه (بعد رفع الصورة) واستيكر الخوذة الدائري بصيغة PNG عالية الدقة.
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -342,12 +523,13 @@ export function CredentialStudioModal({ credential, onClose }: CredentialStudioM
             </button>
             <button
               type="button"
-              disabled={downloading !== null}
+              disabled={downloading !== null || !userPhotoUrl}
+              title={!userPhotoUrl ? 'ارفع صورتك الشخصية أولاً لفتح التحميل' : ''}
               onClick={() => void handleDownload('id_card')}
-              className="px-3.5 py-2 rounded-lg border border-slate-300 text-slate-800 text-xs font-semibold hover:bg-slate-50 transition-colors flex items-center gap-1.5"
+              className="px-3.5 py-2 rounded-lg border border-slate-300 text-slate-800 text-xs font-semibold hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed transition-colors flex items-center gap-1.5"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>تحميل الكارنيه</span>
+              <span>{userPhotoUrl ? 'تحميل الكارنيه' : 'ارفع الصورة لفتح الكارنيه'}</span>
             </button>
             <button
               type="button"
