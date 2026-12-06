@@ -1435,7 +1435,26 @@ ${transcript || 'طلب عام لبناء خطة قياسية لمنشأة مت�
     }
   });
 
-  // AI Course & Podcast Banner Generator using gemini-3.1-flash-lite-image
+  // Read-only cached catalog banner check
+  app.get('/api/catalog/banner/:itemId', (req: Request, res: Response) => {
+    const cleanId = String(req.params.itemId || '')
+      .trim()
+      .replace(/[^a-zA-Z0-9_-]/g, '_')
+      .slice(0, 60);
+    if (!cleanId) {
+      res.json({ exists: false, bannerUrl: null });
+      return;
+    }
+    const filename = `banner_${cleanId}.jpg`;
+    const fullPath = path.resolve(IMAGES_DIR, filename);
+    if (fullPath.startsWith(IMAGES_DIR + path.sep) && fs.existsSync(fullPath)) {
+      res.json({ exists: true, bannerUrl: `/media/images/${filename}` });
+      return;
+    }
+    res.json({ exists: false, bannerUrl: null });
+  });
+
+  // AI Course & Podcast Banner Generator using gemini-3.1-flash-lite-image (explicit manual trigger only)
   app.post('/api/catalog/generate-banner', async (req: Request, res: Response) => {
     try {
       const { itemId, title, subtitle, standardRef } = req.body || {};
@@ -1486,9 +1505,19 @@ ${transcript || 'طلب عام لبناء خطة قياسية لمنشأة مت�
 
       res.json({ ok: true, bannerUrl: publicUrl, cached: false });
     } catch (error) {
-      console.error('Catalog banner generation error:', error);
+      const msg = error instanceof Error ? error.message : String(error);
+      if (msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED') || msg.includes('quota')) {
+        res.status(429).json({
+          ok: false,
+          quotaExceeded: true,
+          error:
+            'توليد الصور بالذكاء الاصطناعي يتطلب تفعيل مفتاح API مدفوع في Settings > Secrets أو تجاوز الحصة المتاحة.',
+        });
+        return;
+      }
+      console.error('Catalog banner generation error:', msg);
       res.status(500).json({
-        error: error instanceof Error ? error.message : 'تعذر توليد البانر التوضيحي.',
+        error: msg || 'تعذر توليد البانر التوضيحي.',
       });
     }
   });
