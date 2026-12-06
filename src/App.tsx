@@ -1721,7 +1721,6 @@ export default function App() {
         return (
           <CredentialStudioModal
             credential={resolvedCred}
-            allCredentials={credentials}
             userProfile={userProfile}
             catalogItem={matchedItem}
             attemptScore={attemptsMap[resolvedCred.itemId]?.score}

@@ -442,6 +442,54 @@ function drawCornerOrnaments(ctx: CanvasRenderingContext2D, w: number, h: number
   ctx.restore();
 }
 
+function drawCertificateMarginalTexts(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  ctx.save();
+  ctx.fillStyle = '#0B5D4B';
+  ctx.font = '600 15px "Plus Jakarta Sans", sans-serif';
+
+  // Top-Left
+  ctx.textAlign = 'left';
+  let y = 280;
+  ['LEARN', 'DEVELOP', 'LEAD', 'STAY SAFE'].forEach((t) => {
+    ctx.fillText(t, 185, y);
+    y += 24;
+  });
+
+  // Top-Right
+  ctx.textAlign = 'right';
+  y = 280;
+  ['PEOPLE', 'PROCESSES', 'SAFER', 'TOMORROWS'].forEach((t) => {
+    ctx.fillText(t, w - 185, y);
+    y += 24;
+  });
+
+  // Middle-Left
+  ctx.textAlign = 'left';
+  y = h / 2 - 30;
+  ['SAFETY', 'BUILDS', 'BETTER', 'FUTURES'].forEach((t) => {
+    ctx.fillText(t, 185, y);
+    y += 24;
+  });
+
+  // Middle-Right
+  ctx.textAlign = 'right';
+  y = h / 2 - 30;
+  ['KNOWLEDGE', 'CREATES', 'SAFER', 'WORKPLACES'].forEach((t) => {
+    ctx.fillText(t, w - 185, y);
+    y += 24;
+  });
+
+  // Bottom-Right
+  ctx.textAlign = 'right';
+  y = h - 340;
+  ['A SAFER', 'TOMORROW', 'TOGETHER'].forEach((t) => {
+    ctx.fillText(t, w - 185, y);
+    y += 24;
+  });
+
+  ctx.restore();
+}
+
 function drawMetricIcon(
   ctx: CanvasRenderingContext2D,
   kind: 'hours' | 'score' | 'level',
@@ -717,6 +765,7 @@ async function generateCertificateCanvas(
   ctx.strokeRect(130, 130, fullW - 260, fullH - 260);
 
   drawCornerOrnaments(ctx, fullW, fullH);
+  drawCertificateMarginalTexts(ctx, fullW, fullH);
 
   const cx = fullW / 2;
 
