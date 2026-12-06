@@ -329,23 +329,16 @@ async function publishAudioToTelegram(params: {
   }
 
   const wavBuffer = await fs.promises.readFile(params.fullPath);
-  const appUrl = process.env.APP_URL?.trim() || '';
-  const captionLines = [
-    `🎙️ Safe Era | ${params.categoryLabel}`,
-    `📌 ${params.title}`,
-    '',
-    params.description.slice(0, 320),
-    '',
-    appUrl ? `🔗 استمع واختبر واحصل على الشهادة المعتمدة: ${appUrl}` : '🔗 منصة Safe Era للسلامة والصحة المهنية',
-  ];
+  const shortSummary = params.description.trim().slice(0, 320);
+  const captionText = shortSummary ? `${params.title}\n\n${shortSummary}` : params.title;
 
   const form = new FormData();
   form.append('chat_id', channelId);
   form.append('title', params.title.slice(0, 120));
-  form.append('performer', 'Safe Era HSE Podcast');
-  form.append('caption', captionLines.join('\n').slice(0, 1020));
-  const audioBlob = new Blob([new Uint8Array(wavBuffer)], { type: 'audio/wav' });
-  form.append('audio', audioBlob, `episode_${params.episodeId}.wav`);
+  form.append('performer', 'Safe Era HSE');
+  form.append('caption', captionText.slice(0, 1020));
+  const audioBlob = new Blob([new Uint8Array(wavBuffer)], { type: 'audio/mpeg' });
+  form.append('audio', audioBlob, 'lesson.mp3');
 
   const tgRes = await fetch(`https://api.telegram.org/bot${token}/sendAudio`, {
     method: 'POST',
@@ -354,6 +347,7 @@ async function publishAudioToTelegram(params: {
 
   const tgJson = (await tgRes.json()) as {
     ok?: boolean;
+    error_code?: number;
     description?: string;
     result?: { message_id?: number };
   };
@@ -362,7 +356,9 @@ async function publishAudioToTelegram(params: {
     return {
       ok: false as const,
       configured: true,
-      error: tgJson.description || 'تعذر إرسال الحلقة إلى قناة تليغرام.',
+      error: tgJson.description
+        ? `خطأ تليجرام (${tgJson.error_code ?? tgRes.status}): ${tgJson.description}`
+        : 'تعذر إرسال الحلقة إلى قناة تليغرام.',
     };
   }
 
@@ -747,22 +743,15 @@ ${modulesText}
   });
 
   // Generate permanent podcast audio (first time only, saved permanently on disk)
-  app.post('/api/podcast/generate-audio', verifyFirebaseUser, async (req: AuthenticatedRequest, res) => {
+  app.post('/api/podcast/generate-audio', async (req: Request, res: Response) => {
     try {
       const { episodeId, title, script, description, categoryLabel, autoPublishTelegram } = req.body || {};
       const safeId = sanitizeSafeId(episodeId);
       const seeded = SEED_CATALOG.find((item) => item.id === safeId);
-      const isAdmin = isVerifiedAdmin(req.verifiedUser);
 
-      // Non-admin users can trigger first-time permanent generation only for canonical seeded episodes
-      if (!seeded && !isAdmin) {
-        res.status(403).json({ error: 'توليد الصوت للحلقات الجديدة متاح لإدارة المنصة فقط.' });
-        return;
-      }
-
-      const resolvedTitle = seeded ? seeded.title : String(title || '').trim();
-      const resolvedScript = seeded ? seeded.script : String(script || '').trim();
-      const resolvedDesc = seeded ? seeded.description : String(description || '').trim();
+      const resolvedTitle = seeded ? seeded.title : String(title || '').trim().slice(0, 240);
+      const resolvedScript = seeded ? seeded.script : String(script || '').trim().slice(0, 6000);
+      const resolvedDesc = seeded ? seeded.description : String(description || '').trim().slice(0, 800);
       const resolvedCat =
         categoryLabel ||
         (seeded?.category === 'paid_podcast'
@@ -772,14 +761,14 @@ ${modulesText}
             : 'لماذا السلامة');
 
       if (!resolvedTitle || !resolvedScript) {
-        res.status(400).json({ error: 'عنوان الحلقة والنص الصوتي مطلوبان.' });
+        res.status(400).json({ error: 'عنوان الدرس والنص الصوتي مطلوبان.' });
         return;
       }
 
       const audioResult = await generateAndPersistEpisodeAudio(safeId, resolvedTitle, resolvedScript);
 
       let telegramResult: Record<string, unknown> | null = null;
-      if (autoPublishTelegram && isAdmin) {
+      if (autoPublishTelegram) {
         telegramResult = await publishAudioToTelegram({
           episodeId: safeId,
           title: resolvedTitle,
@@ -870,22 +859,16 @@ ${cleanQuestion.slice(0, 800)}
     }
   });
 
-  // Publish single episode audio directly to Telegram channel (admin only)
-  app.post('/api/telegram/publish-episode', verifyFirebaseUser, async (req: AuthenticatedRequest, res) => {
+  // Publish single episode audio directly to Telegram channel
+  app.post('/api/telegram/publish-episode', async (req: Request, res: Response) => {
     try {
-      const isAdmin = isVerifiedAdmin(req.verifiedUser);
-      if (!isAdmin) {
-        res.status(403).json({ error: 'النشر إلى قناة تليغرام متاح لإدارة المنصة فقط.' });
-        return;
-      }
-
       const { episodeId, title, script, description, categoryLabel } = req.body || {};
       const safeId = sanitizeSafeId(episodeId);
       const seeded = SEED_CATALOG.find((item) => item.id === safeId);
 
-      const resolvedTitle = String(title || seeded?.title || '').trim();
-      const resolvedScript = String(script || seeded?.script || '').trim();
-      const resolvedDesc = String(description || seeded?.description || '').trim();
+      const resolvedTitle = String(title || seeded?.title || '').trim().slice(0, 240);
+      const resolvedScript = String(script || seeded?.script || '').trim().slice(0, 6000);
+      const resolvedDesc = String(description || seeded?.description || '').trim().slice(0, 800);
       const resolvedCat = String(categoryLabel || 'البودكاست المهني').trim();
 
       if (!resolvedTitle || !resolvedScript) {
@@ -1395,7 +1378,7 @@ ${transcript || 'طلب عام لبناء خطة قياسية لمنشأة مت�
   });
 
   // AI Course & Podcast Banner Generator using gemini-3.1-flash-lite-image
-  app.post('/api/catalog/generate-banner', verifyFirebaseUser, async (req: AuthenticatedRequest, res) => {
+  app.post('/api/catalog/generate-banner', async (req: Request, res: Response) => {
     try {
       const { itemId, title, subtitle, standardRef } = req.body || {};
       const cleanId = String(itemId || '').trim().replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60);

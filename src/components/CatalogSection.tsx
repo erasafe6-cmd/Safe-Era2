@@ -1,16 +1,21 @@
-import { useState } from 'react';
+import { useState, type RefObject } from 'react';
 import {
+  AlertCircle,
   Award,
   BookOpen,
   CheckCircle2,
   ClipboardCheck,
   CreditCard,
+  Download,
   Headphones,
   Loader2,
   Lock,
   MessageSquare,
+  Pause,
   Play,
+  RefreshCw,
   Search,
+  Send,
   Star,
   Volume2,
 } from 'lucide-react';
@@ -38,6 +43,15 @@ import { CatalogItemBanner } from './CatalogItemBanner';
 interface CatalogSectionProps {
   items: CatalogItem[];
   audioMap: Record<string, string>;
+  audioObjectUrlMap: Record<string, string>;
+  audioPlayerRef: RefObject<HTMLAudioElement | null>;
+  activeAudioItem: CatalogItem | null;
+  isAudioPlaying: boolean;
+  generatingAudioId: string | null;
+  downloadingAudioId: string | null;
+  publishingTelegramId: string | null;
+  audioErrorByItem: Record<string, string>;
+  telegramStatusByItem: Record<string, { ok: boolean; message: string }>;
   user: User | null;
   userName: string;
   isAdmin: boolean;
@@ -48,7 +62,10 @@ interface CatalogSectionProps {
   listeningLogsMap: Record<string, ListeningLog>;
   reviewsByItem: Record<string, CourseReview[]>;
   onSignInPrompt: () => void;
-  onAudioPersisted: (itemId: string, audioUrl: string) => void;
+  onTogglePlayAudio: (item: CatalogItem) => void;
+  onDownloadMp3: (item: CatalogItem) => void;
+  onPublishTelegram: (item: CatalogItem) => void;
+  onAudioPlayStateChange: (playing: boolean) => void;
   onRecordListening: (itemId: string) => void;
   onOpenQuiz: (item: CatalogItem) => void;
   onOpenPayment: (item: CatalogItem, mode?: EnrollmentMode) => void;
@@ -76,6 +93,15 @@ const SECTION_TABS: Array<{ id: CatalogCategory; label: string; subtitle: string
 export function CatalogSection({
   items,
   audioMap,
+  audioObjectUrlMap,
+  audioPlayerRef,
+  activeAudioItem,
+  isAudioPlaying,
+  generatingAudioId,
+  downloadingAudioId,
+  publishingTelegramId,
+  audioErrorByItem,
+  telegramStatusByItem,
   user,
   userName,
   isAdmin,
@@ -86,7 +112,10 @@ export function CatalogSection({
   listeningLogsMap,
   reviewsByItem,
   onSignInPrompt,
-  onAudioPersisted,
+  onTogglePlayAudio,
+  onDownloadMp3,
+  onPublishTelegram,
+  onAudioPlayStateChange,
   onRecordListening,
   onOpenQuiz,
   onOpenPayment,
@@ -94,11 +123,8 @@ export function CatalogSection({
 }: CatalogSectionProps) {
   const [activeCategory, setActiveCategory] = useState<CatalogCategory>('free_podcast');
   const [searchTerm, setSearchTerm] = useState('');
-  const [activeEpisode, setActiveEpisode] = useState<CatalogItem | null>(null);
   const [activeCourseDetail, setActiveCourseDetail] = useState<CatalogItem | null>(null);
   const [detailsModalItem, setDetailsModalItem] = useState<CatalogItem | null>(null);
-  const [generatingAudioId, setGeneratingAudioId] = useState<string | null>(null);
-  const [audioError, setAudioError] = useState<string | null>(null);
   const [playbackRate, setPlaybackRate] = useState<number>(1);
   const [showTranscript, setShowTranscript] = useState(false);
 
@@ -113,51 +139,6 @@ export function CatalogSection({
       item.standardRef.toLowerCase().includes(q)
     );
   });
-
-  async function handlePlayEpisode(item: CatalogItem) {
-    setAudioError(null);
-    const savedUrl = audioMap[item.id] || item.audioUrl;
-    if (savedUrl) {
-      setActiveEpisode({ ...item, audioUrl: savedUrl });
-      if (user) onRecordListening(item.id);
-      return;
-    }
-
-    if (!user) {
-      onSignInPrompt();
-      return;
-    }
-
-    setGeneratingAudioId(item.id);
-    try {
-      const idToken = await user.getIdToken();
-      const res = await fetch('/api/podcast/generate-audio', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${idToken}`,
-        },
-        body: JSON.stringify({ episodeId: item.id }),
-      });
-      const data = (await res.json()) as {
-        ok?: boolean;
-        audioUrl?: string;
-        error?: string;
-      };
-      if (!res.ok || !data.audioUrl) {
-        throw new Error(data.error || 'تعذر توليد الصوت لهذه الحلقة.');
-      }
-      onAudioPersisted(item.id, data.audioUrl);
-      setActiveEpisode({ ...item, audioUrl: data.audioUrl });
-      onRecordListening(item.id);
-    } catch (err) {
-      setAudioError(
-        err instanceof Error ? err.message : 'تعذر تحميل الصوت الدائم للحلقة.',
-      );
-    } finally {
-      setGeneratingAudioId(null);
-    }
-  }
 
   return (
     <section id="catalog" className="max-w-6xl mx-auto px-4 sm:px-6 py-12 space-y-8">
@@ -205,14 +186,8 @@ export function CatalogSection({
         })}
       </div>
 
-      {audioError && (
-        <div className="p-4 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
-          {audioError}
-        </div>
-      )}
-
       {/* Persistent Audio Player Bar */}
-      {activeEpisode && (
+      {activeAudioItem && (
         <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
@@ -221,21 +196,68 @@ export function CatalogSection({
               </div>
               <div>
                 <div className="text-xs text-[#064E3B] font-semibold">
-                  ملف صوتي دائم محفوظ على المنصة
+                  ملف صوتي محفوظ في الجلسة والمنصة
                 </div>
-                <div className="text-sm font-bold text-slate-900">{activeEpisode.title}</div>
+                <div className="text-sm font-bold text-slate-900">{activeAudioItem.title}</div>
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onTogglePlayAudio(activeAudioItem)}
+                className="px-3 py-1.5 rounded-lg bg-[#064E3B] text-white text-xs font-semibold hover:bg-[#047857] inline-flex items-center gap-1.5"
+              >
+                {isAudioPlaying ? (
+                  <>
+                    <Pause className="w-3.5 h-3.5" />
+                    <span>إيقاف مؤقت</span>
+                  </>
+                ) : (
+                  <>
+                    <Play className="w-3.5 h-3.5" />
+                    <span>اسمع</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                disabled={downloadingAudioId === activeAudioItem.id}
+                onClick={() => onDownloadMp3(activeAudioItem)}
+                className="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-800 text-xs font-semibold hover:bg-slate-50 disabled:opacity-60 inline-flex items-center gap-1.5"
+              >
+                {downloadingAudioId === activeAudioItem.id ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Download className="w-3.5 h-3.5 text-[#064E3B]" />
+                )}
+                <span>تحميل MP3</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={publishingTelegramId === activeAudioItem.id}
+                onClick={() => onPublishTelegram(activeAudioItem)}
+                className="px-3 py-1.5 rounded-lg border border-[#064E3B] text-[#064E3B] text-xs font-semibold hover:bg-[#064E3B]/5 disabled:opacity-60 inline-flex items-center gap-1.5"
+              >
+                {publishingTelegramId === activeAudioItem.id ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Send className="w-3.5 h-3.5" />
+                )}
+                <span>نشر على التليجرام</span>
+              </button>
+
               {[1, 1.25, 1.5].map((rate) => (
                 <button
                   key={rate}
                   type="button"
                   onClick={() => {
                     setPlaybackRate(rate);
-                    const el = document.getElementById('safe-era-audio-player') as HTMLAudioElement | null;
-                    if (el) el.playbackRate = rate;
+                    if (audioPlayerRef.current) {
+                      audioPlayerRef.current.playbackRate = rate;
+                    }
                   }}
                   className={`px-2.5 py-1 rounded text-xs font-mono-num font-semibold border ${
                     playbackRate === rate
@@ -257,26 +279,42 @@ export function CatalogSection({
           </div>
 
           <audio
+            ref={audioPlayerRef}
             id="safe-era-audio-player"
-            key={activeEpisode.audioUrl}
+            key={activeAudioItem.audioUrl}
             controls
             autoPlay
-            src={activeEpisode.audioUrl}
+            src={activeAudioItem.audioUrl}
             onPlay={(e) => {
               e.currentTarget.playbackRate = playbackRate;
-              if (user) onRecordListening(activeEpisode.id);
+              onAudioPlayStateChange(true);
+              if (user) onRecordListening(activeAudioItem.id);
             }}
+            onPause={() => onAudioPlayStateChange(false)}
+            onEnded={() => onAudioPlayStateChange(false)}
             className="w-full"
           />
 
+          {telegramStatusByItem[activeAudioItem.id] && (
+            <div
+              className={`p-3 rounded-lg border text-xs font-semibold ${
+                telegramStatusByItem[activeAudioItem.id].ok
+                  ? 'bg-emerald-50 border-emerald-200 text-[#064E3B]'
+                  : 'bg-red-50 border-red-200 text-red-700'
+              }`}
+            >
+              {telegramStatusByItem[activeAudioItem.id].message}
+            </div>
+          )}
+
           {showTranscript && (
             <div className="p-4 rounded-lg bg-[#F6F7F8] border border-slate-200 text-sm text-slate-700 leading-relaxed whitespace-pre-line">
-              {activeEpisode.script}
+              {activeAudioItem.script}
             </div>
           )}
 
           <PodcastAiBot
-            item={activeEpisode}
+            item={activeAudioItem}
             user={user}
             onSignInPrompt={onSignInPrompt}
           />
@@ -337,7 +375,15 @@ export function CatalogSection({
       ) : (
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredItems.map((item) => {
-            const hasSavedAudio = Boolean(audioMap[item.id] || item.audioUrl);
+            const hasSavedAudio = Boolean(
+              audioObjectUrlMap[item.id] || audioMap[item.id] || item.audioUrl,
+            );
+            const isThisPlaying = activeAudioItem?.id === item.id && isAudioPlaying;
+            const isGeneratingThis = generatingAudioId === item.id;
+            const isDownloadingThis = downloadingAudioId === item.id;
+            const isPublishingThis = publishingTelegramId === item.id;
+            const itemAudioError = audioErrorByItem[item.id];
+            const itemTgStatus = telegramStatusByItem[item.id];
             const attempt = attemptsMap[item.id];
             const entitlement = entitlementsMap[item.id];
             const pendingPayment = paymentsByItem[item.id];
@@ -492,32 +538,97 @@ export function CatalogSection({
                     </div>
                   )}
 
-                  {/* Action Buttons */}
-                  <div className="flex flex-wrap items-center gap-2">
-                    {!isCourse ? (
+                  {/* Clear Audio, MP3 Download & Telegram Error/Status Feedback */}
+                  {itemAudioError && (
+                    <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 flex items-center justify-between gap-2">
+                      <div className="flex items-start gap-1.5">
+                        <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                        <span>{itemAudioError}</span>
+                      </div>
                       <button
                         type="button"
-                        disabled={generatingAudioId === item.id}
-                        onClick={() => void handlePlayEpisode(item)}
-                        className="flex-1 px-3.5 py-2.5 rounded-lg bg-[#064E3B] text-white text-xs font-semibold hover:bg-[#047857] disabled:opacity-60 transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap"
+                        onClick={() => onTogglePlayAudio(item)}
+                        className="px-2.5 py-1 rounded bg-red-700 text-white font-semibold hover:bg-red-800 shrink-0 inline-flex items-center gap-1"
                       >
-                        {generatingAudioId === item.id ? (
+                        <RefreshCw className="w-3 h-3" />
+                        <span>حاول تاني</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {itemTgStatus && (
+                    <div
+                      className={`p-2.5 rounded-lg border text-xs font-semibold ${
+                        itemTgStatus.ok
+                          ? 'bg-emerald-50 border-emerald-200 text-[#064E3B]'
+                          : 'bg-red-50 border-red-200 text-red-700'
+                      }`}
+                    >
+                      {itemTgStatus.message}
+                    </div>
+                  )}
+
+                  {/* Action Buttons: اسمع - تحميل MP3 - نشر على التليجرام */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="w-full grid grid-cols-3 gap-1.5">
+                      <button
+                        type="button"
+                        disabled={isGeneratingThis}
+                        onClick={() => onTogglePlayAudio(item)}
+                        className="px-2.5 py-2.5 rounded-lg bg-[#064E3B] text-white text-xs font-semibold hover:bg-[#047857] disabled:opacity-60 transition-colors flex items-center justify-center gap-1 whitespace-nowrap"
+                      >
+                        {isGeneratingThis ? (
                           <>
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                            <span>جارٍ توليد الصوت الأول...</span>
+                            <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                            <span>جاري التوليد...</span>
+                          </>
+                        ) : isThisPlaying ? (
+                          <>
+                            <Pause className="w-3.5 h-3.5 shrink-0" />
+                            <span>إيقاف مؤقت</span>
                           </>
                         ) : (
                           <>
                             {hasSavedAudio ? (
-                              <Play className="w-4 h-4" />
+                              <Play className="w-3.5 h-3.5 shrink-0" />
                             ) : (
-                              <Headphones className="w-4 h-4" />
+                              <Headphones className="w-3.5 h-3.5 shrink-0" />
                             )}
-                            <span>{hasSavedAudio ? 'استمع الآن مجاناً' : 'توليد واستماع مجاني'}</span>
+                            <span>اسمع</span>
                           </>
                         )}
                       </button>
-                    ) : (
+
+                      <button
+                        type="button"
+                        disabled={isDownloadingThis || isGeneratingThis}
+                        onClick={() => onDownloadMp3(item)}
+                        className="px-2.5 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 text-xs font-semibold hover:bg-slate-50 disabled:opacity-60 transition-colors flex items-center justify-center gap-1 whitespace-nowrap"
+                      >
+                        {isDownloadingThis ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                        ) : (
+                          <Download className="w-3.5 h-3.5 text-[#064E3B] shrink-0" />
+                        )}
+                        <span>تحميل MP3</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={isPublishingThis || isGeneratingThis}
+                        onClick={() => onPublishTelegram(item)}
+                        className="px-2 py-2.5 rounded-lg border border-[#064E3B] bg-[#064E3B]/5 text-[#064E3B] text-[11px] font-semibold hover:bg-[#064E3B]/10 disabled:opacity-60 transition-colors flex items-center justify-center gap-1 whitespace-nowrap"
+                      >
+                        {isPublishingThis ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                        ) : (
+                          <Send className="w-3.5 h-3.5 shrink-0" />
+                        )}
+                        <span>نشر على التليجرام</span>
+                      </button>
+                    </div>
+
+                    {isCourse && (
                       <button
                         type="button"
                         onClick={() => setActiveCourseDetail(item)}
@@ -631,7 +742,7 @@ export function CatalogSection({
           reviews={reviewsByItem[detailsModalItem.id] || []}
           onClose={() => setDetailsModalItem(null)}
           onSignInPrompt={onSignInPrompt}
-          onPlayEpisode={(it) => void handlePlayEpisode(it)}
+          onPlayEpisode={(it) => onTogglePlayAudio(it)}
           onOpenPayment={onOpenPayment}
         />
       )}

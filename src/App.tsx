@@ -24,7 +24,11 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import { SEED_CATALOG, type CatalogItem } from './data/seedCatalog';
+import {
+  getCategoryLabel,
+  SEED_CATALOG,
+  type CatalogItem,
+} from './data/seedCatalog';
 import {
   auth,
   db,
@@ -83,6 +87,18 @@ export default function App() {
 
   const [catalogItems, setCatalogItems] = useState<CatalogItem[]>(SEED_CATALOG);
   const [audioMap, setAudioMap] = useState<Record<string, string>>({});
+  const [audioBlobMap, setAudioBlobMap] = useState<Record<string, Blob>>({});
+  const [audioObjectUrlMap, setAudioObjectUrlMap] = useState<Record<string, string>>({});
+  const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
+  const [activeAudioItem, setActiveAudioItem] = useState<CatalogItem | null>(null);
+  const [isAudioPlaying, setIsAudioPlaying] = useState(false);
+  const [generatingAudioId, setGeneratingAudioId] = useState<string | null>(null);
+  const [downloadingAudioId, setDownloadingAudioId] = useState<string | null>(null);
+  const [publishingTelegramId, setPublishingTelegramId] = useState<string | null>(null);
+  const [audioErrorByItem, setAudioErrorByItem] = useState<Record<string, string>>({});
+  const [telegramStatusByItem, setTelegramStatusByItem] = useState<
+    Record<string, { ok: boolean; message: string }>
+  >({});
 
   const [attempts, setAttempts] = useState<QuizAttempt[]>([]);
   const [entitlements, setEntitlements] = useState<Entitlement[]>([]);
@@ -109,6 +125,223 @@ export default function App() {
   function showToast(msg: string) {
     setToastMsg(msg);
     setTimeout(() => setToastMsg(null), 4500);
+  }
+
+  async function ensureLessonAudioCached(
+    item: CatalogItem,
+  ): Promise<{ blob: Blob; url: string }> {
+    const existingBlob = audioBlobMap[item.id];
+    const existingObjUrl = audioObjectUrlMap[item.id];
+    if (existingBlob && existingObjUrl) {
+      return { blob: existingBlob, url: existingObjUrl };
+    }
+
+    let remoteUrl = audioMap[item.id] || item.audioUrl || '';
+    if (!remoteUrl) {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (user) {
+        try {
+          const token = await user.getIdToken();
+          headers.Authorization = `Bearer ${token}`;
+        } catch {
+          // Optional token
+        }
+      }
+      const res = await fetch('/api/podcast/generate-audio', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          episodeId: item.id,
+          title: item.title,
+          script: item.script,
+          description: item.description,
+          categoryLabel: getCategoryLabel(item.category),
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        audioUrl?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.audioUrl) {
+        throw new Error(data.error || 'تعذر توليد صوت الدرس من Gemini API.');
+      }
+      remoteUrl = data.audioUrl;
+      setAudioMap((prev) => ({ ...prev, [item.id]: remoteUrl }));
+    }
+
+    const audioRes = await fetch(remoteUrl);
+    if (!audioRes.ok) {
+      throw new Error('تعذر تحميل ملف الصوت في الذاكرة المحلية.');
+    }
+    const rawBuffer = await audioRes.arrayBuffer();
+    const mp3Blob = new Blob([rawBuffer], { type: 'audio/mpeg' });
+    const objectUrl = URL.createObjectURL(mp3Blob);
+    setAudioBlobMap((prev) => ({ ...prev, [item.id]: mp3Blob }));
+    setAudioObjectUrlMap((prev) => ({ ...prev, [item.id]: objectUrl }));
+    return { blob: mp3Blob, url: objectUrl };
+  }
+
+  async function handleTogglePlayLessonAudio(item: CatalogItem) {
+    setAudioErrorByItem((prev) => {
+      if (!prev[item.id]) return prev;
+      const next = { ...prev };
+      delete next[item.id];
+      return next;
+    });
+
+    if (activeAudioItem?.id === item.id && audioPlayerRef.current) {
+      if (isAudioPlaying) {
+        audioPlayerRef.current.pause();
+        setIsAudioPlaying(false);
+      } else {
+        try {
+          await audioPlayerRef.current.play();
+          setIsAudioPlaying(true);
+        } catch (err) {
+          setAudioErrorByItem((prev) => ({
+            ...prev,
+            [item.id]: err instanceof Error ? err.message : 'تعذر تشغيل الصوت.',
+          }));
+        }
+      }
+      return;
+    }
+
+    const alreadyCachedUrl = audioObjectUrlMap[item.id] || audioMap[item.id] || item.audioUrl;
+    if (alreadyCachedUrl) {
+      setActiveAudioItem({ ...item, audioUrl: alreadyCachedUrl });
+      setIsAudioPlaying(true);
+      if (user) void handleRecordListening(item.id);
+      return;
+    }
+
+    setGeneratingAudioId(item.id);
+    try {
+      const { url } = await ensureLessonAudioCached(item);
+      setActiveAudioItem({ ...item, audioUrl: url });
+      setIsAudioPlaying(true);
+      if (user) void handleRecordListening(item.id);
+    } catch (err) {
+      setAudioErrorByItem((prev) => ({
+        ...prev,
+        [item.id]:
+          err instanceof Error
+            ? err.message
+            : 'حدث خطأ أثناء توليد الصوت. يرجى المحاولة مرة أخرى.',
+      }));
+    } finally {
+      setGeneratingAudioId(null);
+    }
+  }
+
+  async function handleDownloadLessonMp3(item: CatalogItem) {
+    setAudioErrorByItem((prev) => {
+      if (!prev[item.id]) return prev;
+      const next = { ...prev };
+      delete next[item.id];
+      return next;
+    });
+    setDownloadingAudioId(item.id);
+    try {
+      const { blob } = await ensureLessonAudioCached(item);
+      const mp3Blob =
+        blob.type === 'audio/mpeg' ? blob : new Blob([blob], { type: 'audio/mpeg' });
+      const downloadUrl = URL.createObjectURL(mp3Blob);
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.download = 'lesson.mp3';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(downloadUrl), 1500);
+      showToast('تم تحميل الملف الصوتي lesson.mp3 على جهازك.');
+    } catch (err) {
+      setAudioErrorByItem((prev) => ({
+        ...prev,
+        [item.id]:
+          err instanceof Error ? err.message : 'تعذر تحميل ملف lesson.mp3.',
+      }));
+    } finally {
+      setDownloadingAudioId(null);
+    }
+  }
+
+  async function handlePublishLessonToTelegram(item: CatalogItem) {
+    setPublishingTelegramId(item.id);
+    setTelegramStatusByItem((prev) => {
+      if (!prev[item.id]) return prev;
+      const next = { ...prev };
+      delete next[item.id];
+      return next;
+    });
+    try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (user) {
+        try {
+          const token = await user.getIdToken();
+          headers.Authorization = `Bearer ${token}`;
+        } catch {
+          // Optional token
+        }
+      }
+      const res = await fetch('/api/telegram/publish-episode', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          episodeId: item.id,
+          title: item.title,
+          script: item.script,
+          description: item.description,
+          categoryLabel: getCategoryLabel(item.category),
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        audioUrl?: string;
+        telegramMessageId?: number | null;
+        publishedAt?: string | null;
+        error?: string;
+      };
+      if (data.audioUrl) {
+        setAudioMap((prev) => ({ ...prev, [item.id]: data.audioUrl! }));
+      }
+      if (!res.ok || !data.ok) {
+        const errMsg = data.error || 'تعذر النشر على قناة التليجرام.';
+        setTelegramStatusByItem((prev) => ({
+          ...prev,
+          [item.id]: { ok: false, message: errMsg },
+        }));
+        showToast(errMsg);
+        return;
+      }
+
+      setTelegramStatusByItem((prev) => ({
+        ...prev,
+        [item.id]: { ok: true, message: 'اتنشر في القناة ✅' },
+      }));
+      setCatalogItems((prev) =>
+        prev.map((it) =>
+          it.id === item.id
+            ? {
+                ...it,
+                telegramMessageId: data.telegramMessageId ?? it.telegramMessageId ?? null,
+                telegramPublishedAt: data.publishedAt ?? new Date().toISOString(),
+              }
+            : it,
+        ),
+      );
+      showToast('اتنشر في القناة ✅');
+    } catch (err) {
+      const errMsg = err instanceof Error ? err.message : 'تعذر الاتصال بخدمة التليجرام.';
+      setTelegramStatusByItem((prev) => ({
+        ...prev,
+        [item.id]: { ok: false, message: errMsg },
+      }));
+      showToast(errMsg);
+    } finally {
+      setPublishingTelegramId(null);
+    }
   }
 
   // Load persisted audio index, live platform stats, and custom catalog items (respecting deletions)
@@ -867,6 +1100,15 @@ export default function App() {
           <CatalogSection
             items={catalogItems}
             audioMap={audioMap}
+            audioObjectUrlMap={audioObjectUrlMap}
+            audioPlayerRef={audioPlayerRef}
+            activeAudioItem={activeAudioItem}
+            isAudioPlaying={isAudioPlaying}
+            generatingAudioId={generatingAudioId}
+            downloadingAudioId={downloadingAudioId}
+            publishingTelegramId={publishingTelegramId}
+            audioErrorByItem={audioErrorByItem}
+            telegramStatusByItem={telegramStatusByItem}
             user={user}
             userName={displayName}
             isAdmin={adminMode}
@@ -877,9 +1119,10 @@ export default function App() {
             listeningLogsMap={listeningLogsMap}
             reviewsByItem={reviewsByItem}
             onSignInPrompt={() => void handleSignIn()}
-            onAudioPersisted={(itemId, url) =>
-              setAudioMap((prev) => ({ ...prev, [itemId]: url }))
-            }
+            onTogglePlayAudio={(item) => void handleTogglePlayLessonAudio(item)}
+            onDownloadMp3={(item) => void handleDownloadLessonMp3(item)}
+            onPublishTelegram={(item) => void handlePublishLessonToTelegram(item)}
+            onAudioPlayStateChange={(playing) => setIsAudioPlaying(playing)}
             onRecordListening={(itemId) => void handleRecordListening(itemId)}
             onOpenQuiz={(item) => setQuizItem(item)}
             onOpenPayment={(item, mode = 'self_paced') => {
