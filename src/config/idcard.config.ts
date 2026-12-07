@@ -1,0 +1,53 @@
+export const IDCARD_FRONT_CONFIG = {
+  size: { width: '90mm', height: '60mm' },
+  background: '/idcard-front-clean.png',
+  fields: {
+    photo: {
+      left: '11.7mm',
+      top: '38.9mm',
+      width: '18mm',
+      height: '22mm',
+      radius: '2mm',
+    },
+    member_name: {
+      left: '23.8mm',
+      top: '20mm',
+      width: '45mm',
+      size: '11pt',
+      weight: 700,
+      color: '#0A2A1F',
+      align: 'left' as const,
+      uppercase: true,
+    },
+    member_id_value: {
+      left: '32mm',
+      top: '32.2mm',
+      size: '7pt',
+      weight: 700,
+      color: '#0A2A1F',
+    },
+    member_since_value: {
+      left: '32mm',
+      top: '33.8mm',
+      size: '7pt',
+      weight: 700,
+      color: '#0A2A1F',
+    },
+    status_value: {
+      left: '32mm',
+      top: '35.4mm',
+      size: '7pt',
+      weight: 700,
+      color: '#0A7A3A',
+    },
+    verified_badge: {
+      text: 'SAFE ERA VERIFIED',
+      left: '37.1mm',
+      top: '34.8mm',
+      size: '6pt',
+      weight: 700,
+      color: '#0A2A1F',
+      align: 'center' as const,
+    },
+  },
+} as const;

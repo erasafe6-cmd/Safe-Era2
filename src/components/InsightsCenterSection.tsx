@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   BellRing,
@@ -136,6 +136,157 @@ export function InsightsCenterSection({
   const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
   const [quizChecked, setQuizChecked] = useState(false);
   const [openAudioSectionOnModal, setOpenAudioSectionOnModal] = useState(false);
+
+  // Live Safety Intelligence RSS + SQLite feed state
+  const [liveTickerItems, setLiveTickerItems] = useState<
+    Array<{
+      id: number;
+      incidentId: number;
+      priority: 'critical' | 'important' | 'informational';
+      badge: string;
+      headlineAr: string;
+      country: string;
+      breakingScore: number;
+      text?: string;
+      sourceName: string;
+      sourceUrl: string;
+    }>
+  >([]);
+  const [liveIncidents, setLiveIncidents] = useState<
+    Array<{
+      id: number;
+      sourceName: string;
+      sourceUrl: string;
+      titleEn: string;
+      titleAr: string;
+      summaryAr: string;
+      country: string;
+      city: string;
+      category: string;
+      industry: string;
+      severity: string;
+      severityScore: number;
+      confidence: number;
+      breakingScore: number;
+      deaths: number;
+      injuries: number;
+      priority: 'critical' | 'important' | 'informational';
+      trustScore: number;
+      relevanceScore: number;
+      facts: string[];
+      rootCauses: string[];
+      correctiveActions: string[];
+      relatedStandards: string[];
+      publishedAt: string;
+    }>
+  >([]);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      fetch('/api/ticker?limit=20').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch('/api/incidents?limit=20').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    ]).then(([tickerRes, incidentsRes]) => {
+      if (!active) return;
+      if (tickerRes?.ok && Array.isArray(tickerRes.items)) {
+        setLiveTickerItems(tickerRes.items);
+      }
+      if (incidentsRes?.ok && Array.isArray(incidentsRes.items)) {
+        setLiveIncidents(incidentsRes.items);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  function openLiveIncidentAsInsight(incId: number) {
+    const found = liveIncidents.find((x) => x.id === incId);
+    if (!found) return;
+    const locationLabel = [found.city, found.country].filter(Boolean).join('، ') || 'Global';
+    const casualtiesParts: string[] = [];
+    if (found.deaths > 0) casualtiesParts.push(`الوفيات المسجلة: ${found.deaths}`);
+    if (found.injuries > 0) casualtiesParts.push(`الإصابات المسجلة: ${found.injuries}`);
+    const enrichedFacts = [
+      `الموقع: ${locationLabel} · درجة العاجلية (Breaking Score): ${found.breakingScore}/100 · الثقة: ${found.confidence}%`,
+      ...(casualtiesParts.length > 0 ? [casualtiesParts.join(' · ')] : []),
+      ...found.facts,
+    ];
+    const mapped: KnowledgeInsight = {
+      id: `live-inc-${found.id}`,
+      slug: `live-incident-${found.id}`,
+      metaTitle: found.titleAr,
+      metaDescription: found.summaryAr,
+      headline: found.titleAr,
+      summary: found.summaryAr,
+      category:
+        found.category === 'standard_update'
+          ? 'standards'
+          : found.category === 'regulatory_alert'
+            ? 'regulations'
+            : 'incidents',
+      industries: ['construction'],
+      interests: ['osha_standards', 'accident_investigations'],
+      publishDate: found.publishedAt.slice(0, 10),
+      lastUpdatedAt: found.publishedAt.slice(0, 10),
+      status: 'published',
+      isFeatured: false,
+      isWeeklyIncident: false,
+      trustScore: found.trustScore,
+      confidenceLevel: found.confidence >= 85 ? 'high' : 'medium',
+      sources: [
+        {
+          name: found.sourceName,
+          publishDate: found.publishedAt.slice(0, 10),
+          url: found.sourceUrl,
+          authorityType: 'جهة رسمية معتمدة',
+        },
+      ],
+      reviewerName: 'Safe Era Safety Intelligence Engine',
+      facts: enrichedFacts,
+      analysis: found.summaryAr,
+      hypotheses: found.rootCauses,
+      whatHappened: `${found.summaryAr}${casualtiesParts.length > 0 ? ` (${casualtiesParts.join(' · ')})` : ''}`,
+      timeline: [],
+      directCauses: found.rootCauses,
+      contributingFactors: [],
+      rootCauseNodes: found.rootCauses.map((rc, idx) => ({
+        id: `rc-${idx}`,
+        level: idx === 0 ? 'direct' : 'root',
+        label: rc,
+      })),
+      correctiveActions: found.correctiveActions,
+      preventiveActions: found.correctiveActions,
+      lessonsLearned: found.correctiveActions,
+      executiveSummary: {
+        keyChange: `${found.titleAr} (${locationLabel})`,
+        businessImpact: `${found.industry} · ${locationLabel}`,
+        requiredAction: found.correctiveActions[0] || found.summaryAr,
+      },
+      shortBulletin: found.summaryAr,
+      podcastScript: `${found.titleAr}. ${found.summaryAr}`,
+      telegramPost: `${found.titleAr}\n\n${found.summaryAr}`,
+      socialSummary: found.summaryAr,
+      alertCategory:
+        found.priority === 'critical'
+          ? 'major_incident'
+          : found.category === 'standard_update'
+            ? 'osha_update'
+            : 'global_bulletin',
+      alertPriority: found.priority,
+      watchStatus: 'active',
+      impactAnalysis: {
+        whatChanged: found.summaryAr,
+        whoAffected: `${found.industry} — ${locationLabel}`,
+        requiredActions: found.correctiveActions,
+        deadline: 'تطبيق فوري',
+        nonComplianceRisks: 'مخاطر سلامة تشغيلية وعدم امتثال للمعايير الدولية',
+        relatedStandards: found.relatedStandards,
+      },
+      revisionHistory: [],
+    };
+    openInsightModal(mapped);
+  }
 
   function openInsightModal(insight: KnowledgeInsight, autoAudio = false) {
     setOpenAudioSectionOnModal(autoAudio);
@@ -304,26 +455,44 @@ export function InsightsCenterSection({
 
           <div className="flex-1 overflow-hidden safe-era-ticker" dir="rtl">
             <div className="safe-era-ticker-track items-center gap-6">
-              {tickerItems.map((it, idx) => {
-                const aMeta = ALERT_CATEGORY_LABELS[it.alertCategory];
-                return (
+              {liveTickerItems.length > 0
+                ? [...liveTickerItems, ...liveTickerItems].map((tk, idx) => (
                     <button
-                      key={`${it.id}-${idx}`}
+                      key={`live-${tk.id}-${idx}`}
                       type="button"
-                      onClick={() => openInsightModal(it)}
+                      onClick={() => openLiveIncidentAsInsight(tk.incidentId)}
                       className="inline-flex items-center gap-2 text-xs text-slate-200 hover:text-[#E5C158] transition-colors whitespace-nowrap shrink-0"
                     >
-                      <span>{aMeta.icon}</span>
-                      <span className="font-semibold text-[#E5C158]">{aMeta.label}:</span>
-                      <span>{it.headline}</span>
+                      <span>{tk.breakingScore > 80 || tk.priority === 'critical' ? '🔴' : '🟡'}</span>
+                      <span className="font-semibold text-[#E5C158]">{tk.badge}:</span>
+                      <span>
+                        {tk.headlineAr}
+                        {tk.country && tk.country !== 'Global' ? ` - ${tk.country}` : ''}
+                      </span>
+                      <span className="text-[10px] text-slate-400">({tk.sourceName})</span>
                       <span className="text-slate-600 mx-2">|</span>
                     </button>
-                  );
-                })}
-              </div>
+                  ))
+                : tickerItems.map((it, idx) => {
+                    const aMeta = ALERT_CATEGORY_LABELS[it.alertCategory];
+                    return (
+                      <button
+                        key={`${it.id}-${idx}`}
+                        type="button"
+                        onClick={() => openInsightModal(it)}
+                        className="inline-flex items-center gap-2 text-xs text-slate-200 hover:text-[#E5C158] transition-colors whitespace-nowrap shrink-0"
+                      >
+                        <span>{aMeta.icon}</span>
+                        <span className="font-semibold text-[#E5C158]">{aMeta.label}:</span>
+                        <span>{it.headline}</span>
+                        <span className="text-slate-600 mx-2">|</span>
+                      </button>
+                    );
+                  })}
             </div>
           </div>
         </div>
+      </div>
 
       {/* ENHANCEMENT #2: COMPACT SAFETY STATUS BAR */}
       <div className="bg-[#F6F7F8] border-b border-slate-200">

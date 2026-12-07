@@ -10,6 +10,7 @@ import type {
   UserProfile,
 } from '../types/platform';
 import { transliterateArabicNameToEnglish } from './credentialRenderer';
+import { IDCARD_FRONT_CONFIG } from '../config/idcard.config';
 
 const LOGO_SRC = '/assets/aistudio/logo_b3db4c48.png';
 const USER_PHOTO_KEY = 'safe_era_user_photo';
@@ -1142,4 +1143,184 @@ export async function downloadMembershipCardPdf(data: MembershipCardData) {
   );
 
   pdf.save(`SafeEra-Membership-Card-${data.memberId}.pdf`);
+}
+
+export interface DirectIdCardFrontInput {
+  member_name: string;
+  member_id: string;
+  member_since: string;
+  status: string;
+  photo_url?: string | null;
+}
+
+function parseIdCardMm(val: string): number {
+  return parseFloat(val.replace('mm', '').trim()) || 0;
+}
+
+function parseIdCardPtTo508DpiPx(val: string): number {
+  const pt = parseFloat(val.replace('pt', '').trim()) || 10;
+  return pt * (508 / 72);
+}
+
+async function renderIdCardFrontCanvasFromConfig(
+  input: DirectIdCardFrontInput,
+): Promise<HTMLCanvasElement> {
+  if (typeof document !== 'undefined' && document.fonts?.ready) {
+    try {
+      await document.fonts.ready;
+    } catch {
+      // Ignore font readiness rejections
+    }
+  }
+
+  // 90mm x 60mm at 508 DPI (20px per mm -> 1800 x 1200)
+  const fullW = 1800;
+  const fullH = 1200;
+  const mmX = (mm: number) => (mm / 90) * fullW;
+  const mmY = (mm: number) => (mm / 60) * fullH;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = fullW;
+  canvas.height = fullH;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return canvas;
+
+  const [bgImg, photoImg] = await Promise.all([
+    loadImage(IDCARD_FRONT_CONFIG.background),
+    input.photo_url ? loadImage(input.photo_url) : Promise.resolve(null),
+  ]);
+
+  if (bgImg) {
+    ctx.drawImage(bgImg, 0, 0, fullW, fullH);
+  } else {
+    ctx.fillStyle = '#FCFBF7';
+    ctx.fillRect(0, 0, fullW, fullH);
+  }
+
+  const f = IDCARD_FRONT_CONFIG.fields;
+
+  // 1. Photo
+  const px = mmX(parseIdCardMm(f.photo.left));
+  const py = mmY(parseIdCardMm(f.photo.top));
+  const pw = mmX(parseIdCardMm(f.photo.width));
+  const ph = mmY(parseIdCardMm(f.photo.height));
+  const pr = mmX(parseIdCardMm(f.photo.radius));
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(px, py, pw, ph, pr);
+  ctx.fillStyle = 'rgba(238, 242, 240, 0.9)';
+  ctx.fill();
+  ctx.clip();
+
+  if (photoImg) {
+    const imgRatio = photoImg.width / photoImg.height;
+    const boxRatio = pw / ph;
+    let dw = pw;
+    let dh = ph;
+    let dx = px;
+    let dy = py;
+    if (imgRatio > boxRatio) {
+      dh = ph;
+      dw = ph * imgRatio;
+      dx = px - (dw - pw) / 2;
+    } else {
+      dw = pw;
+      dh = pw / imgRatio;
+      dy = py - (dh - ph) / 2;
+    }
+    ctx.drawImage(photoImg, dx, dy, dw, dh);
+  } else {
+    ctx.fillStyle = 'rgba(10, 42, 31, 0.35)';
+    ctx.beginPath();
+    ctx.arc(px + pw / 2, py + ph * 0.36, pw * 0.19, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(px + pw / 2, py + ph * 0.85, pw * 0.34, Math.PI, 0, false);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  ctx.textBaseline = 'top';
+
+  // 2. Member Name (Auto-shrink to fit 45mm)
+  const memberNameDisplay = f.member_name.uppercase
+    ? input.member_name.trim().toUpperCase()
+    : input.member_name.trim();
+  const nameMaxW = mmX(parseIdCardMm(f.member_name.width));
+  let namePx = parseIdCardPtTo508DpiPx(f.member_name.size);
+  ctx.font = `${f.member_name.weight} ${namePx}px "Inter", "Plus Jakarta Sans", sans-serif`;
+  while (ctx.measureText(memberNameDisplay).width > nameMaxW && namePx > 32) {
+    namePx -= 2;
+    ctx.font = `${f.member_name.weight} ${namePx}px "Inter", "Plus Jakarta Sans", sans-serif`;
+  }
+  ctx.textAlign = f.member_name.align;
+  ctx.fillStyle = f.member_name.color;
+  ctx.fillText(
+    memberNameDisplay,
+    mmX(parseIdCardMm(f.member_name.left)),
+    mmY(parseIdCardMm(f.member_name.top)),
+  );
+
+  // 3. Member ID Value
+  ctx.textAlign = 'left';
+  ctx.fillStyle = f.member_id_value.color;
+  ctx.font = `${f.member_id_value.weight} ${parseIdCardPtTo508DpiPx(f.member_id_value.size)}px "Inter", "Plus Jakarta Sans", sans-serif`;
+  ctx.fillText(
+    input.member_id.trim(),
+    mmX(parseIdCardMm(f.member_id_value.left)),
+    mmY(parseIdCardMm(f.member_id_value.top)),
+  );
+
+  // 4. Member Since Value
+  ctx.fillStyle = f.member_since_value.color;
+  ctx.font = `${f.member_since_value.weight} ${parseIdCardPtTo508DpiPx(f.member_since_value.size)}px "Inter", "Plus Jakarta Sans", sans-serif`;
+  ctx.fillText(
+    input.member_since.trim(),
+    mmX(parseIdCardMm(f.member_since_value.left)),
+    mmY(parseIdCardMm(f.member_since_value.top)),
+  );
+
+  // 5. Status Value
+  ctx.fillStyle = f.status_value.color;
+  ctx.font = `${f.status_value.weight} ${parseIdCardPtTo508DpiPx(f.status_value.size)}px "Inter", "Plus Jakarta Sans", sans-serif`;
+  ctx.fillText(
+    input.status.trim(),
+    mmX(parseIdCardMm(f.status_value.left)),
+    mmY(parseIdCardMm(f.status_value.top)),
+  );
+
+  // 6. Verified Badge
+  ctx.textAlign = f.verified_badge.align;
+  ctx.fillStyle = f.verified_badge.color;
+  ctx.font = `${f.verified_badge.weight} ${parseIdCardPtTo508DpiPx(f.verified_badge.size)}px "Inter", "Plus Jakarta Sans", sans-serif`;
+  ctx.fillText(
+    f.verified_badge.text,
+    mmX(parseIdCardMm(f.verified_badge.left)),
+    mmY(parseIdCardMm(f.verified_badge.top)),
+  );
+
+  return canvas;
+}
+
+export async function downloadCustomIdCardFrontPng(input: DirectIdCardFrontInput) {
+  const canvas = await renderIdCardFrontCanvasFromConfig(input);
+  const dataUrl = canvas.toDataURL('image/png', 1.0);
+  if (!dataUrl) return;
+  triggerDownload(dataUrl, `SafeEra-IDCard-Front-${input.member_id || 'member'}.png`);
+}
+
+export async function downloadCustomIdCardFrontPdf(input: DirectIdCardFrontInput) {
+  const canvas = await renderIdCardFrontCanvasFromConfig(input);
+  const imgData = canvas.toDataURL('image/jpeg', 0.98);
+  if (!imgData) return;
+
+  const pdf = new jsPDF({
+    orientation: 'landscape',
+    unit: 'mm',
+    format: [90, 60],
+    compress: true,
+  });
+  pdf.addImage(imgData, 'JPEG', 0, 0, 90, 60, undefined, 'FAST');
+  pdf.save(`SafeEra-IDCard-Front-${input.member_id || 'member'}.pdf`);
 }

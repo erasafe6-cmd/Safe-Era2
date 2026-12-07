@@ -182,4 +182,13 @@ body.dark-mode .membership-ivory-card {
     transform: none !important;
     page-break-inside: avoid !important;
   }
+  #safe-era-idcard-front-root {
+    width: 90mm !important;
+    height: 60mm !important;
+    max-width: none !important;
+    box-shadow: none !important;
+    margin: 0 auto !important;
+    transform: none !important;
+    page-break-inside: avoid !important;
+  }
 }

@@ -11,6 +11,9 @@ import {
   type StandardCategoryId,
   type StandardClause,
 } from './src/data/standardsLibrary.ts';
+import { createIncidentsRouter } from './server/safety-intelligence/routes/incidents.ts';
+import { createTickerRouter } from './server/safety-intelligence/routes/ticker.ts';
+import { startNewsCollectorJob } from './server/safety-intelligence/jobs/newsCollector.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -2293,6 +2296,33 @@ ${groundedSummaryBlock}
       });
     }
   });
+
+  // --- Safety Intelligence Platform API (RSS + Gemini + SQLite + Ticker) ---
+  app.use(
+    '/api/incidents',
+    createIncidentsRouter({
+      requireAdminMiddleware: async (req: Request, res: Response, next: NextFunction) => {
+        const resolved = await resolveVerifiedUserFromRequest(req);
+        if (!resolved.user) {
+          res.status(resolved.status || 401).json({
+            ok: false,
+            error: resolved.error || 'تعذر التحقق من صلاحية الحساب.',
+          });
+          return;
+        }
+        if (!isVerifiedAdmin(resolved.user)) {
+          res.status(403).json({
+            ok: false,
+            error: 'صلاحيات المالك مطلوبة لتشغيل جامع أخبار السلامة.',
+          });
+          return;
+        }
+        next();
+      },
+    }),
+  );
+  app.use('/api/ticker', createTickerRouter());
+  startNewsCollectorJob();
 
   if (process.env.NODE_ENV === 'production') {
     const distDir = path.resolve(__dirname, 'dist');

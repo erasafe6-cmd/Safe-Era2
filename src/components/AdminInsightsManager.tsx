@@ -129,6 +129,7 @@ export function AdminInsightsManager({
 }: AdminInsightsManagerProps) {
   const [topicFocus, setTopicFocus] = useState('');
   const [collecting, setCollecting] = useState(false);
+  const [collectingRss, setCollectingRss] = useState(false);
   const [autoCollectEnabled, setAutoCollectEnabled] = useState(false);
   const [collectorFeedback, setCollectorFeedback] = useState<string | null>(null);
   const [rejectedNotices, setRejectedNotices] = useState<string[]>([]);
@@ -206,6 +207,45 @@ export function AdminInsightsManager({
       setCollectorFeedback(err instanceof Error ? err.message : 'تعذر تشغيل المجمّع الآلي.');
     } finally {
       setCollecting(false);
+    }
+  }
+
+  async function handleRunRssPipeline() {
+    setCollectingRss(true);
+    setCollectorFeedback(null);
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch('/api/incidents/collect', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ maxPerRun: 5 }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        summary?: {
+          fetchedCount: number;
+          filteredCount: number;
+          insertedCount: number;
+          tickerCount: number;
+        };
+      };
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || 'تعذر تشغيل جامع RSS + SQLite.');
+      }
+      const s = data.summary;
+      setCollectorFeedback(
+        s
+          ? `تم مسح ${s.fetchedCount} خبر رسمي عبر RSS، وتصنيف ${s.insertedCount} حادث/تحديث جديد في قاعدة SQLite وتحديث ${s.tickerCount} عنصر في شريط السلامة المباشر ✅.`
+          : 'تم تحديث قاعدة بيانات الحوادث وشريط السلامة المباشر ✅.',
+      );
+    } catch (err) {
+      setCollectorFeedback(err instanceof Error ? err.message : 'تعذر تشغيل جامع RSS.');
+    } finally {
+      setCollectingRss(false);
     }
   }
 
@@ -417,7 +457,7 @@ export function AdminInsightsManager({
         />
         <button
           type="button"
-          disabled={collecting}
+          disabled={collecting || collectingRss}
           onClick={() => void handleRunAutoCollect()}
           className="px-4 py-2 rounded-lg bg-[#C59B38] hover:bg-[#E5C158] text-[#0B1120] text-xs font-bold disabled:opacity-60 flex items-center gap-1.5 shrink-0"
         >
@@ -430,6 +470,24 @@ export function AdminInsightsManager({
             <>
               <Sparkles className="w-4 h-4" />
               <span>تجميع أخبار وتحديثات رسمية الآن</span>
+            </>
+          )}
+        </button>
+        <button
+          type="button"
+          disabled={collecting || collectingRss}
+          onClick={() => void handleRunRssPipeline()}
+          className="px-4 py-2 rounded-lg bg-[#064E3B] hover:bg-[#047857] text-white text-xs font-bold disabled:opacity-60 flex items-center gap-1.5 shrink-0"
+        >
+          {collectingRss ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin" />
+              <span>جارٍ سحب RSS وتحليلها...</span>
+            </>
+          ) : (
+            <>
+              <RefreshCw className="w-4 h-4" />
+              <span>تحديث شريط RSS + SQLite</span>
             </>
           )}
         </button>
