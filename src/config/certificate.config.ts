@@ -17,7 +17,7 @@ export const CERTIFICATE_CONFIG = {
     subtitle: {
       text: 'PROUDLY PRESENTED TO',
       left: '0mm',
-      top: '58mm',
+      top: '61mm',
       width: '297mm',
       size: '9pt',
       weight: 600,
@@ -39,7 +39,7 @@ export const CERTIFICATE_CONFIG = {
     line1: {
       text: 'FOR SUCCESSFULLY COMPLETING',
       left: '0mm',
-      top: '90mm',
+      top: '93mm',
       width: '297mm',
       size: '10pt',
       weight: 500,
