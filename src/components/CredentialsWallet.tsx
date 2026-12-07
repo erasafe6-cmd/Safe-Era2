@@ -4,11 +4,14 @@ import {
   BadgeCheck,
   BookOpenCheck,
   Camera,
+  Download,
   Eye,
   FileText,
   Layers,
+  Printer,
   RefreshCw,
   ShieldCheck,
+  Sparkles,
   UserCog,
   X,
 } from 'lucide-react';
@@ -17,6 +20,8 @@ import type { IssuedCredential, QuizAttempt, SafetyDocument, UserProfile } from 
 import type { User } from '../lib/firebase';
 import { CourseStudyPackPanel } from './CourseStudyPackPanel';
 import {
+  downloadCustomCertificatePdf,
+  downloadCustomCertificatePng,
   renderCertificatePng,
   renderHelmetStickerPng,
 } from '../utils/credentialRenderer';
@@ -27,6 +32,7 @@ import {
   resolveMembershipCardData,
 } from '../utils/membershipCardRenderer';
 import { MembershipCardVisual } from './MembershipCardVisual';
+import { CertificateEngine, type CertificateData } from './CertificateEngine';
 
 interface CredentialsWalletProps {
   user: User | null;
@@ -45,23 +51,32 @@ interface CredentialsWalletProps {
 }
 
 const SAMPLE_CREDENTIAL: IssuedCredential = {
-  id: 'sample-showcase-ws-821',
+  id: 'sample-showcase-se-100',
   userId: 'sample',
-  userName: 'م. أحمد خالد المنصوري',
-  certEnglishName: 'Ahmed Khaled Elmansoury',
+  userName: 'محمد علي زين العابدين',
+  certEnglishName: 'MOHAMED ALI ZAIN ALABEDIN',
   studentCode: '821',
-  compositeCode: 'WS-821',
-  itemId: 'fp-3',
-  itemTitle: 'لماذا السلامة؟ — العمل الآمن في المرتفعات',
-  courseEnglishTitle: 'Working at Heights & Scaffolding Safety Inspection',
-  trainingHours: 12,
-  assessmentScore: 95,
-  certificateLevel: 'Professional Level',
-  category: 'advanced_course',
-  credentialCode: 'WS',
-  specialtyTitle: 'العمل الآمن في المرتفعات والحماية من السقوط (OSHA 1926)',
+  compositeCode: 'HSE-821',
+  itemId: 'fp-1',
+  itemTitle: 'مقدمة شاملة في السلامة والصحة المهنية (أساسيات HSE)',
+  courseEnglishTitle: 'Comprehensive Introduction to Occupational Safety & Health (HSE Fundamentals)',
+  trainingHours: 1,
+  assessmentScore: 100,
+  certificateLevel: 'Foundational Level',
+  category: 'free_podcast',
+  credentialCode: 'HSE',
+  specialtyTitle: 'أساسيات السلامة والصحة المهنية',
   serialNumber: 'SE-2026-000158',
 };
+
+function formatTodayEnglish(): string {
+  const d = new Date();
+  return d.toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  });
+}
 
 export function CredentialsWallet({
   user,
@@ -91,6 +106,55 @@ export function CredentialsWallet({
     membership_back?: string;
     helmet_sticker?: string;
   }>({});
+
+  const [engineStudentName, setEngineStudentName] = useState('MOHAMED ALI ZAIN ALABEDIN');
+  const [engineCourseName, setEngineCourseName] = useState(
+    'Comprehensive Introduction to Occupational Safety & Health (HSE Fundamentals)',
+  );
+  const [engineTrainingHours, setEngineTrainingHours] = useState('1 HOUR');
+  const [engineAssessmentScore, setEngineAssessmentScore] = useState('100%');
+  const [engineCertificateLevel, setEngineCertificateLevel] = useState('Foundational Level');
+  const [engineExporting, setEngineExporting] = useState<'png' | 'pdf' | null>(null);
+  const [engineData, setEngineData] = useState<CertificateData>(() => ({
+    student_name: 'MOHAMED ALI ZAIN ALABEDIN',
+    course_name: 'Comprehensive Introduction to Occupational Safety & Health (HSE Fundamentals)',
+    training_hours: '1 HOUR',
+    assessment_score: '100%',
+    certificate_level: 'Foundational Level',
+    certificate_id: 'SE-2026-OSH-7742',
+    serial_number: 'SE-2026-000158',
+    issue_date: formatTodayEnglish(),
+  }));
+
+  function handleGenerateEngineCertificate() {
+    const rand4 = Math.floor(1000 + Math.random() * 9000);
+    const rand3 = Math.floor(100 + Math.random() * 900);
+    setEngineData({
+      student_name: engineStudentName.trim() || 'MOHAMED ALI ZAIN ALABEDIN',
+      course_name:
+        engineCourseName.trim() ||
+        'Comprehensive Introduction to Occupational Safety & Health (HSE Fundamentals)',
+      training_hours: engineTrainingHours.trim() || '1 HOUR',
+      assessment_score: engineAssessmentScore.trim() || '100%',
+      certificate_level: engineCertificateLevel.trim() || 'Foundational Level',
+      certificate_id: `SE-2026-OSH-${rand4}`,
+      serial_number: `SE-2026-000${rand3}`,
+      issue_date: formatTodayEnglish(),
+    });
+  }
+
+  async function handleEngineDownload(kind: 'png' | 'pdf') {
+    setEngineExporting(kind);
+    try {
+      if (kind === 'png') {
+        await downloadCustomCertificatePng(engineData);
+      } else {
+        await downloadCustomCertificatePdf(engineData);
+      }
+    } finally {
+      setEngineExporting(null);
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -366,6 +430,132 @@ export function CredentialsWallet({
                 تتحدث فئة عضويتك تلقائياً على نفس البطاقة فور حصولك على شهادات جديدة.
               </p>
             </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Interactive Certificate Engine Generator */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-5 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200 no-print">
+          <div>
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#064E3B] mb-1">
+              <Sparkles className="w-4 h-4 text-[#B9975B]" />
+              <span>محرك إصدار الشهادات الرسمي — Safe Era Certificate Engine</span>
+            </div>
+            <h3 className="text-lg font-bold text-slate-900">
+              معاينة وتوليد الشهادة بالخلفية المعتمدة (297mm × 210mm A4 Landscape)
+            </h3>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleGenerateEngineCertificate}
+              className="px-4 py-2 rounded-lg bg-[#064E3B] text-white text-xs font-bold hover:bg-[#047857] transition-colors flex items-center gap-1.5"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-[#E8C46A]" />
+              <span>توليد الشهادة</span>
+            </button>
+            <button
+              type="button"
+              disabled={engineExporting !== null}
+              onClick={() => void handleEngineDownload('png')}
+              className="px-3.5 py-2 rounded-lg border border-[#064E3B] text-[#064E3B] text-xs font-bold hover:bg-[#064E3B]/5 disabled:opacity-50 transition-colors flex items-center gap-1.5"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>{engineExporting === 'png' ? 'جارٍ التحميل...' : 'تحميل PNG'}</span>
+            </button>
+            <button
+              type="button"
+              disabled={engineExporting !== null}
+              onClick={() => void handleEngineDownload('pdf')}
+              className="px-3.5 py-2 rounded-lg bg-[#B9975B] text-slate-950 text-xs font-bold hover:bg-[#a6854c] disabled:opacity-50 transition-colors flex items-center gap-1.5"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              <span>{engineExporting === 'pdf' ? 'جارٍ التصدير...' : 'طباعة / PDF A4'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="px-3.5 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50 transition-colors flex items-center gap-1.5"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              <span>طباعة</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 no-print">
+          <div className="lg:col-span-2">
+            <label className="block text-[11px] font-bold text-slate-700 mb-1">
+              الاسم بالإنجليزية (Student Name)
+            </label>
+            <input
+              type="text"
+              dir="ltr"
+              value={engineStudentName}
+              onChange={(e) => setEngineStudentName(e.target.value)}
+              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white font-semibold"
+            />
+          </div>
+          <div className="lg:col-span-3">
+            <label className="block text-[11px] font-bold text-slate-700 mb-1">
+              اسم الكورس (Course Name)
+            </label>
+            <input
+              type="text"
+              dir="ltr"
+              value={engineCourseName}
+              onChange={(e) => setEngineCourseName(e.target.value)}
+              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white font-semibold"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-bold text-slate-700 mb-1">
+              ساعات التدريب (Training Hours)
+            </label>
+            <input
+              type="text"
+              dir="ltr"
+              value={engineTrainingHours}
+              onChange={(e) => setEngineTrainingHours(e.target.value)}
+              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white font-semibold"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-bold text-slate-700 mb-1">
+              النتيجة (Assessment Score)
+            </label>
+            <input
+              type="text"
+              dir="ltr"
+              value={engineAssessmentScore}
+              onChange={(e) => setEngineAssessmentScore(e.target.value)}
+              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white font-semibold"
+            />
+          </div>
+          <div className="lg:col-span-2">
+            <label className="block text-[11px] font-bold text-slate-700 mb-1">
+              المستوى (Certificate Level)
+            </label>
+            <input
+              type="text"
+              dir="ltr"
+              value={engineCertificateLevel}
+              onChange={(e) => setEngineCertificateLevel(e.target.value)}
+              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white font-semibold"
+            />
+          </div>
+          <div className="flex items-end">
+            <div className="text-[11px] text-slate-500 font-mono-num ltr-inline pb-2">
+              {engineData.certificate_id} · {engineData.serial_number}
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-slate-950 rounded-2xl p-3 sm:p-5 flex justify-center border border-slate-800 print-container">
+          <div className="w-full max-w-[960px]">
+            <CertificateEngine fitContainer data={engineData} />
           </div>
         </div>
       </div>

@@ -390,21 +390,20 @@ export function CredentialStudioModal({
 
         {/* Certificate Preview Stage (Powered by CertificateEngine) */}
         <div className="bg-slate-950 rounded-2xl p-3 sm:p-5 flex flex-col items-center justify-center border border-slate-800 overflow-hidden">
-          <div className="w-full max-w-[890px] aspect-[297/210] flex items-center justify-center overflow-hidden">
-            <div className="scale-[0.52] sm:scale-[0.75] md:scale-[1] origin-center">
-              <CertificateEngine
-                data={{
-                  student_name: certData.studentEnglishName,
-                  course_name: certData.courseEnglishTitle,
-                  training_hours: certData.trainingHoursLabel,
-                  assessment_score: certData.assessmentScoreLabel,
-                  certificate_level: certData.certificateLevel,
-                  certificate_id: certData.certificateId,
-                  serial_number: certData.serialNumber,
-                  issue_date: certData.issueDateEnglish,
-                }}
-              />
-            </div>
+          <div className="w-full max-w-[890px]">
+            <CertificateEngine
+              fitContainer
+              data={{
+                student_name: certData.studentEnglishName,
+                course_name: certData.courseEnglishTitle,
+                training_hours: certData.trainingHoursLabel,
+                assessment_score: certData.assessmentScoreLabel,
+                certificate_level: certData.certificateLevel,
+                certificate_id: certData.certificateId,
+                serial_number: certData.serialNumber,
+                issue_date: certData.issueDateEnglish,
+              }}
+            />
           </div>
         </div>
 

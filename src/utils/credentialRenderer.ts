@@ -9,6 +9,7 @@ import {
   type CatalogItem,
 } from '../data/seedCatalog';
 import type { IssuedCredential } from '../types/platform';
+import { CERTIFICATE_CONFIG } from '../config/certificate.config';
 
 const LOGO_SRC = '/assets/aistudio/logo_b3db4c48.png';
 export const FOUNDER_SIGNATURE_STORAGE_KEY = 'safe_era_founder_signature_url';
@@ -676,41 +677,59 @@ function drawDefaultCalligraphicSignature(
   ctx.restore();
 }
 
-async function generateCertificateCanvas(
-  cred: IssuedCredential,
-  options?: CertificateRenderOptions,
-): Promise<{ canvas: HTMLCanvasElement; resolved: ResolvedCertificateData }> {
+function parseMm(val: string): number {
+  return parseFloat(val.replace('mm', '').trim()) || 0;
+}
+
+function parsePtTo300DpiPx(val: string): number {
+  const pt = parseFloat(val.replace('pt', '').trim()) || 12;
+  return pt * (300 / 72);
+}
+
+export interface DirectCertificateInput {
+  student_name: string;
+  course_name: string;
+  training_hours: string | number;
+  assessment_score: string | number;
+  certificate_level: string;
+  certificate_id: string;
+  serial_number: string;
+  issue_date: string;
+}
+
+async function generateCanvasFromDirectData(
+  input: DirectCertificateInput,
+  scale = 1,
+): Promise<HTMLCanvasElement> {
   if (typeof document !== 'undefined' && document.fonts?.ready) {
     try {
       await document.fonts.ready;
     } catch {}
   }
 
-  const resolved = resolveCertificateData(cred, options);
-
   const fullW = 3508;
   const fullH = 2480;
-  const scale = options?.scale ?? 1;
+  const mmX = (mm: number) => (mm / 297) * fullW;
+  const mmY = (mm: number) => (mm / 210) * fullH;
 
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(fullW * scale);
   canvas.height = Math.round(fullH * scale);
   const ctx = canvas.getContext('2d');
-  if (!ctx) {
-    return { canvas, resolved };
-  }
+  if (!ctx) return canvas;
 
   ctx.scale(scale, scale);
 
+  const verifyUrl = `https://verify.safe-era.com/${encodeURIComponent(input.certificate_id)}`;
   const [bgImg, qrDataUrl] = await Promise.all([
-    loadImage('/assets/aistudio/certificate-bg.png'),
-    QRCode.toDataURL(resolved.verifyUrl, {
+    loadImage(CERTIFICATE_CONFIG.background),
+    QRCode.toDataURL(verifyUrl, {
       width: 420,
       margin: 1,
       errorCorrectionLevel: 'M',
       color: {
-        dark: '#E8C46A',
-        light: '#0B0F17',
+        dark: '#0A2A1F',
+        light: '#FFFFFF',
       },
     }).catch(() => ''),
   ]);
@@ -718,83 +737,279 @@ async function generateCertificateCanvas(
   if (bgImg) {
     ctx.drawImage(bgImg, 0, 0, fullW, fullH);
   } else {
-    ctx.fillStyle = '#0B0F17';
+    ctx.fillStyle = '#FCFBF7';
     ctx.fillRect(0, 0, fullW, fullH);
   }
 
   const qrImg = qrDataUrl ? await loadImage(qrDataUrl) : null;
+  const f = CERTIFICATE_CONFIG.fields;
 
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
+  ctx.textBaseline = 'top';
 
-  // 1. student_name at left: 63mm, top: 79mm, width: 171mm (Center X: 148.5mm, Y: 79mm, Color: #0A2A1F)
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#0A2A1F';
-  ctx.font = '700 84px "Playfair Display", Georgia, serif';
-  ctx.fillText(resolved.studentEnglishName.toUpperCase(), fullW * (148.5 / 297), fullH * (79 / 210));
-
-  // 2. course_name at left: 70mm, top: 107mm, width: 157mm (Center X: 148.5mm, Y: 107mm, Color: #0A2A1F)
-  ctx.font = '700 52px "Playfair Display", Georgia, serif';
-  ctx.fillText(resolved.courseEnglishTitle, fullW * (148.5 / 297), fullH * (107 / 210));
-
-  // 3. training_hours at left: 81mm, top: 142mm, width: 30mm (Center X: 96mm, Y: 142mm, Color: #0A2A1F)
-  ctx.font = '800 48px "Inter", sans-serif';
-  ctx.fillText(resolved.trainingHoursLabel.toUpperCase(), fullW * (96 / 297), fullH * (142 / 210));
-  ctx.fillStyle = '#8A6D1B';
-  ctx.font = '700 22px "Inter", sans-serif';
-  ctx.fillText('TRAINING HOURS', fullW * (96 / 297), fullH * (150 / 210));
-
-  // 4. assessment_score at left: 131mm, top: 142mm, width: 35mm (Center X: 148.5mm, Y: 142mm, Color: #0A2A1F)
-  ctx.fillStyle = '#0A2A1F';
-  ctx.font = '800 48px "Inter", sans-serif';
-  ctx.fillText(resolved.assessmentScoreLabel, fullW * (148.5 / 297), fullH * (142 / 210));
-  ctx.fillStyle = '#8A6D1B';
-  ctx.font = '700 22px "Inter", sans-serif';
-  ctx.fillText('ASSESSMENT SCORE', fullW * (148.5 / 297), fullH * (150 / 210));
-
-  // 5. certificate_level at left: 184mm, top: 142mm, width: 35mm (Center X: 201.5mm, Y: 142mm, Color: #0A2A1F)
-  ctx.fillStyle = '#0A2A1F';
-  ctx.font = '700 38px "Playfair Display", Georgia, serif';
-  ctx.fillText(resolved.certificateLevel, fullW * (201.5 / 297), fullH * (142 / 210));
-  ctx.fillStyle = '#8A6D1B';
-  ctx.font = '700 22px "Inter", sans-serif';
-  ctx.fillText('CERTIFICATE LEVEL', fullW * (201.5 / 297), fullH * (150 / 210));
-
-  // 6. Verification Data at left: 50mm, top: 162mm, width: 60mm (#0A2A1F)
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#0A2A1F';
-  ctx.font = '500 22px "Inter", sans-serif';
-  const verifyX = fullW * (50 / 297);
-  let verifyY = fullH * (162 / 210);
-  ctx.fillText('Certificate ID', verifyX, verifyY);
-  verifyY += 28;
-  ctx.font = '700 24px "Inter", sans-serif';
-  ctx.fillText(resolved.certificateId, verifyX, verifyY);
-  verifyY += 34;
-  ctx.font = '500 22px "Inter", sans-serif';
-  ctx.fillText('Serial Number', verifyX, verifyY);
-  verifyY += 28;
-  ctx.font = '700 24px "Inter", sans-serif';
-  ctx.fillText(resolved.serialNumber, verifyX, verifyY);
-  verifyY += 34;
-  ctx.font = '500 22px "Inter", sans-serif';
-  ctx.fillText('Issue Date', verifyX, verifyY);
-  verifyY += 28;
-  ctx.font = '700 24px "Inter", sans-serif';
-  ctx.fillText(resolved.issueDateEnglish, verifyX, verifyY);
-
-  // 7. QR Code at left: 20mm, top: 185mm, width: 22mm, height: 22mm
-  if (qrImg) {
-    const qrSize = Math.round(3508 * (22 / 297));
-    const qrX = Math.round(3508 * (20 / 297));
-    const qrY = Math.round(2480 * (185 / 210));
-    ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
+  const drawCenteredField = (
+    text: string,
+    leftMm: string,
+    topMm: string,
+    widthMm: string,
+    fontFamily: string,
+    fontPx: number,
+    weight: number,
+    color: string,
+  ) => {
+    const cx = mmX(parseMm(leftMm) + parseMm(widthMm) / 2);
+    const y = mmY(parseMm(topMm));
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#5A5A5A';
-    ctx.font = '500 16px "Inter", sans-serif';
-    ctx.fillText('Verify Certificate / verify.safe-era.com', qrX + qrSize / 2, qrY + qrSize + 22);
+    ctx.fillStyle = color;
+    ctx.font = `${weight} ${fontPx}px ${fontFamily}`;
+    ctx.fillText(text, cx, y);
+  };
+
+  // 1. Title: CERTIFICATE OF COMPLETION
+  drawCenteredField(
+    f.title.text,
+    f.title.left,
+    f.title.top,
+    f.title.width,
+    '"Playfair Display", Georgia, serif',
+    parsePtTo300DpiPx(f.title.size),
+    f.title.weight,
+    f.title.color,
+  );
+
+  // 2. Subtitle: PROUDLY PRESENTED TO
+  drawCenteredField(
+    f.subtitle.text,
+    f.subtitle.left,
+    f.subtitle.top,
+    f.subtitle.width,
+    '"Inter", sans-serif',
+    parsePtTo300DpiPx(f.subtitle.size),
+    f.subtitle.weight,
+    f.subtitle.color,
+  );
+
+  // 3. Student Name (Auto-shrink to fit 171mm)
+  const studentDisplay = input.student_name.trim().toUpperCase();
+  const studentMaxW = mmX(parseMm(f.student_name.width));
+  let studentPx = parsePtTo300DpiPx(f.student_name.size);
+  ctx.font = `${f.student_name.weight} ${studentPx}px "Playfair Display", Georgia, serif`;
+  while (ctx.measureText(studentDisplay).width > studentMaxW && studentPx > 46) {
+    studentPx -= 3;
+    ctx.font = `${f.student_name.weight} ${studentPx}px "Playfair Display", Georgia, serif`;
+  }
+  ctx.textAlign = 'center';
+  ctx.fillStyle = f.student_name.color;
+  ctx.fillText(
+    studentDisplay,
+    mmX(parseMm(f.student_name.left) + parseMm(f.student_name.width) / 2),
+    mmY(parseMm(f.student_name.top)),
+  );
+
+  // 4. Line 1: FOR SUCCESSFULLY COMPLETING
+  drawCenteredField(
+    f.line1.text,
+    f.line1.left,
+    f.line1.top,
+    f.line1.width,
+    '"Inter", sans-serif',
+    parsePtTo300DpiPx(f.line1.size),
+    f.line1.weight,
+    f.line1.color,
+  );
+
+  // 5. Course Name (Wrapped neatly up to 2 lines within 157mm)
+  const courseMaxW = mmX(parseMm(f.course_name.width));
+  let coursePx = parsePtTo300DpiPx(f.course_name.size);
+  ctx.font = `${f.course_name.weight} ${coursePx}px "Playfair Display", Georgia, serif`;
+  let courseLines = wrapTextLines(ctx, input.course_name.trim(), courseMaxW, 2);
+  while (courseLines.length > 2 && coursePx > 36) {
+    coursePx -= 2;
+    ctx.font = `${f.course_name.weight} ${coursePx}px "Playfair Display", Georgia, serif`;
+    courseLines = wrapTextLines(ctx, input.course_name.trim(), courseMaxW, 2);
+  }
+  const courseCx = mmX(parseMm(f.course_name.left) + parseMm(f.course_name.width) / 2);
+  const courseTopY = mmY(parseMm(f.course_name.top));
+  ctx.textAlign = 'center';
+  ctx.fillStyle = f.course_name.color;
+  courseLines.forEach((line, idx) => {
+    ctx.fillText(line, courseCx, courseTopY + idx * (coursePx * 1.25));
+  });
+
+  // 6. Line 2 (Wrapped within 157mm)
+  const line2MaxW = mmX(parseMm(f.line2.width));
+  const line2Px = parsePtTo300DpiPx(f.line2.size);
+  ctx.font = `${f.line2.weight} ${line2Px}px "Inter", sans-serif`;
+  const line2Lines = wrapTextLines(ctx, f.line2.text, line2MaxW, 2);
+  const line2Cx = mmX(parseMm(f.line2.left) + parseMm(f.line2.width) / 2);
+  const line2TopY = mmY(parseMm(f.line2.top));
+  ctx.fillStyle = f.line2.color;
+  line2Lines.forEach((line, idx) => {
+    ctx.fillText(line, line2Cx, line2TopY + idx * (line2Px * 1.35));
+  });
+
+  // 7. Training Hours Value & Label
+  drawCenteredField(
+    String(input.training_hours).trim().toUpperCase(),
+    f.training_hours_value.left,
+    f.training_hours_value.top,
+    f.training_hours_value.width,
+    '"Inter", sans-serif',
+    parsePtTo300DpiPx(f.training_hours_value.size),
+    f.training_hours_value.weight,
+    f.training_hours_value.color,
+  );
+  drawCenteredField(
+    f.training_hours_label.text,
+    f.training_hours_label.left,
+    f.training_hours_label.top,
+    f.training_hours_label.width,
+    '"Inter", sans-serif',
+    parsePtTo300DpiPx(f.training_hours_label.size),
+    f.training_hours_label.weight,
+    f.training_hours_label.color,
+  );
+
+  // 8. Assessment Score Value & Label
+  drawCenteredField(
+    String(input.assessment_score).trim(),
+    f.assessment_score_value.left,
+    f.assessment_score_value.top,
+    f.assessment_score_value.width,
+    '"Inter", sans-serif',
+    parsePtTo300DpiPx(f.assessment_score_value.size),
+    f.assessment_score_value.weight,
+    f.assessment_score_value.color,
+  );
+  drawCenteredField(
+    f.assessment_score_label.text,
+    f.assessment_score_label.left,
+    f.assessment_score_label.top,
+    f.assessment_score_label.width,
+    '"Inter", sans-serif',
+    parsePtTo300DpiPx(f.assessment_score_label.size),
+    f.assessment_score_label.weight,
+    f.assessment_score_label.color,
+  );
+
+  // 9. Certificate Level Value & Label
+  drawCenteredField(
+    input.certificate_level.trim(),
+    f.certificate_level_value.left,
+    f.certificate_level_value.top,
+    f.certificate_level_value.width,
+    '"Inter", sans-serif',
+    parsePtTo300DpiPx(f.certificate_level_value.size),
+    f.certificate_level_value.weight,
+    f.certificate_level_value.color,
+  );
+  drawCenteredField(
+    f.certificate_level_label.text,
+    f.certificate_level_label.left,
+    f.certificate_level_label.top,
+    f.certificate_level_label.width,
+    '"Inter", sans-serif',
+    parsePtTo300DpiPx(f.certificate_level_label.size),
+    f.certificate_level_label.weight,
+    f.certificate_level_label.color,
+  );
+
+  // 10. Verification Rows (left-aligned)
+  const drawLeftField = (
+    text: string,
+    leftMm: string,
+    topMm: string,
+    fontPx: number,
+    weight: number,
+    color: string,
+  ) => {
+    ctx.textAlign = 'left';
+    ctx.fillStyle = color;
+    ctx.font = `${weight} ${fontPx}px "Inter", sans-serif`;
+    ctx.fillText(text, mmX(parseMm(leftMm)), mmY(parseMm(topMm)));
+  };
+
+  drawLeftField(
+    f.certificate_id_label.text,
+    f.certificate_id_label.left,
+    f.certificate_id_label.top,
+    parsePtTo300DpiPx(f.certificate_id_label.size),
+    f.certificate_id_label.weight,
+    f.certificate_id_label.color,
+  );
+  drawLeftField(
+    input.certificate_id,
+    f.certificate_id_value.left,
+    f.certificate_id_value.top,
+    parsePtTo300DpiPx(f.certificate_id_value.size),
+    f.certificate_id_value.weight,
+    f.certificate_id_value.color,
+  );
+
+  drawLeftField(
+    f.serial_label.text,
+    f.serial_label.left,
+    f.serial_label.top,
+    parsePtTo300DpiPx(f.serial_label.size),
+    f.serial_label.weight,
+    f.serial_label.color,
+  );
+  drawLeftField(
+    input.serial_number,
+    f.serial_value.left,
+    f.serial_value.top,
+    parsePtTo300DpiPx(f.serial_value.size),
+    f.serial_value.weight,
+    f.serial_value.color,
+  );
+
+  drawLeftField(
+    f.issue_date_label.text,
+    f.issue_date_label.left,
+    f.issue_date_label.top,
+    parsePtTo300DpiPx(f.issue_date_label.size),
+    f.issue_date_label.weight,
+    f.issue_date_label.color,
+  );
+  drawLeftField(
+    input.issue_date,
+    f.issue_date_value.left,
+    f.issue_date_value.top,
+    parsePtTo300DpiPx(f.issue_date_value.size),
+    f.issue_date_value.weight,
+    f.issue_date_value.color,
+  );
+
+  // 11. QR Code
+  if (qrImg) {
+    const qrX = mmX(parseMm(f.qr.left));
+    const qrY = mmY(parseMm(f.qr.top));
+    const qrW = mmX(parseMm(f.qr.width));
+    const qrH = mmY(parseMm(f.qr.height));
+    ctx.drawImage(qrImg, qrX, qrY, qrW, qrH);
   }
 
+  return canvas;
+}
+
+async function generateCertificateCanvas(
+  cred: IssuedCredential,
+  options?: CertificateRenderOptions,
+): Promise<{ canvas: HTMLCanvasElement; resolved: ResolvedCertificateData }> {
+  const resolved = resolveCertificateData(cred, options);
+  const scale = options?.scale ?? 1;
+  const canvas = await generateCanvasFromDirectData(
+    {
+      student_name: resolved.studentEnglishName,
+      course_name: resolved.courseEnglishTitle,
+      training_hours: resolved.trainingHoursLabel,
+      assessment_score: resolved.assessmentScoreLabel,
+      certificate_level: resolved.certificateLevel,
+      certificate_id: resolved.certificateId,
+      serial_number: resolved.serialNumber,
+      issue_date: resolved.issueDateEnglish,
+    },
+    scale,
+  );
   return { canvas, resolved };
 }
 
@@ -804,7 +1019,7 @@ export async function renderCertificatePng(
 ): Promise<string> {
   const { canvas } = await generateCertificateCanvas(cred, {
     ...options,
-    scale: options?.scale ?? 0.5, // crisp 1754x1240 for UI preview thumbnails; full 1.0 for 300 DPI export
+    scale: options?.scale ?? 0.5,
   });
   return canvas.toDataURL('image/png', 1.0);
 }
@@ -815,7 +1030,7 @@ export async function downloadCertificatePng(
 ) {
   const { canvas, resolved } = await generateCertificateCanvas(cred, {
     ...options,
-    scale: 1, // Full 3508x2480 300 DPI PNG export (LinkedIn-ready & Print-ready)
+    scale: 1,
   });
   const dataUrl = canvas.toDataURL('image/png', 1.0);
   if (!dataUrl) return;
@@ -826,7 +1041,6 @@ export async function downloadCertificatePdf(
   cred: IssuedCredential,
   options?: CertificateRenderOptions,
 ) {
-  // Generate 300 DPI A4 Landscape canvas (3508 x 2480 px = 297mm x 210mm)
   const { canvas, resolved } = await generateCertificateCanvas(cred, {
     ...options,
     scale: 1,
@@ -842,6 +1056,28 @@ export async function downloadCertificatePdf(
   });
   pdf.addImage(imgData, 'JPEG', 0, 0, 297, 210, undefined, 'FAST');
   pdf.save(`SafeEra-Certificate-${resolved.compositeCode}.pdf`);
+}
+
+export async function downloadCustomCertificatePng(input: DirectCertificateInput) {
+  const canvas = await generateCanvasFromDirectData(input, 1);
+  const dataUrl = canvas.toDataURL('image/png', 1.0);
+  if (!dataUrl) return;
+  dataUrlDownload(dataUrl, `SafeEra-Certificate-${input.certificate_id}.png`);
+}
+
+export async function downloadCustomCertificatePdf(input: DirectCertificateInput) {
+  const canvas = await generateCanvasFromDirectData(input, 1);
+  const imgData = canvas.toDataURL('image/jpeg', 0.98);
+  if (!imgData) return;
+
+  const pdf = new jsPDF({
+    orientation: 'landscape',
+    unit: 'mm',
+    format: 'a4',
+    compress: true,
+  });
+  pdf.addImage(imgData, 'JPEG', 0, 0, 297, 210, undefined, 'FAST');
+  pdf.save(`SafeEra-Certificate-${input.certificate_id}.pdf`);
 }
 
 export async function renderIdCardPng(cred: IssuedCredential): Promise<string> {

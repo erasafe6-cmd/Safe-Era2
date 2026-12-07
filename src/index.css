@@ -172,12 +172,14 @@ body.dark-mode .membership-ivory-card {
     max-width: 100% !important;
     width: 100% !important;
   }
-  .certificate-ivory-sheet {
+  .certificate-ivory-sheet,
+  #safe-era-certificate-canvas-root {
     width: 297mm !important;
     height: 210mm !important;
     max-width: none !important;
     box-shadow: none !important;
     margin: 0 auto !important;
+    transform: none !important;
     page-break-inside: avoid !important;
   }
 }
