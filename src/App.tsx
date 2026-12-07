@@ -85,6 +85,7 @@ import { MembershipCardModal } from './components/MembershipCardModal';
 import { SafetyStickersPromoCard } from './components/SafetyStickersPromoCard';
 import { MySafetyStickersPage } from './components/MySafetyStickersPage';
 import { FOUNDER_SIGNATURE_STORAGE_KEY } from './utils/credentialRenderer';
+import { CertificateVerificationModal } from './components/CertificateVerificationModal';
 
 const PENDING_DRAFT_KEY = 'safe_era_pending_profile_draft';
 
@@ -100,6 +101,14 @@ export default function App() {
   const [signingIn, setSigningIn] = useState(false);
   const [authErrorInfo, setAuthErrorInfo] = useState<ParsedAuthError | null>(null);
   const pendingDraftRef = useRef<ProfileRegistrationDraft | null>(null);
+  const [verificationCertId, setVerificationCertId] = useState<string | null>(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('verify') || params.get('id') || params.get('certificate_id');
+    } catch {
+      return null;
+    }
+  });
 
   // Dark Mode Engine toggled via CSS class on document.body as requested
   const [darkMode, setDarkMode] = useState<boolean>(() => {
@@ -1789,6 +1798,14 @@ export default function App() {
         onClose={() => setNotifOpen(false)}
         onMarkRead={(n) => void handleMarkNotifRead(n)}
       />
+
+      {verificationCertId && (
+        <CertificateVerificationModal
+          certificateIdParam={verificationCertId}
+          onClose={() => setVerificationCertId(null)}
+          onOpenCredential={(cred) => setActiveCredential(cred)}
+        />
+      )}
 
       <AuthModal
         open={authModalOpen}
