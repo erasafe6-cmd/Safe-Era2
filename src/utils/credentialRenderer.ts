@@ -727,50 +727,72 @@ async function generateCertificateCanvas(
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  // 1. student_name at X: 148.5mm, Y: 103mm (Dark Green #0B2D28)
+  // 1. student_name at left: 63mm, top: 79mm, width: 171mm (Center X: 148.5mm, Y: 79mm, Color: #0A2A1F)
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#0B2D28';
-  ctx.font = '700 88px "Playfair Display", Georgia, serif';
-  ctx.fillText(resolved.studentEnglishName.toUpperCase(), fullW * (148.5 / 297), fullH * (103 / 210));
+  ctx.fillStyle = '#0A2A1F';
+  ctx.font = '700 84px "Playfair Display", Georgia, serif';
+  ctx.fillText(resolved.studentEnglishName.toUpperCase(), fullW * (148.5 / 297), fullH * (79 / 210));
 
-  // 2. course_name at X: 148.5mm, Y: 121mm (Gold #B8860B)
-  ctx.fillStyle = '#B8860B';
-  ctx.font = '700 58px "Playfair Display", Georgia, serif';
-  ctx.fillText(resolved.courseEnglishTitle, fullW * (148.5 / 297), fullH * (121 / 210));
+  // 2. course_name at left: 70mm, top: 107mm, width: 157mm (Center X: 148.5mm, Y: 107mm, Color: #0A2A1F)
+  ctx.font = '700 52px "Playfair Display", Georgia, serif';
+  ctx.fillText(resolved.courseEnglishTitle, fullW * (148.5 / 297), fullH * (107 / 210));
 
-  // 3. Training Hours at X: 92mm, Y: 145mm (#1E1E1E)
-  ctx.fillStyle = '#1E1E1E';
-  ctx.font = '700 42px "Inter", sans-serif';
-  ctx.fillText(resolved.trainingHoursLabel.toUpperCase(), fullW * (92 / 297), fullH * (145 / 210));
+  // 3. training_hours at left: 81mm, top: 142mm, width: 30mm (Center X: 96mm, Y: 142mm, Color: #0A2A1F)
+  ctx.font = '800 48px "Inter", sans-serif';
+  ctx.fillText(resolved.trainingHoursLabel.toUpperCase(), fullW * (96 / 297), fullH * (142 / 210));
+  ctx.fillStyle = '#8A6D1B';
+  ctx.font = '700 22px "Inter", sans-serif';
+  ctx.fillText('TRAINING HOURS', fullW * (96 / 297), fullH * (150 / 210));
 
-  // 4. Assessment Score at X: 148mm, Y: 145mm (#0B2D28)
-  ctx.fillStyle = '#0B2D28';
-  ctx.font = '700 46px "Inter", sans-serif';
-  ctx.fillText(resolved.assessmentScoreLabel, fullW * (148 / 297), fullH * (145 / 210));
+  // 4. assessment_score at left: 131mm, top: 142mm, width: 35mm (Center X: 148.5mm, Y: 142mm, Color: #0A2A1F)
+  ctx.fillStyle = '#0A2A1F';
+  ctx.font = '800 48px "Inter", sans-serif';
+  ctx.fillText(resolved.assessmentScoreLabel, fullW * (148.5 / 297), fullH * (142 / 210));
+  ctx.fillStyle = '#8A6D1B';
+  ctx.font = '700 22px "Inter", sans-serif';
+  ctx.fillText('ASSESSMENT SCORE', fullW * (148.5 / 297), fullH * (150 / 210));
 
-  // 5. Certificate Level at X: 205mm, Y: 145mm (#0B2D28)
-  ctx.fillStyle = '#0B2D28';
-  ctx.font = '700 46px "Inter", sans-serif';
-  ctx.fillText(resolved.certificateLevel.toUpperCase(), fullW * (205 / 297), fullH * (145 / 210));
+  // 5. certificate_level at left: 184mm, top: 142mm, width: 35mm (Center X: 201.5mm, Y: 142mm, Color: #0A2A1F)
+  ctx.fillStyle = '#0A2A1F';
+  ctx.font = '700 38px "Playfair Display", Georgia, serif';
+  ctx.fillText(resolved.certificateLevel, fullW * (201.5 / 297), fullH * (142 / 210));
+  ctx.fillStyle = '#8A6D1B';
+  ctx.font = '700 22px "Inter", sans-serif';
+  ctx.fillText('CERTIFICATE LEVEL', fullW * (201.5 / 297), fullH * (150 / 210));
 
-  // 6. Certificate ID at X: 48mm, Y: 164mm (#1E1E1E, 500/600 weight)
+  // 6. Verification Data at left: 50mm, top: 162mm, width: 60mm (#0A2A1F)
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#1E1E1E';
-  ctx.font = '600 30px "Inter", sans-serif';
-  ctx.fillText(resolved.certificateId, fullW * (48 / 297), fullH * (164 / 210));
+  ctx.fillStyle = '#0A2A1F';
+  ctx.font = '500 22px "Inter", sans-serif';
+  const verifyX = fullW * (50 / 297);
+  let verifyY = fullH * (162 / 210);
+  ctx.fillText('Certificate ID', verifyX, verifyY);
+  verifyY += 28;
+  ctx.font = '700 24px "Inter", sans-serif';
+  ctx.fillText(resolved.certificateId, verifyX, verifyY);
+  verifyY += 34;
+  ctx.font = '500 22px "Inter", sans-serif';
+  ctx.fillText('Serial Number', verifyX, verifyY);
+  verifyY += 28;
+  ctx.font = '700 24px "Inter", sans-serif';
+  ctx.fillText(resolved.serialNumber, verifyX, verifyY);
+  verifyY += 34;
+  ctx.font = '500 22px "Inter", sans-serif';
+  ctx.fillText('Issue Date', verifyX, verifyY);
+  verifyY += 28;
+  ctx.font = '700 24px "Inter", sans-serif';
+  ctx.fillText(resolved.issueDateEnglish, verifyX, verifyY);
 
-  // 7. Serial Number at X: 48mm, Y: 171mm (#1E1E1E)
-  ctx.fillText(resolved.serialNumber, fullW * (48 / 297), fullH * (171 / 210));
-
-  // 8. Completion Date at X: 48mm, Y: 178mm (#1E1E1E)
-  ctx.fillText(resolved.issueDateEnglish, fullW * (48 / 297), fullH * (178 / 210));
-
-  // 9. QR Code at X: 18mm, Y: 161mm, Width/Height: 22mm
+  // 7. QR Code at left: 20mm, top: 185mm, width: 22mm, height: 22mm
   if (qrImg) {
-    const qrSize = Math.round(3508 * (22 / 297)); // ~260px
-    const qrX = Math.round(3508 * (18 / 297));
-    const qrY = Math.round(2480 * (161 / 210));
+    const qrSize = Math.round(3508 * (22 / 297));
+    const qrX = Math.round(3508 * (20 / 297));
+    const qrY = Math.round(2480 * (185 / 210));
     ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#5A5A5A';
+    ctx.font = '500 16px "Inter", sans-serif';
+    ctx.fillText('Verify Certificate / verify.safe-era.com', qrX + qrSize / 2, qrY + qrSize + 22);
   }
 
   return { canvas, resolved };

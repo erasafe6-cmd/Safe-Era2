@@ -23,6 +23,7 @@ import {
   FOUNDER_SIGNATURE_STORAGE_KEY,
   resolveCertificateData,
 } from '../utils/credentialRenderer';
+import { CertificateEngine } from './CertificateEngine';
 
 interface CredentialStudioModalProps {
   credential: IssuedCredential;
@@ -387,175 +388,22 @@ export function CredentialStudioModal({
           </div>
         </div>
 
-        {/* Certificate Preview Stage (Fixed Official Background + Absolute Positioned Variables) */}
-        <div className="bg-slate-950 rounded-2xl p-3 sm:p-5 flex flex-col items-center justify-center border border-slate-800">
-          <div
-            dir="ltr"
-            className="relative w-full max-w-[890px] aspect-[297/210] overflow-hidden shadow-2xl select-none"
-            style={{
-              backgroundImage: 'url(/assets/aistudio/certificate-bg.png)',
-              backgroundSize: 'cover',
-              backgroundPosition: 'center',
-            }}
-          >
-            {/* 1. {{student_name}} */}
-            <div
-              className="absolute font-cert-serif uppercase tracking-[2px] font-bold text-center"
-              style={{
-                top: '49.05%',
-                left: '50%',
-                transform: 'translate(-50%, -50%)',
-                fontSize: 'clamp(20px, 4.2vw, 38px)',
-                width: '80%',
-                color: '#0B2D28',
-              }}
-            >
-              {certData.studentEnglishName}
-            </div>
-
-            {/* 2. {{course_name}} */}
-            <div
-              className="absolute font-cert-serif tracking-[1px] font-semibold text-center text-[#B8860B]"
-              style={{
-                top: '57.62%',
-                left: '50%',
-                transform: 'translate(-50%, -50%)',
-                fontSize: 'clamp(14px, 2.6vw, 24px)',
-                width: '80%',
-              }}
-            >
-              {certData.courseEnglishTitle}
-            </div>
-
-            {/* 3. Training Hours */}
-            <div
-              className="absolute font-sans font-bold text-center"
-              style={{
-                top: '69.05%',
-                left: '30.98%',
-                transform: 'translate(-50%, -50%)',
-                fontSize: 'clamp(11px, 1.8vw, 16px)',
-                color: '#1E1E1E',
-              }}
-            >
-              {certData.trainingHoursLabel.toUpperCase()}
-            </div>
-
-            {/* 4. Assessment Score */}
-            <div
-              className="absolute font-sans font-bold text-center"
-              style={{
-                top: '69.05%',
-                left: '49.83%',
-                transform: 'translate(-50%, -50%)',
-                fontSize: 'clamp(12px, 2.0vw, 18px)',
-                color: '#0B2D28',
-              }}
-            >
-              {certData.assessmentScoreLabel}
-            </div>
-
-            {/* 5. Certificate Level */}
-            <div
-              className="absolute font-sans font-bold text-center"
-              style={{
-                top: '69.05%',
-                left: '68.96%',
-                transform: 'translate(-50%, -50%)',
-                fontSize: 'clamp(12px, 2.0vw, 18px)',
-                color: '#0B2D28',
-              }}
-            >
-              {certData.certificateLevel.toUpperCase()}
-            </div>
-
-            {/* 6. Certificate ID */}
-            <div
-              className="absolute text-left"
-              style={{
-                top: '78.10%',
-                left: '16.16%',
-              }}
-            >
-              <div
-                style={{
-                  fontFamily: "'Inter', sans-serif",
-                  fontSize: '11px',
-                  fontWeight: 600,
-                  color: '#1E1E1E',
+        {/* Certificate Preview Stage (Powered by CertificateEngine) */}
+        <div className="bg-slate-950 rounded-2xl p-3 sm:p-5 flex flex-col items-center justify-center border border-slate-800 overflow-hidden">
+          <div className="w-full max-w-[890px] aspect-[297/210] flex items-center justify-center overflow-hidden">
+            <div className="scale-[0.52] sm:scale-[0.75] md:scale-[1] origin-center">
+              <CertificateEngine
+                data={{
+                  student_name: certData.studentEnglishName,
+                  course_name: certData.courseEnglishTitle,
+                  training_hours: certData.trainingHoursLabel,
+                  assessment_score: certData.assessmentScoreLabel,
+                  certificate_level: certData.certificateLevel,
+                  certificate_id: certData.certificateId,
+                  serial_number: certData.serialNumber,
+                  issue_date: certData.issueDateEnglish,
                 }}
-              >
-                {certData.certificateId}
-              </div>
-            </div>
-
-            {/* 7. Serial Number */}
-            <div
-              className="absolute text-left"
-              style={{
-                top: '81.43%',
-                left: '16.16%',
-              }}
-            >
-              <div
-                style={{
-                  fontFamily: "'Inter', sans-serif",
-                  fontSize: '11px',
-                  fontWeight: 600,
-                  color: '#1E1E1E',
-                }}
-              >
-                {certData.serialNumber}
-              </div>
-            </div>
-
-            {/* 8. Completion Date */}
-            <div
-              className="absolute text-left"
-              style={{
-                top: '84.76%',
-                left: '16.16%',
-              }}
-            >
-              <div
-                style={{
-                  fontFamily: "'Inter', sans-serif",
-                  fontSize: '11px',
-                  fontWeight: 600,
-                  color: '#1E1E1E',
-                }}
-              >
-                {certData.issueDateEnglish}
-              </div>
-            </div>
-
-            {/* 9. QR Code */}
-            <div
-              className="absolute flex items-center justify-center"
-              style={{
-                top: '76.67%',
-                left: '6.06%',
-                width: '7.41%',
-                height: '10.48%',
-              }}
-            >
-              <a
-                href={certData.verifyUrl}
-                target="_blank"
-                rel="noreferrer"
-                title="Verify Certificate"
-                className="block bg-slate-950 p-0.5 rounded shadow-sm w-full h-full"
-              >
-                {qrPreviewUrl ? (
-                  <img
-                    src={qrPreviewUrl}
-                    alt="Verification QR"
-                    className="w-full h-full object-contain block"
-                  />
-                ) : (
-                  <div className="w-full h-full" />
-                )}
-              </a>
+              />
             </div>
           </div>
         </div>
