@@ -138,8 +138,8 @@ export function CertificateVerificationModal({
             <QrCode className="w-4 h-4 text-[#E8C46A] shrink-0" />
             <span>Serial: <strong className="text-white ltr-inline">{certData.serialNumber}</strong></span>
           </div>
-          <div className="text-emerald-400 font-bold">
-            Verification Status: VALID
+          <div className="text-emerald-400 font-bold uppercase tracking-wider">
+            SAFE ERA VERIFIED
           </div>
         </div>
 

@@ -400,14 +400,14 @@ export function CredentialStudioModal({
           >
             {/* 1. {{student_name}} */}
             <div
-              className="absolute font-cert-serif uppercase tracking-[2px] font-bold text-center text-white"
+              className="absolute font-cert-serif uppercase tracking-[2px] font-bold text-center"
               style={{
                 top: '46%',
                 left: '50%',
                 transform: 'translate(-50%, -50%)',
                 fontSize: 'clamp(20px, 4.2vw, 38px)',
                 width: '80%',
-                textShadow: '0 2px 8px rgba(0,0,0,0.6)',
+                color: '#0B2D28',
               }}
             >
               {certData.studentEnglishName}
@@ -415,14 +415,13 @@ export function CredentialStudioModal({
 
             {/* 2. {{course_name}} */}
             <div
-              className="absolute font-cert-serif tracking-[1px] font-semibold text-center text-[#E8C46A]"
+              className="absolute font-cert-serif tracking-[1px] font-semibold text-center text-[#C89B3C]"
               style={{
                 top: '58%',
                 left: '50%',
                 transform: 'translate(-50%, -50%)',
                 fontSize: 'clamp(14px, 2.6vw, 22px)',
                 width: '80%',
-                textShadow: '0 2px 6px rgba(0,0,0,0.6)',
               }}
             >
               {certData.courseEnglishTitle}
@@ -575,7 +574,7 @@ export function CredentialStudioModal({
                   fontFamily: "'Inter', sans-serif",
                 }}
               >
-                Verify at: verify.safe-era.com
+                Verify: safe-era.ai.studio
               </div>
             </div>
           </div>

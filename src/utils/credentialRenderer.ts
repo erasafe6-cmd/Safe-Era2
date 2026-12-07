@@ -162,11 +162,10 @@ function toTitleCaseName(name: string): string {
 function formatEnglishDate(cred: IssuedCredential): string {
   const created = cred.createdAt as { toDate?: () => Date } | undefined;
   const date = created?.toDate ? created.toDate() : new Date();
-  return date.toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
+  const day = String(date.getDate()).padStart(2, '0');
+  const month = date.toLocaleDateString('en-US', { month: 'long' });
+  const year = date.getFullYear();
+  return `${day} ${month} ${year}`;
 }
 
 function loadImage(src: string): Promise<HTMLImageElement | null> {
@@ -265,7 +264,7 @@ export function resolveCertificateData(
   const serialDigits = (cred.serialNumber || '').replace(/[^a-zA-Z0-9-]/g, '').toUpperCase();
   const serialNumber = serialDigits || `SE-${year}-000158`;
   const certificateId = `SE-${year}-OSH-${compositeCode}`;
-  const verifyUrl = `https://verify.safe-era.com/?id=${encodeURIComponent(certificateId)}&sn=${encodeURIComponent(serialNumber)}`;
+  const verifyUrl = `https://safe-era.ai.studio/certificate/${encodeURIComponent(certificateId)}`;
 
   const storedSignature =
     options?.founderSignatureUrl ||
@@ -728,13 +727,13 @@ async function generateCertificateCanvas(
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  // 1. student_name at top 46%
-  ctx.fillStyle = '#FFFFFF';
+  // 1. student_name at top 46% (Dark Green #0B2D28)
+  ctx.fillStyle = '#0B2D28';
   ctx.font = '700 96px "Playfair Display", Georgia, serif';
   ctx.fillText(resolved.studentEnglishName.toUpperCase(), fullW * 0.5, fullH * 0.46);
 
-  // 2. course_name at top 58%
-  ctx.fillStyle = '#E8C46A';
+  // 2. course_name at top 58% (Gold #C89B3C)
+  ctx.fillStyle = '#C89B3C';
   ctx.font = '600 64px "Playfair Display", Georgia, serif';
   ctx.fillText(resolved.courseEnglishTitle, fullW * 0.5, fullH * 0.58);
 
@@ -775,9 +774,9 @@ async function generateCertificateCanvas(
     const qrY = fullH * 0.75;
     ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
     ctx.fillStyle = '#C9C9C9';
-    ctx.font = '500 20px "Inter", sans-serif';
+    ctx.font = '500 18px "Inter", sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('Verify at: verify.safe-era.com', qrX, qrY + qrSize + 22);
+    ctx.fillText('Verify: safe-era.ai.studio', qrX, qrY + qrSize + 22);
   }
 
   return { canvas, resolved };
