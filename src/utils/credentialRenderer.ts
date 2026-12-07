@@ -727,56 +727,50 @@ async function generateCertificateCanvas(
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  // 1. student_name at top 46% (Dark Green #0B2D28)
-  ctx.fillStyle = '#0B2D28';
-  ctx.font = '700 96px "Playfair Display", Georgia, serif';
-  ctx.fillText(resolved.studentEnglishName.toUpperCase(), fullW * 0.5, fullH * 0.46);
-
-  // 2. course_name at top 58% (Gold #C89B3C)
-  ctx.fillStyle = '#C89B3C';
-  ctx.font = '600 64px "Playfair Display", Georgia, serif';
-  ctx.fillText(resolved.courseEnglishTitle, fullW * 0.5, fullH * 0.58);
-
-  // Score & Level at top 63%
-  ctx.fillStyle = '#C9C9C9';
-  ctx.font = '500 36px "Inter", sans-serif';
-  ctx.fillText(`Score: ${resolved.assessmentScoreLabel}  |  Level: ${resolved.certificateLevel}`, fullW * 0.5, fullH * 0.63);
-
-  // 3. certificate_id at top 80.5%, left 21%
+  // 1. student_name at X: 148.5mm, Y: 103mm (Dark Green #0B2D28)
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#E8C46A';
-  ctx.font = '700 24px "Inter", sans-serif';
-  ctx.fillText('CERTIFICATE ID', fullW * 0.21, fullH * 0.792);
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = '600 32px "Inter", sans-serif';
-  ctx.fillText(resolved.certificateId, fullW * 0.21, fullH * 0.824);
+  ctx.fillStyle = '#0B2D28';
+  ctx.font = '700 88px "Playfair Display", Georgia, serif';
+  ctx.fillText(resolved.studentEnglishName.toUpperCase(), fullW * (148.5 / 297), fullH * (103 / 210));
 
-  // 4. issue_date at top 80.5%, left 50%
-  ctx.fillStyle = '#E8C46A';
-  ctx.font = '700 24px "Inter", sans-serif';
-  ctx.fillText('ISSUE DATE', fullW * 0.5, fullH * 0.792);
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = '600 32px "Inter", sans-serif';
-  ctx.fillText(resolved.issueDateEnglish, fullW * 0.5, fullH * 0.824);
+  // 2. course_name at X: 148.5mm, Y: 121mm (Gold #B8860B)
+  ctx.fillStyle = '#B8860B';
+  ctx.font = '700 58px "Playfair Display", Georgia, serif';
+  ctx.fillText(resolved.courseEnglishTitle, fullW * (148.5 / 297), fullH * (121 / 210));
 
-  // 5. training_hours at top 80.5%, left 78%
-  ctx.fillStyle = '#E8C46A';
-  ctx.font = '700 24px "Inter", sans-serif';
-  ctx.fillText('TRAINING HOURS', fullW * 0.78, fullH * 0.792);
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = '600 32px "Inter", sans-serif';
-  ctx.fillText(resolved.trainingHoursLabel, fullW * 0.78, fullH * 0.824);
+  // 3. Training Hours at X: 92mm, Y: 145mm (#1E1E1E)
+  ctx.fillStyle = '#1E1E1E';
+  ctx.font = '700 42px "Inter", sans-serif';
+  ctx.fillText(resolved.trainingHoursLabel.toUpperCase(), fullW * (92 / 297), fullH * (145 / 210));
 
-  // 7. QR Code at bottom left
+  // 4. Assessment Score at X: 148mm, Y: 145mm (#0B2D28)
+  ctx.fillStyle = '#0B2D28';
+  ctx.font = '700 46px "Inter", sans-serif';
+  ctx.fillText(resolved.assessmentScoreLabel, fullW * (148 / 297), fullH * (145 / 210));
+
+  // 5. Certificate Level at X: 205mm, Y: 145mm (#0B2D28)
+  ctx.fillStyle = '#0B2D28';
+  ctx.font = '700 46px "Inter", sans-serif';
+  ctx.fillText(resolved.certificateLevel.toUpperCase(), fullW * (205 / 297), fullH * (145 / 210));
+
+  // 6. Certificate ID at X: 48mm, Y: 164mm (#1E1E1E, 500/600 weight)
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#1E1E1E';
+  ctx.font = '600 30px "Inter", sans-serif';
+  ctx.fillText(resolved.certificateId, fullW * (48 / 297), fullH * (164 / 210));
+
+  // 7. Serial Number at X: 48mm, Y: 171mm (#1E1E1E)
+  ctx.fillText(resolved.serialNumber, fullW * (48 / 297), fullH * (171 / 210));
+
+  // 8. Completion Date at X: 48mm, Y: 178mm (#1E1E1E)
+  ctx.fillText(resolved.issueDateEnglish, fullW * (48 / 297), fullH * (178 / 210));
+
+  // 9. QR Code at X: 18mm, Y: 161mm, Width/Height: 22mm
   if (qrImg) {
-    const qrSize = 210;
-    const qrX = fullW * 0.05;
-    const qrY = fullH * 0.75;
+    const qrSize = Math.round(3508 * (22 / 297)); // ~260px
+    const qrX = Math.round(3508 * (18 / 297));
+    const qrY = Math.round(2480 * (161 / 210));
     ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
-    ctx.fillStyle = '#C9C9C9';
-    ctx.font = '500 18px "Inter", sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText('Verify: safe-era.ai.studio', qrX, qrY + qrSize + 22);
   }
 
   return { canvas, resolved };

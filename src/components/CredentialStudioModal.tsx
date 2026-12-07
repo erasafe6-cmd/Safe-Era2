@@ -402,7 +402,7 @@ export function CredentialStudioModal({
             <div
               className="absolute font-cert-serif uppercase tracking-[2px] font-bold text-center"
               style={{
-                top: '46%',
+                top: '49.05%',
                 left: '50%',
                 transform: 'translate(-50%, -50%)',
                 fontSize: 'clamp(20px, 4.2vw, 38px)',
@@ -415,137 +415,128 @@ export function CredentialStudioModal({
 
             {/* 2. {{course_name}} */}
             <div
-              className="absolute font-cert-serif tracking-[1px] font-semibold text-center text-[#C89B3C]"
+              className="absolute font-cert-serif tracking-[1px] font-semibold text-center text-[#B8860B]"
               style={{
-                top: '58%',
+                top: '57.62%',
                 left: '50%',
                 transform: 'translate(-50%, -50%)',
-                fontSize: 'clamp(14px, 2.6vw, 22px)',
+                fontSize: 'clamp(14px, 2.6vw, 24px)',
                 width: '80%',
               }}
             >
               {certData.courseEnglishTitle}
             </div>
 
-            {/* 6. {{assessment_score}} & {{certificate_level}} */}
+            {/* 3. Training Hours */}
             <div
-              className="absolute font-sans text-center text-[#C9C9C9]"
+              className="absolute font-sans font-bold text-center"
               style={{
-                top: '63%',
-                left: '50%',
+                top: '69.05%',
+                left: '30.98%',
                 transform: 'translate(-50%, -50%)',
-                fontSize: 'clamp(9px, 1.4vw, 12px)',
-                letterSpacing: '0.5px',
+                fontSize: 'clamp(11px, 1.8vw, 16px)',
+                color: '#1E1E1E',
               }}
             >
-              Score: {certData.assessmentScoreLabel} &nbsp;|&nbsp; Level: {certData.certificateLevel}
+              {certData.trainingHoursLabel.toUpperCase()}
             </div>
 
-            {/* 3. {{certificate_id}} */}
+            {/* 4. Assessment Score */}
             <div
-              className="absolute text-center"
+              className="absolute font-sans font-bold text-center"
               style={{
-                top: '80.5%',
-                left: '21%',
-                transform: 'translateX(-50%)',
+                top: '69.05%',
+                left: '49.83%',
+                transform: 'translate(-50%, -50%)',
+                fontSize: 'clamp(12px, 2.0vw, 18px)',
+                color: '#0B2D28',
               }}
             >
-              <div
-                style={{
-                  color: '#E8C46A',
-                  fontSize: '8px',
-                  fontWeight: 700,
-                  letterSpacing: '0.5px',
-                  textTransform: 'uppercase',
-                  marginBottom: '2px',
-                }}
-              >
-                CERTIFICATE ID
-              </div>
+              {certData.assessmentScoreLabel}
+            </div>
+
+            {/* 5. Certificate Level */}
+            <div
+              className="absolute font-sans font-bold text-center"
+              style={{
+                top: '69.05%',
+                left: '68.96%',
+                transform: 'translate(-50%, -50%)',
+                fontSize: 'clamp(12px, 2.0vw, 18px)',
+                color: '#0B2D28',
+              }}
+            >
+              {certData.certificateLevel.toUpperCase()}
+            </div>
+
+            {/* 6. Certificate ID */}
+            <div
+              className="absolute text-left"
+              style={{
+                top: '78.10%',
+                left: '16.16%',
+              }}
+            >
               <div
                 style={{
                   fontFamily: "'Inter', sans-serif",
                   fontSize: '11px',
                   fontWeight: 600,
-                  color: '#FFFFFF',
+                  color: '#1E1E1E',
                 }}
               >
                 {certData.certificateId}
               </div>
             </div>
 
-            {/* 4. {{issue_date}} */}
+            {/* 7. Serial Number */}
             <div
-              className="absolute text-center"
+              className="absolute text-left"
               style={{
-                top: '80.5%',
-                left: '50%',
-                transform: 'translateX(-50%)',
+                top: '81.43%',
+                left: '16.16%',
               }}
             >
-              <div
-                style={{
-                  color: '#E8C46A',
-                  fontSize: '8px',
-                  fontWeight: 700,
-                  letterSpacing: '0.5px',
-                  textTransform: 'uppercase',
-                  marginBottom: '2px',
-                }}
-              >
-                ISSUE DATE
-              </div>
               <div
                 style={{
                   fontFamily: "'Inter', sans-serif",
                   fontSize: '11px',
                   fontWeight: 600,
-                  color: '#FFFFFF',
+                  color: '#1E1E1E',
+                }}
+              >
+                {certData.serialNumber}
+              </div>
+            </div>
+
+            {/* 8. Completion Date */}
+            <div
+              className="absolute text-left"
+              style={{
+                top: '84.76%',
+                left: '16.16%',
+              }}
+            >
+              <div
+                style={{
+                  fontFamily: "'Inter', sans-serif",
+                  fontSize: '11px',
+                  fontWeight: 600,
+                  color: '#1E1E1E',
                 }}
               >
                 {certData.issueDateEnglish}
               </div>
             </div>
 
-            {/* 5. {{training_hours}} */}
+            {/* 9. QR Code */}
             <div
-              className="absolute text-center"
+              className="absolute flex items-center justify-center"
               style={{
-                top: '80.5%',
-                left: '78%',
-                transform: 'translateX(-50%)',
-              }}
-            >
-              <div
-                style={{
-                  color: '#E8C46A',
-                  fontSize: '8px',
-                  fontWeight: 700,
-                  letterSpacing: '0.5px',
-                  textTransform: 'uppercase',
-                  marginBottom: '2px',
-                }}
-              >
-                TRAINING HOURS
-              </div>
-              <div
-                style={{
-                  fontFamily: "'Inter', sans-serif",
-                  fontSize: '11px',
-                  fontWeight: 600,
-                  color: '#FFFFFF',
-                }}
-              >
-                {certData.trainingHoursLabel}
-              </div>
-            </div>
-
-            {/* 7. QR Code */}
-            <div
-              className="absolute flex flex-col items-center"
-              style={{
-                bottom: '8%',
-                left: '5%',
+                top: '76.67%',
+                left: '6.06%',
+                width: '7.41%',
+                height: '10.48%',
               }}
             >
               <a
@@ -553,29 +544,18 @@ export function CredentialStudioModal({
                 target="_blank"
                 rel="noreferrer"
                 title="Verify Certificate"
-                className="block bg-slate-950 p-1 rounded border border-[#E8C46A]/40 shadow-md"
+                className="block bg-slate-950 p-0.5 rounded shadow-sm w-full h-full"
               >
                 {qrPreviewUrl ? (
                   <img
                     src={qrPreviewUrl}
                     alt="Verification QR"
-                    style={{ width: '70px', height: '70px', display: 'block' }}
+                    className="w-full h-full object-contain block"
                   />
                 ) : (
-                  <div style={{ width: '70px', height: '70px' }} />
+                  <div className="w-full h-full" />
                 )}
               </a>
-              <div
-                style={{
-                  color: '#C9C9C9',
-                  fontSize: '7px',
-                  marginTop: '3px',
-                  textAlign: 'center',
-                  fontFamily: "'Inter', sans-serif",
-                }}
-              >
-                Verify: safe-era.ai.studio
-              </div>
             </div>
           </div>
         </div>
