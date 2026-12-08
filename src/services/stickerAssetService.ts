@@ -1,6 +1,6 @@
 /**
- * Safe Era Safety Sticker Asset Service (Phase 5A)
- * Maps safety stickers to static public assets
+ * Safe Era Safety Sticker Asset Service
+ * 9 Approved Safety Stickers Only
  */
 
 export const stickerAssets: Record<string, string> = {
@@ -12,7 +12,7 @@ export const stickerAssets: Record<string, string> = {
   "risk-assessment": "/stickers/risk-assessment.png",
   "confined-space": "/stickers/confined-space.png",
   "chemical-safety": "/stickers/chemical-safety.png",
-  "food-safety": "/stickers/food-safety.png",
+  "iso-45001-internal-auditor": "/stickers/iso-45001.png",
   "iso-45001": "/stickers/iso-45001.png"
 };
 
@@ -109,22 +109,12 @@ export const STICKER_CATALOG: StickerMeta[] = [
     color: "#0D9488",
   },
   {
-    id: "food-safety",
-    key: "food-safety",
-    name: "Food Safety",
-    arabicName: "سلامة الغذاء ونظام HACCP",
-    category: "Hygiene",
-    assetPath: stickerAssets["food-safety"],
-    code: "FSMS-01",
-    color: "#16A34A",
-  },
-  {
-    id: "iso-45001",
-    key: "iso-45001",
+    id: "iso-45001-internal-auditor",
+    key: "iso-45001-internal-auditor",
     name: "ISO 45001 Internal Auditor",
     arabicName: "مراجع داخلي لنظام ISO 45001",
     category: "Auditing & Standards",
-    assetPath: stickerAssets["iso-45001"],
+    assetPath: stickerAssets["iso-45001-internal-auditor"],
     code: "ISO-45",
     color: "#475569",
   },
@@ -137,7 +127,6 @@ export function getStickerAsset(key: string): string {
   if (stickerAssets[key]) {
     return stickerAssets[key];
   }
-  // Try clean key match
   const cleanKey = String(key || "").toLowerCase().replace(/[^a-z0-9-]/g, "");
   return stickerAssets[cleanKey] || "/stickers/general-safety.png";
 }
@@ -146,7 +135,7 @@ export function getStickerAsset(key: string): string {
  * Get all available sticker keys
  */
 export function getAllStickerKeys(): string[] {
-  return Object.keys(stickerAssets);
+  return Object.keys(stickerAssets).filter(k => k !== "iso-45001"); // exclude duplicate alias
 }
 
 /**

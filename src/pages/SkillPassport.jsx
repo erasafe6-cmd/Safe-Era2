@@ -4,25 +4,24 @@ import { db } from '../firebase/firebase';
 import { STICKER_CATALOG, stickerAssets } from '../services/stickerAssetService';
 import '../styles/skillPassport.css';
 
-// Fixed physical coordinate mapping onto helmet-base.png
+// Fixed physical coordinate mapping onto helmet-base.png according to exact requested anchor positions
 export const HELMET_STICKER_POSITIONS = {
-  'general-safety': { left: '50%', top: '46%', label: 'Front Center' },
-  'fire-safety': { left: '34%', top: '46%', label: 'Front Left' },
-  'working-at-height': { left: '66%', top: '46%', label: 'Front Right' },
-  'lifting-operations': { left: '22%', top: '35%', label: 'Mid Left' },
-  'electrical-safety': { left: '78%', top: '35%', label: 'Mid Right' },
-  'risk-assessment': { left: '50%', top: '22%', label: 'Crown Center' },
-  'confined-space': { left: '35%', top: '27%', label: 'Crown Left' },
-  'chemical-safety': { left: '65%', top: '27%', label: 'Crown Right' },
-  'food-safety': { left: '16%', top: '49%', label: 'Far Left Cheek' },
-  'iso-45001': { left: '84%', top: '49%', label: 'Far Right Cheek' },
+  'general-safety': { left: '50%', top: '36%', label: 'Top Center' },
+  'fire-safety': { left: '68%', top: '45%', label: 'Top Right' },
+  'lifting-operations': { left: '32%', top: '45%', label: 'Top Left' },
+  'working-at-height': { left: '74%', top: '58%', label: 'Middle Right' },
+  'electrical-safety': { left: '26%', top: '58%', label: 'Middle Left' },
+  'risk-assessment': { left: '62%', top: '72%', label: 'Bottom Right' },
+  'confined-space': { left: '38%', top: '72%', label: 'Bottom Left' },
+  'chemical-safety': { left: '50%', top: '80%', label: 'Lower Center' },
+  'iso-45001-internal-auditor': { left: '50%', top: '20%', label: 'Upper Center' },
+  'iso-45001': { left: '50%', top: '20%', label: 'Upper Center' },
 };
 
 const CAREER_LEVELS = [
   { min: 0, max: 2, title: 'Safety Learner', icon: '🌱', badge: 'Tier I — Foundational' },
-  { min: 3, max: 5, title: 'Certified Field Practitioner', icon: '⚡', badge: 'Tier II — Professional' },
-  { min: 6, max: 8, title: 'Senior Safety Specialist', icon: '🛡️', badge: 'Tier III — Advanced' },
-  { min: 9, max: 10, title: 'Master Safety Expert & HSE Director', icon: '👑', badge: 'Tier IV — Master' },
+  { min: 3, max: 6, title: 'Certified Professional', icon: '⚡', badge: 'Tier II — Professional' },
+  { min: 7, max: 9, title: 'Safety Expert', icon: '🛡️', badge: 'Tier III — Expert' },
 ];
 
 export default function SkillPassport({ memberId = 'SE-000158', onNavigate = (path) => { if(typeof window !== 'undefined') window.location.href = path; } }) {
