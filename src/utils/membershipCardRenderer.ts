@@ -10,7 +10,7 @@ import type {
   UserProfile,
 } from '../types/platform';
 import { transliterateArabicNameToEnglish } from './credentialRenderer';
-import { IDCARD_FRONT_CONFIG } from '../config/idcard.config';
+import { IDCARD_BACK_CONFIG, IDCARD_FRONT_CONFIG } from '../config/idcard.config';
 
 const LOGO_SRC = '/assets/aistudio/logo_b3db4c48.png';
 const USER_PHOTO_KEY = 'safe_era_user_photo';
@@ -1046,12 +1046,24 @@ export async function renderMembershipCardBackCanvas(
 }
 
 export async function renderMembershipCardFrontPng(data: MembershipCardData): Promise<string> {
-  const canvas = await renderMembershipCardFrontCanvas(data);
+  const canvas = await renderIdCardFrontCanvasFromConfig({
+    member_name: data.memberFullName,
+    member_id: data.memberId,
+    member_since: data.memberSinceYear,
+    membership_level: data.tierLabel,
+    status: data.status,
+    photo_url: data.photoUrl,
+  });
   return canvas.toDataURL('image/png', 1.0);
 }
 
 export async function renderMembershipCardBackPng(data: MembershipCardData): Promise<string> {
-  const canvas = await renderMembershipCardBackCanvas(data);
+  const canvas = await renderIdCardBackCanvasFromConfig({
+    member_id: data.memberId,
+    membership_level: data.tierLabel,
+    issue_date: data.issueDateEnglish,
+    status: data.status,
+  });
   return canvas.toDataURL('image/png', 1.0);
 }
 
@@ -1075,74 +1087,22 @@ export async function downloadMembershipBackPng(data: MembershipCardData) {
 }
 
 export async function downloadMembershipCardPdf(data: MembershipCardData) {
-  const [frontCanvas, backCanvas] = await Promise.all([
-    renderMembershipCardFrontCanvas(data),
-    renderMembershipCardBackCanvas(data),
-  ]);
-  const frontImg = frontCanvas.toDataURL('image/jpeg', 0.98);
-  const backImg = backCanvas.toDataURL('image/jpeg', 0.98);
-
-  const pdf = new jsPDF({
-    orientation: 'landscape',
-    unit: 'mm',
-    format: 'a4',
-    compress: true,
-  });
-
-  // Ivory print sheet background
-  pdf.setFillColor(252, 251, 247);
-  pdf.rect(0, 0, 297, 210, 'F');
-
-  // Executive Sheet Header
-  pdf.setTextColor(11, 93, 75);
-  pdf.setFont('helvetica', 'bold');
-  pdf.setFontSize(13);
-  pdf.text('SAFE ERA OCCUPATIONAL SAFETY & HEALTH ACADEMY', 148.5, 22, { align: 'center' });
-
-  pdf.setTextColor(200, 155, 60);
-  pdf.setFontSize(9);
-  pdf.text(
-    `OFFICIAL MEMBERSHIP CARD (FRONT & BACK)  •  ${data.memberId}  •  ${data.tierBadgeText}`,
-    148.5,
-    29,
-    { align: 'center' },
+  await downloadCustomIdCardFrontAndBackPdf(
+    {
+      member_name: data.memberFullName,
+      member_id: data.memberId,
+      member_since: data.memberSinceYear,
+      membership_level: data.tierLabel,
+      status: data.status,
+      photo_url: data.photoUrl,
+    },
+    {
+      member_id: data.memberId,
+      membership_level: data.tierLabel,
+      issue_date: data.issueDateEnglish,
+      status: data.status,
+    },
   );
-
-  // Side-by-side Landscape Cards (CR80 scaled cleanly to 126mm x 79.5mm each on A4 Landscape)
-  const cardW = 126;
-  const cardH = 79.5;
-  const gap = 13;
-  const startX = (297 - (cardW * 2 + gap)) / 2;
-  const cardY = 54;
-
-  pdf.setTextColor(75, 85, 99);
-  pdf.setFontSize(8.5);
-  pdf.text('FRONT SIDE', startX + cardW / 2, cardY - 4, { align: 'center' });
-  pdf.text('BACK SIDE', startX + cardW + gap + cardW / 2, cardY - 4, { align: 'center' });
-
-  pdf.addImage(frontImg, 'JPEG', startX, cardY, cardW, cardH, undefined, 'FAST');
-  pdf.addImage(backImg, 'JPEG', startX + cardW + gap, cardY, cardW, cardH, undefined, 'FAST');
-
-  // Subtle verification footer
-  pdf.setTextColor(11, 93, 75);
-  pdf.setFontSize(8);
-  pdf.text(
-    `Verify instantly at verify.safe-era.com/member/${data.memberId}   •   Serial: ${data.serialNumber}`,
-    148.5,
-    154,
-    { align: 'center' },
-  );
-
-  pdf.setTextColor(107, 114, 128);
-  pdf.setFontSize(7.5);
-  pdf.text(
-    'SAFER PEOPLE  •  STRONGER BUSINESSES  •  BRIGHTER TOMORROWS',
-    148.5,
-    194,
-    { align: 'center' },
-  );
-
-  pdf.save(`SafeEra-Membership-Card-${data.memberId}.pdf`);
 }
 
 export interface DirectIdCardFrontInput {
@@ -1165,7 +1125,7 @@ function parseIdCardPtTo508DpiPx(val: string): number {
   return pt * (508 / 72);
 }
 
-async function renderIdCardFrontCanvasFromConfig(
+export async function renderIdCardFrontCanvasFromConfig(
   input: DirectIdCardFrontInput,
 ): Promise<HTMLCanvasElement> {
   if (typeof document !== 'undefined' && document.fonts?.ready) {
@@ -1374,4 +1334,207 @@ export async function downloadCustomIdCardFrontPdf(input: DirectIdCardFrontInput
   });
   pdf.addImage(imgData, 'JPEG', 0, 0, 9, 6, undefined, 'FAST');
   pdf.save(`SafeEra-IDCard-Front-${input.member_id || 'member'}.pdf`);
+}
+
+export interface DirectIdCardBackInput {
+  member_id: string;
+  membership_level: string;
+  issue_date: string;
+  status: string;
+}
+
+export async function renderIdCardBackCanvasFromConfig(
+  input: DirectIdCardBackInput,
+): Promise<HTMLCanvasElement> {
+  if (typeof document !== 'undefined' && document.fonts?.ready) {
+    try {
+      await document.fonts.ready;
+    } catch {
+      // Ignore font readiness rejections
+    }
+  }
+
+  // 9cm x 6cm at 508 DPI (200px per cm -> 1800 x 1200)
+  const fullW = 1800;
+  const fullH = 1200;
+  const cmX = (cm: number) => (cm / 9) * fullW;
+  const cmY = (cm: number) => (cm / 6) * fullH;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = fullW;
+  canvas.height = fullH;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return canvas;
+
+  const qrUrl = `https://safe-era.com/member/${encodeURIComponent(input.member_id.trim())}`;
+  const [bgImg, qrDataUrl] = await Promise.all([
+    loadImage(IDCARD_BACK_CONFIG.background),
+    QRCode.toDataURL(qrUrl, {
+      width: 360,
+      margin: 1,
+      errorCorrectionLevel: 'M',
+      color: {
+        dark: '#0B2D28',
+        light: '#F9F4ED',
+      },
+    }).catch(() => ''),
+  ]);
+  const qrImg = qrDataUrl ? await loadImage(qrDataUrl) : null;
+
+  if (bgImg) {
+    ctx.drawImage(bgImg, 0, 0, fullW, fullH);
+  } else {
+    ctx.fillStyle = '#F9F4ED';
+    ctx.fillRect(0, 0, fullW, fullH);
+  }
+
+  const f = IDCARD_BACK_CONFIG.fields;
+
+  // 1. Dynamic QR Code
+  if (qrImg) {
+    const qrSizePx = cmX(parseIdCardCm(f.qr.size));
+    const qrX = cmX(parseIdCardCm(f.qr.centerX)) - qrSizePx / 2;
+    const qrY = cmY(parseIdCardCm(f.qr.top));
+    ctx.drawImage(qrImg, qrX, qrY, qrSizePx, qrSizePx);
+  }
+
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+
+  // 2. Member ID suffix after verify.safe-era.com/
+  ctx.fillStyle = f.verify_member_id.color;
+  ctx.font = `${f.verify_member_id.weight} ${parseIdCardPtTo508DpiPx(f.verify_member_id.size)}px "Inter", "Plus Jakarta Sans", sans-serif`;
+  ctx.fillText(
+    input.member_id.trim(),
+    cmX(parseIdCardCm(f.verify_member_id.left)),
+    cmY(parseIdCardCm(f.verify_member_id.midY)),
+  );
+
+  // 3. Member ID value
+  ctx.fillStyle = f.member_id.color;
+  ctx.font = `${f.member_id.weight} ${parseIdCardPtTo508DpiPx(f.member_id.size)}px "Inter", "Plus Jakarta Sans", sans-serif`;
+  ctx.fillText(
+    input.member_id.trim(),
+    cmX(parseIdCardCm(f.member_id.left)),
+    cmY(parseIdCardCm(f.member_id.midY)),
+  );
+
+  // 4. Membership Level badge
+  const badgeText = (input.membership_level || 'Certified Professional').trim();
+  const badgeFontPx = parseIdCardPtTo508DpiPx(f.membership_level.size);
+  ctx.font = `${f.membership_level.weight} ${badgeFontPx}px "Inter", "Plus Jakarta Sans", sans-serif`;
+  const textMetrics = ctx.measureText(badgeText);
+  const padX = cmX(parseIdCardCm(f.membership_level.paddingX));
+  const padY = cmY(parseIdCardCm(f.membership_level.paddingY));
+  const maxBadgeW = cmX(parseIdCardCm(f.membership_level.maxWidth));
+  const badgeW = Math.min(maxBadgeW, textMetrics.width + padX * 2);
+  const badgeH = badgeFontPx * 1.15 + padY * 2;
+  const badgeX = cmX(parseIdCardCm(f.membership_level.left));
+  const badgeY = cmY(parseIdCardCm(f.membership_level.midY)) - badgeH / 2;
+  const badgeR = cmX(parseIdCardCm(f.membership_level.radius));
+
+  const normalizedLevel = badgeText.toLowerCase();
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(badgeX, badgeY, badgeW, badgeH, badgeR);
+
+  let badgeTextColor = '#FFFFFF';
+  if (normalizedLevel.includes('expert')) {
+    ctx.fillStyle = '#0B1120';
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#C89B3C';
+    ctx.stroke();
+    badgeTextColor = '#F3DF99';
+  } else if (normalizedLevel.includes('certified') || normalizedLevel.includes('professional')) {
+    const grad = ctx.createLinearGradient(badgeX, badgeY, badgeX + badgeW, badgeY + badgeH);
+    grad.addColorStop(0, '#E8CA74');
+    grad.addColorStop(0.55, '#C89B3C');
+    grad.addColorStop(1, '#DFB85A');
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#0B5D4B';
+    ctx.stroke();
+    badgeTextColor = '#0B2D28';
+  } else {
+    ctx.fillStyle = '#0B5D4B';
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#C89B3C';
+    ctx.stroke();
+    badgeTextColor = '#FFFFFF';
+  }
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = badgeTextColor;
+  ctx.fillText(badgeText, badgeX + badgeW / 2, badgeY + badgeH / 2 + 1, badgeW - padX);
+  ctx.restore();
+
+  // 5. Issue Date
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = f.issue_date.color;
+  ctx.font = `${f.issue_date.weight} ${parseIdCardPtTo508DpiPx(f.issue_date.size)}px "Inter", "Plus Jakarta Sans", sans-serif`;
+  ctx.fillText(
+    input.issue_date.trim(),
+    cmX(parseIdCardCm(f.issue_date.left)),
+    cmY(parseIdCardCm(f.issue_date.midY)),
+  );
+
+  // 6. Status mask + colored text
+  ctx.fillStyle = f.status.maskColor;
+  ctx.fillRect(
+    cmX(parseIdCardCm(f.status.maskLeft)),
+    cmY(parseIdCardCm(f.status.maskTop)),
+    cmX(parseIdCardCm(f.status.maskWidth)),
+    cmY(parseIdCardCm(f.status.maskHeight)),
+  );
+  const statusNormalized = input.status.trim().toLowerCase();
+  ctx.fillStyle =
+    statusNormalized === 'suspended'
+      ? f.status.suspendedColor
+      : statusNormalized === 'inactive'
+        ? f.status.inactiveColor
+        : f.status.activeColor;
+  ctx.font = `${f.status.weight} ${parseIdCardPtTo508DpiPx(f.status.size)}px "Inter", "Plus Jakarta Sans", sans-serif`;
+  ctx.fillText(
+    input.status.trim(),
+    cmX(parseIdCardCm(f.status.left)),
+    cmY(parseIdCardCm(f.status.midY)),
+  );
+
+  return canvas;
+}
+
+export async function downloadCustomIdCardBackPng(input: DirectIdCardBackInput) {
+  const canvas = await renderIdCardBackCanvasFromConfig(input);
+  const dataUrl = canvas.toDataURL('image/png', 1.0);
+  if (!dataUrl) return;
+  triggerDownload(dataUrl, `SafeEra-IDCard-Back-${input.member_id || 'member'}.png`);
+}
+
+export async function downloadCustomIdCardFrontAndBackPdf(
+  frontInput: DirectIdCardFrontInput,
+  backInput: DirectIdCardBackInput,
+) {
+  const [frontCanvas, backCanvas] = await Promise.all([
+    renderIdCardFrontCanvasFromConfig(frontInput),
+    renderIdCardBackCanvasFromConfig(backInput),
+  ]);
+  const frontImg = frontCanvas.toDataURL('image/jpeg', 0.98);
+  const backImg = backCanvas.toDataURL('image/jpeg', 0.98);
+  if (!frontImg || !backImg) return;
+
+  const pdf = new jsPDF({
+    orientation: 'landscape',
+    unit: 'cm',
+    format: [9, 6],
+    compress: true,
+  });
+  pdf.addImage(frontImg, 'JPEG', 0, 0, 9, 6, undefined, 'FAST');
+  pdf.addPage([9, 6], 'landscape');
+  pdf.addImage(backImg, 'JPEG', 0, 0, 9, 6, undefined, 'FAST');
+  pdf.save(`SafeEra-Membership-Card-${frontInput.member_id || 'member'}.pdf`);
 }

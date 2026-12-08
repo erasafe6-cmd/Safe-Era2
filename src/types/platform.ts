@@ -447,3 +447,33 @@ export interface ToolPrefillContext {
   notes: string;
   sourceTitle: string;
 }
+
+export type MemberStatus = 'Active' | 'Inactive' | 'Suspended';
+
+export type MemberLevelTitle = 'Safety Learner' | 'Certified Professional' | 'Safety Expert';
+
+export interface MemberCertificateEntry {
+  courseName: string;
+  issueDate: string;
+  certificateNumber: string;
+  certificateId: string;
+  category?: string;
+}
+
+export interface MemberRecord {
+  memberId: string;
+  userId?: string | null;
+  memberName: string;
+  membershipLevel: MemberLevelTitle;
+  memberSince: string;
+  issueDate: string;
+  status: MemberStatus;
+  profilePhoto?: string | null;
+  photoUrl?: string | null;
+  certificateCount: number;
+  stickerCount: number;
+  certificates?: MemberCertificateEntry[];
+  earnedStickerIds?: string[];
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}

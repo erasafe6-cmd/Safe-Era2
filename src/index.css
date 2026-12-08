@@ -183,7 +183,8 @@ body.dark-mode .membership-ivory-card {
     display: none !important;
   }
   body[data-print-target="certificate"] .print-idcard-section,
-  body[data-print-target="certificate"] #safe-era-idcard-front-root {
+  body[data-print-target="certificate"] #safe-era-idcard-front-root,
+  body[data-print-target="certificate"] #safe-era-idcard-back-root {
     display: none !important;
   }
   .certificate-ivory-sheet,
@@ -196,7 +197,8 @@ body.dark-mode .membership-ivory-card {
     transform: none !important;
     page-break-inside: avoid !important;
   }
-  #safe-era-idcard-front-root {
+  #safe-era-idcard-front-root,
+  #safe-era-idcard-back-root {
     width: 9cm !important;
     height: 6cm !important;
     max-width: none !important;

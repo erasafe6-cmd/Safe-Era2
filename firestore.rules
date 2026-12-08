@@ -333,6 +333,58 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidMember(data) {
+      return data.keys().hasAll([
+          'memberId', 'memberName', 'membershipLevel', 'memberSince',
+          'issueDate', 'status', 'certificateCount', 'stickerCount',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'memberId', 'userId', 'memberName', 'membershipLevel', 'memberSince',
+          'issueDate', 'status', 'profilePhoto', 'certificateCount', 'stickerCount',
+          'certificates', 'earnedStickerIds', 'createdAt', 'updatedAt'
+        ])
+        && data.memberId is string && data.memberId.size() >= 3 && data.memberId.size() <= 40 && data.memberId.matches('^[a-zA-Z0-9_\\-]+$')
+        && (!('userId' in data) || data.userId == null || (data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 && data.userId.matches('^[a-zA-Z0-9_\\-]+$')))
+        && data.memberName is string && data.memberName.size() >= 2 && data.memberName.size() <= 120
+        && data.membershipLevel in ['Safety Learner', 'Certified Professional', 'Safety Expert']
+        && data.memberSince is string && data.memberSince.size() >= 4 && data.memberSince.size() <= 20
+        && data.issueDate is string && data.issueDate.size() >= 4 && data.issueDate.size() <= 64
+        && data.status in ['Active', 'Inactive', 'Suspended']
+        && (!('profilePhoto' in data) || data.profilePhoto == null || (data.profilePhoto is string && data.profilePhoto.size() <= 250000))
+        && data.certificateCount is int && data.certificateCount >= 0 && data.certificateCount <= 500
+        && data.stickerCount is int && data.stickerCount >= 0 && data.stickerCount <= 200
+        && (!('certificates' in data) || (data.certificates is list && data.certificates.size() <= 50 && (data.certificates.size() == 0 || data.certificates[0] is map)))
+        && (!('earnedStickerIds' in data) || (data.earnedStickerIds is list && data.earnedStickerIds.size() <= 40 && (data.earnedStickerIds.size() == 0 || data.earnedStickerIds[0] is string)))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCertificate(data) {
+      return data.keys().hasAll([
+          'certificateId', 'memberId', 'studentName', 'courseName',
+          'trainingHours', 'assessmentScore', 'certificateLevel',
+          'completionDate', 'verificationStatus'
+        ])
+        && data.keys().hasOnly([
+          'certificateId', 'memberId', 'studentName', 'courseName',
+          'trainingHours', 'assessmentScore', 'certificateLevel',
+          'completionDate', 'verificationStatus', 'userId', 'createdAt', 'updatedAt'
+        ])
+        && data.certificateId is string && data.certificateId.size() >= 3 && data.certificateId.size() <= 64 && data.certificateId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.memberId is string && data.memberId.size() >= 3 && data.memberId.size() <= 64
+        && data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 140
+        && data.courseName is string && data.courseName.size() >= 2 && data.courseName.size() <= 200
+        && data.trainingHours is string && data.trainingHours.size() >= 1 && data.trainingHours.size() <= 60
+        && data.assessmentScore is string && data.assessmentScore.size() >= 1 && data.assessmentScore.size() <= 60
+        && data.certificateLevel is string && data.certificateLevel.size() >= 2 && data.certificateLevel.size() <= 60
+        && data.completionDate is string && data.completionDate.size() >= 4 && data.completionDate.size() <= 64
+        && data.verificationStatus in ['Verified', 'Revoked', 'Pending', 'Active']
+        && (!('userId' in data) || data.userId == null || (data.userId is string && data.userId.size() <= 128))
+        && (!('createdAt' in data) || data.createdAt is timestamp)
+        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
     // --- Collection Rules ---
     match /users/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
@@ -658,6 +710,71 @@ service cloud.firestore {
           'certificateNumber', 'verificationStatus', 'courseCategory',
           'courseCode', 'skillName'
         ]);
+    }
+
+    match /members/{memberId} {
+      allow get: if isValidId(memberId);
+      allow list: if isVerifiedUser() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(memberId)
+        && isValidMember(incoming())
+        && incoming().memberId == memberId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            'userId' in incoming()
+            && incoming().userId == request.auth.uid
+            && incoming().status == 'Active'
+          )
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(memberId)
+        && isValidMember(incoming())
+        && incoming().memberId == existing().memberId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            'userId' in existing()
+            && existing().userId == request.auth.uid
+            && incoming().userId == existing().userId
+            && incoming().status == existing().status
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'memberName', 'membershipLevel', 'memberSince', 'issueDate',
+              'profilePhoto', 'certificateCount', 'stickerCount',
+              'certificates', 'earnedStickerIds', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(memberId);
+    }
+
+    match /certificates/{certificateId} {
+      allow get: if isValidId(certificateId);
+      allow list: if isVerifiedUser() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(certificateId)
+        && isValidCertificate(incoming())
+        && incoming().certificateId == certificateId
+        && (isAdmin() || ('userId' in incoming() && incoming().userId == request.auth.uid));
+      allow update: if isVerifiedUser()
+        && isValidId(certificateId)
+        && isValidCertificate(incoming())
+        && incoming().certificateId == existing().certificateId
+        && (isAdmin() || ('userId' in existing() && existing().userId == request.auth.uid && incoming().userId == existing().userId));
+      allow delete: if isAdmin() && isValidId(certificateId);
+    }
+
+    match /stickers/{memberId} {
+      allow get: if isValidId(memberId);
+      allow list: if isVerifiedUser() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create, update: if isVerifiedUser()
+        && isValidId(memberId)
+        && (isAdmin() || ('userId' in incoming() && incoming().userId == request.auth.uid));
+      allow delete: if isAdmin() && isValidId(memberId);
     }
   }
 }

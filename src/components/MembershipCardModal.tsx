@@ -3,6 +3,7 @@ import {
   BadgeCheck,
   CheckCircle2,
   Download,
+  ExternalLink,
   FileText,
   Layers,
   ShieldCheck,
@@ -33,6 +34,7 @@ interface MembershipCardModalProps {
   attempts: QuizAttempt[];
   onClose: () => void;
   onOpenProfile?: () => void;
+  onNavigate?: (path: string) => void;
 }
 
 const TIER_ORDER: MembershipTierId[] = [
@@ -49,6 +51,7 @@ export function MembershipCardModal({
   attempts,
   onClose,
   onOpenProfile,
+  onNavigate,
 }: MembershipCardModalProps) {
   const [side, setSide] = useState<'front' | 'back'>('front');
   const [downloading, setDownloading] = useState<string | null>(null);
@@ -182,6 +185,33 @@ export function MembershipCardModal({
               <Download className="w-4 h-4" />
               <span>{downloading === 'back_png' ? 'جارٍ التحميل...' : 'تحميل الوجه الخلفي PNG'}</span>
             </button>
+
+            {onNavigate && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onNavigate(`/member-card/${encodeURIComponent(membershipData.memberId)}`);
+                  }}
+                  className="px-3.5 py-2.5 rounded-lg bg-[#0F172A] text-[#E5C158] text-xs font-bold hover:bg-slate-800 transition-colors flex items-center gap-1.5"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>صفحة البطاقة المستقلة</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onNavigate(`/member/${encodeURIComponent(membershipData.memberId)}`);
+                  }}
+                  className="px-3.5 py-2.5 rounded-lg border border-[#0B5D4B] text-[#0B5D4B] text-xs font-bold hover:bg-[#0B5D4B]/5 transition-colors flex items-center gap-1.5"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span>صفحة التحقق العامة</span>
+                </button>
+              </>
+            )}
           </div>
         </div>
 

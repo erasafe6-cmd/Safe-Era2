@@ -21,12 +21,12 @@ interface IdCardFrontEngineProps {
 
 function getAutoMemberNameFontSizePt(name: string): string {
   const len = name.trim().length;
-  if (len <= 14) return '7.5pt';
-  if (len <= 19) return '6.6pt';
-  if (len <= 24) return '5.8pt';
-  if (len <= 29) return '5.0pt';
-  if (len <= 36) return '4.5pt';
-  return '4.2pt';
+  if (len <= 14) return '7.4pt';
+  if (len <= 19) return '6.4pt';
+  if (len <= 24) return '5.4pt';
+  if (len <= 29) return '4.7pt';
+  if (len <= 36) return '4.1pt';
+  return '3.6pt';
 }
 
 function getMembershipBadgeStyle(level: string) {

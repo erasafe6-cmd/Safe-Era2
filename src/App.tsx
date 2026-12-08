@@ -86,6 +86,13 @@ import { SafetyStickersPromoCard } from './components/SafetyStickersPromoCard';
 import { MySafetyStickersPage } from './components/MySafetyStickersPage';
 import { FOUNDER_SIGNATURE_STORAGE_KEY } from './utils/credentialRenderer';
 import { CertificateVerificationModal } from './components/CertificateVerificationModal';
+import { MemberCardPage } from './components/MemberCardPage';
+import { MemberVerificationPage } from './components/MemberVerificationPage';
+import CertificateVerification from './pages/CertificateVerification.jsx';
+import CertificateGenerator from './pages/CertificateGenerator.jsx';
+import MyStickers from './pages/MyStickers.jsx';
+import SkillPassport from './pages/SkillPassport.jsx';
+import { syncUserMemberRecord } from './utils/memberDirectory';
 
 const PENDING_DRAFT_KEY = 'safe_era_pending_profile_draft';
 
@@ -109,6 +116,45 @@ export default function App() {
       return null;
     }
   });
+  const [routePath, setRoutePath] = useState<string>(() => {
+    try {
+      return window.location.pathname || '/';
+    } catch {
+      return '/';
+    }
+  });
+
+  useEffect(() => {
+    const onPopState = () => {
+      setRoutePath(window.location.pathname || '/');
+      try {
+        const params = new URLSearchParams(window.location.search);
+        setVerificationCertId(
+          params.get('verify') || params.get('id') || params.get('certificate_id'),
+        );
+      } catch {
+        // Ignore URL search parse error
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  function navigateToPath(nextPath: string) {
+    try {
+      window.history.pushState({}, '', nextPath);
+      const url = new URL(nextPath, window.location.origin);
+      setRoutePath(url.pathname || '/');
+      setVerificationCertId(
+        url.searchParams.get('verify') ||
+          url.searchParams.get('id') ||
+          url.searchParams.get('certificate_id'),
+      );
+    } catch {
+      setRoutePath(nextPath);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
 
   // Dark Mode Engine toggled via CSS class on document.body as requested
   const [darkMode, setDarkMode] = useState<boolean>(() => {
@@ -1193,6 +1239,79 @@ export default function App() {
     }
   }
 
+  const memberCardRouteMatch = routePath.match(/^\/member-card\/([a-zA-Z0-9_\-]+)\/?$/);
+  const memberVerifyRouteMatch = routePath.match(/^\/member\/([a-zA-Z0-9_\-]+)\/?$/);
+  const certRouteMatch = routePath.match(/^\/certificate\/([a-zA-Z0-9_\-]+)\/?$/);
+  const certGenRouteMatch = routePath.match(/^\/certificate-generator\/([a-zA-Z0-9_\-]+)\/?$/);
+  const myStickersRouteMatch = routePath.match(/^\/my-stickers\/?$/);
+  const skillPassportRouteMatch = routePath.match(/^\/skill-passport\/?$/);
+
+  if (certGenRouteMatch) {
+    return (
+      <CertificateGenerator
+        certificateId={certGenRouteMatch[1]}
+        onNavigate={navigateToPath}
+      />
+    );
+  }
+
+  if (myStickersRouteMatch) {
+    return (
+      <MyStickers
+        memberId="SE-000158"
+        onNavigate={navigateToPath}
+      />
+    );
+  }
+
+  if (skillPassportRouteMatch) {
+    return (
+      <SkillPassport
+        memberId="SE-000158"
+        onNavigate={navigateToPath}
+      />
+    );
+  }
+
+  if (certRouteMatch) {
+    return (
+      <CertificateVerification
+        certificateId={certRouteMatch[1]}
+        onNavigate={navigateToPath}
+      />
+    );
+  }
+
+  if (memberCardRouteMatch) {
+    return (
+      <>
+        <MemberCardPage
+          memberId={memberCardRouteMatch[1]}
+          user={user}
+          onNavigate={navigateToPath}
+          onSignInPrompt={handleSignIn}
+        />
+        <AuthModal
+          open={authModalOpen}
+          signingIn={signingIn}
+          errorInfo={authErrorInfo}
+          onClose={() => setAuthModalOpen(false)}
+          onGooglePopupSignIn={handleGooglePopupSignIn}
+          onGoogleRedirectSignIn={handleGoogleRedirectSignIn}
+        />
+      </>
+    );
+  }
+
+  if (memberVerifyRouteMatch) {
+    return (
+      <MemberVerificationPage
+        memberId={memberVerifyRouteMatch[1]}
+        onNavigate={navigateToPath}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#F6F7F8] text-[#111827]">
       {/* Top Bar Contract: 3 zones separated by gap-8 */}
@@ -1613,6 +1732,7 @@ export default function App() {
             onOpenMembershipCard={() => setMembershipModalOpen(true)}
             onOpenCredential={(cred) => setActiveCredential(cred)}
             onResumeQuiz={(item) => setQuizItem(item)}
+            onNavigate={navigateToPath}
           />
         </div>
 
@@ -1705,6 +1825,13 @@ export default function App() {
             setQuizItem(null);
             setActiveCredential(cred);
             showToast('تم إصدار الشهادة وكارنيه الاعتماد واستيكر الخوذة معاً.');
+            const nextCreds = [...credentials.filter((c) => c.id !== cred.id), cred];
+            void syncUserMemberRecord({
+              user,
+              userProfile,
+              credentials: nextCreds,
+              attempts,
+            }).catch((err) => console.warn('Member sync notice:', err));
           }}
         />
       )}
@@ -1751,6 +1878,7 @@ export default function App() {
           attempts={attempts}
           onClose={() => setMembershipModalOpen(false)}
           onOpenProfile={() => setProfileModalOpen(true)}
+          onNavigate={navigateToPath}
         />
       )}
 
@@ -1787,6 +1915,12 @@ export default function App() {
                 ? `تم حفظ ملفك الشخصي وتحديث ${syncedCount} شهادة سابقة تلقائياً ✅`
                 : 'تم حفظ بيانات ملفك الشخصي وصورتك للشهادات بنجاح ✅',
             );
+            void syncUserMemberRecord({
+              user,
+              userProfile: updated,
+              credentials,
+              attempts,
+            }).catch((err) => console.warn('Member sync notice:', err));
           }}
         />
       )}
