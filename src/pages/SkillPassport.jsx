@@ -42,6 +42,8 @@ export default function SkillPassport({ memberId = 'SE-000158', onNavigate = (pa
   const [loading, setLoading] = useState(true);
   const [selectedSticker, setSelectedSticker] = useState(null);
   const [savingState, setSavingState] = useState(false);
+  const [justEarnedKey, setJustEarnedKey] = useState(null);
+  const [celebrationMessage, setCelebrationMessage] = useState(null);
 
   // Sync with Firestore collection `stickers`
   useEffect(() => {
@@ -97,13 +99,23 @@ export default function SkillPassport({ memberId = 'SE-000158', onNavigate = (pa
     }
   };
 
-  // Toggle course completion / sticker award simulation
+  // Toggle course completion / sticker award simulation with celebration animation
   const handleToggleSticker = (key) => {
     let next;
-    if (earnedKeys.includes(key)) {
+    const isAdding = !earnedKeys.includes(key);
+    if (!isAdding) {
       next = earnedKeys.filter((k) => k !== key);
     } else {
       next = [...earnedKeys, key];
+      setJustEarnedKey(key);
+      const meta = STICKER_CATALOG.find((s) => s.key === key);
+      setCelebrationMessage(meta ? `🎉 New Skill Earned: ${meta.name}!` : '🎉 New Safety Sticker Applied!');
+      setTimeout(() => {
+        setJustEarnedKey(null);
+      }, 1200);
+      setTimeout(() => {
+        setCelebrationMessage(null);
+      }, 2000);
     }
     setEarnedKeys(next);
     updateStickersInFirestore(next);
@@ -251,17 +263,24 @@ export default function SkillPassport({ memberId = 'SE-000158', onNavigate = (pa
               />
 
               {/* Earned Stickers Applied At Fixed Locations */}
+              {celebrationMessage && (
+                <div className="celebration-toast">
+                  <span>{celebrationMessage}</span>
+                </div>
+              )}
+
               {STICKER_CATALOG.map((stk) => {
                 const isEarned = earnedKeys.includes(stk.key);
                 if (!isEarned) return null;
 
                 const pos = HELMET_STICKER_POSITIONS[stk.key] || { left: '50%', top: '50%' };
                 const asset = stk.assetPath || stickerAssets[stk.key];
+                const isJustEarned = stk.key === justEarnedKey;
 
                 return (
                   <div
                     key={stk.id}
-                    className="helmet-applied-sticker"
+                    className={`helmet-applied-sticker ${isJustEarned ? 'just-earned' : ''}`}
                     style={{ left: pos.left, top: pos.top }}
                     onClick={() => setSelectedSticker(stk)}
                     title={`${stk.name} (${stk.code}) — Applied`}
