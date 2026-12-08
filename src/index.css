@@ -164,13 +164,27 @@ body.dark-mode .membership-ivory-card {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
-  .print-container {
+  .print-container,
+  .print-idcard-container {
     box-shadow: none !important;
     border: none !important;
     margin: 0 !important;
     padding: 0 !important;
     max-width: 100% !important;
     width: 100% !important;
+    background: transparent !important;
+  }
+  .print-idcard-box {
+    max-width: none !important;
+    width: auto !important;
+  }
+  body[data-print-target="idcard"] .print-container,
+  body[data-print-target="idcard"] #safe-era-certificate-canvas-root {
+    display: none !important;
+  }
+  body[data-print-target="certificate"] .print-idcard-section,
+  body[data-print-target="certificate"] #safe-era-idcard-front-root {
+    display: none !important;
   }
   .certificate-ivory-sheet,
   #safe-era-certificate-canvas-root {
@@ -183,8 +197,8 @@ body.dark-mode .membership-ivory-card {
     page-break-inside: avoid !important;
   }
   #safe-era-idcard-front-root {
-    width: 90mm !important;
-    height: 60mm !important;
+    width: 9cm !important;
+    height: 6cm !important;
     max-width: none !important;
     box-shadow: none !important;
     margin: 0 auto !important;

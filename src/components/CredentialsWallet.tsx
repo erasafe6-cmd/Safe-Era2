@@ -159,28 +159,41 @@ export function CredentialsWallet({
     }
   }
 
-  const [idMemberName, setIdMemberName] = useState('MOHAMED ALI ZAIN ALABEDIN');
-  const [idMemberId, setIdMemberId] = useState('SE-2026-001');
-  const [idMemberSince, setIdMemberSince] = useState('Member Since 2026');
+  const [idMemberName, setIdMemberName] = useState('Mohamed Ali Zain Alabedin');
+  const [idMemberId, setIdMemberId] = useState('SE-000158');
+  const [idMemberSince, setIdMemberSince] = useState('2026');
+  const [idMembershipLevel, setIdMembershipLevel] = useState('Certified Professional');
   const [idStatus, setIdStatus] = useState('Active');
   const [idPhotoUrl, setIdPhotoUrl] = useState<string | null>(null);
   const [idExporting, setIdExporting] = useState<'png' | 'pdf' | null>(null);
   const [idCardData, setIdCardData] = useState<IdCardFrontData>({
-    member_name: 'MOHAMED ALI ZAIN ALABEDIN',
-    member_id: 'SE-2026-001',
-    member_since: 'Member Since 2026',
+    member_name: 'Mohamed Ali Zain Alabedin',
+    member_id: 'SE-000158',
+    member_since: '2026',
+    membership_level: 'Certified Professional',
     status: 'Active',
     photo_url: null,
   });
 
   function handleGenerateIdCardFront() {
     setIdCardData({
-      member_name: idMemberName.trim() || 'MOHAMED ALI ZAIN ALABEDIN',
-      member_id: idMemberId.trim() || 'SE-2026-001',
-      member_since: idMemberSince.trim() || 'Member Since 2026',
+      member_name: idMemberName.trim() || 'Mohamed Ali Zain Alabedin',
+      member_id: idMemberId.trim() || 'SE-000158',
+      member_since: idMemberSince.trim() || '2026',
+      membership_level: idMembershipLevel || 'Certified Professional',
       status: idStatus.trim() || 'Active',
       photo_url: idPhotoUrl,
     });
+  }
+
+  function handlePrintTarget(target: 'certificate' | 'idcard') {
+    document.body.setAttribute('data-print-target', target);
+    const cleanup = () => {
+      document.body.removeAttribute('data-print-target');
+      window.removeEventListener('afterprint', cleanup);
+    };
+    window.addEventListener('afterprint', cleanup);
+    window.print();
   }
 
   function handleIdPhotoChange(file?: File | null) {
@@ -528,7 +541,7 @@ export function CredentialsWallet({
             </button>
             <button
               type="button"
-              onClick={() => window.print()}
+              onClick={() => handlePrintTarget('certificate')}
               className="px-3.5 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50 transition-colors flex items-center gap-1.5"
             >
               <Printer className="w-3.5 h-3.5" />
@@ -612,8 +625,8 @@ export function CredentialsWallet({
         </div>
       </div>
 
-      {/* Interactive ID Card Front Engine (90mm x 60mm) */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-5 shadow-xs">
+      {/* Interactive ID Card Front Engine (9cm x 6cm) */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-5 shadow-xs print-idcard-section">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200 no-print">
           <div>
             <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#064E3B] mb-1">
@@ -621,7 +634,7 @@ export function CredentialsWallet({
               <span>محرك بطاقة العضوية (الوجه الأمامي) — Safe Era ID Card Front Engine</span>
             </div>
             <h3 className="text-lg font-bold text-slate-900">
-              معاينة وتوليد ID Card Front بالخلفية المعتمدة (90mm × 60mm)
+              معاينة وتوليد ID Card Front بالخلفية المعتمدة (9cm × 6cm Landscape)
             </h3>
           </div>
 
@@ -650,12 +663,20 @@ export function CredentialsWallet({
               className="px-3.5 py-2 rounded-lg bg-[#B9975B] text-slate-950 text-xs font-bold hover:bg-[#a6854c] disabled:opacity-50 transition-colors flex items-center gap-1.5"
             >
               <FileText className="w-3.5 h-3.5" />
-              <span>{idExporting === 'pdf' ? 'جارٍ التصدير...' : 'PDF (90×60mm)'}</span>
+              <span>{idExporting === 'pdf' ? 'جارٍ التصدير...' : 'PDF (9×6cm)'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handlePrintTarget('idcard')}
+              className="px-3.5 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50 transition-colors flex items-center gap-1.5"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              <span>طباعة</span>
             </button>
           </div>
         </div>
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 no-print">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-6 gap-3 no-print">
           <div className="lg:col-span-2">
             <label className="block text-[11px] font-bold text-slate-700 mb-1">
               اسم العضو (Member Name)
@@ -694,16 +715,34 @@ export function CredentialsWallet({
           </div>
           <div>
             <label className="block text-[11px] font-bold text-slate-700 mb-1">
+              مستوى العضوية (Membership Level)
+            </label>
+            <select
+              dir="ltr"
+              value={idMembershipLevel}
+              onChange={(e) => setIdMembershipLevel(e.target.value)}
+              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white font-semibold"
+            >
+              <option value="Safety Learner">Safety Learner</option>
+              <option value="Certified Professional">Certified Professional</option>
+              <option value="Safety Expert">Safety Expert</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-[11px] font-bold text-slate-700 mb-1">
               الحالة (Status) + الصورة
             </label>
             <div className="flex items-center gap-2">
-              <input
-                type="text"
+              <select
                 dir="ltr"
                 value={idStatus}
                 onChange={(e) => setIdStatus(e.target.value)}
                 className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white font-semibold"
-              />
+              >
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+                <option value="Suspended">Suspended</option>
+              </select>
               <label className="px-2.5 py-2 rounded-lg border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer shrink-0 flex items-center gap-1">
                 <Camera className="w-3.5 h-3.5 text-[#064E3B]" />
                 <input
@@ -717,8 +756,8 @@ export function CredentialsWallet({
           </div>
         </div>
 
-        <div className="bg-slate-950 rounded-2xl p-4 sm:p-6 flex justify-center border border-slate-800">
-          <div className="w-full max-w-[640px]">
+        <div className="bg-slate-950 rounded-2xl p-4 sm:p-6 flex justify-center border border-slate-800 print-idcard-container">
+          <div className="w-full max-w-[640px] print-idcard-box">
             <IdCardFrontEngine fitContainer data={idCardData} />
           </div>
         </div>
