@@ -1202,21 +1202,19 @@ async function renderIdCardFrontCanvasFromConfig(
 
   const f = IDCARD_FRONT_CONFIG.fields;
 
-  // 1. PROFILE PHOTO (X: 0.60cm, Y: 1.25cm, W: 1.90cm, H: 2.20cm)
-  const px = cmX(parseIdCardCm(f.photo.left));
-  const py = cmY(parseIdCardCm(f.photo.top));
-  const pw = cmX(parseIdCardCm(f.photo.width));
-  const ph = cmY(parseIdCardCm(f.photo.height));
-  const pr = cmX(parseIdCardCm(f.photo.radius));
-
-  ctx.save();
-  ctx.beginPath();
-  ctx.roundRect(px, py, pw, ph, pr);
-  ctx.fillStyle = 'rgba(238, 242, 240, 0.9)';
-  ctx.fill();
-  ctx.clip();
-
+  // 1. PROFILE PHOTO — inside template gold portrait frame only (no placeholder if absent)
   if (photoImg) {
+    const px = cmX(parseIdCardCm(f.photo.left));
+    const py = cmY(parseIdCardCm(f.photo.top));
+    const pw = cmX(parseIdCardCm(f.photo.width));
+    const ph = cmY(parseIdCardCm(f.photo.height));
+    const pr = cmX(parseIdCardCm(f.photo.radius));
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(px, py, pw, ph, pr);
+    ctx.clip();
+
     const imgRatio = photoImg.width / photoImg.height;
     const boxRatio = pw / ph;
     let dw = pw;
@@ -1233,18 +1231,10 @@ async function renderIdCardFrontCanvasFromConfig(
       dy = py - (dh - ph) / 2;
     }
     ctx.drawImage(photoImg, dx, dy, dw, dh);
-  } else {
-    ctx.fillStyle = 'rgba(11, 45, 40, 0.32)';
-    ctx.beginPath();
-    ctx.arc(px + pw / 2, py + ph * 0.36, pw * 0.19, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(px + pw / 2, py + ph * 0.85, pw * 0.34, Math.PI, 0, false);
-    ctx.fill();
+    ctx.restore();
   }
-  ctx.restore();
 
-  // 2. MEMBER NAME (Center X: 4.05cm, Center Y: 2.73cm, W: 3.20cm, H: 0.45cm, Color: #0B2D28, Bold 700, 1 line)
+  // 2. MEMBER NAME — centered vertically & horizontally INSIDE the gold bar (Dark Green, 700, 1 line)
   const memberNameDisplay = input.member_name.trim();
   const nameMaxW = cmX(parseIdCardCm(f.member_name.width));
   let namePx = parseIdCardPtTo508DpiPx(f.member_name.size);
@@ -1263,17 +1253,63 @@ async function renderIdCardFrontCanvasFromConfig(
     cmY(parseIdCardCm(f.member_name.centerY)),
   );
 
-  // 3. MEMBERSHIP LEVEL BADGE (X: 5.62cm, Y: 3.89cm)
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+
+  // 3. MEMBER ID — to the right of "Member ID :"
+  ctx.fillStyle = f.member_id.color;
+  ctx.font = `${f.member_id.weight} ${parseIdCardPtTo508DpiPx(f.member_id.size)}px "Inter", "Plus Jakarta Sans", sans-serif`;
+  ctx.fillText(
+    input.member_id.trim(),
+    cmX(parseIdCardCm(f.member_id.left)),
+    cmY(parseIdCardCm(f.member_id.midY)),
+  );
+
+  // 4. MEMBER SINCE — to the right of "Member Since :"
+  ctx.fillStyle = f.member_since.color;
+  ctx.font = `${f.member_since.weight} ${parseIdCardPtTo508DpiPx(f.member_since.size)}px "Inter", "Plus Jakarta Sans", sans-serif`;
+  ctx.fillText(
+    input.member_since.trim(),
+    cmX(parseIdCardCm(f.member_since.left)),
+    cmY(parseIdCardCm(f.member_since.midY)),
+  );
+
+  // 5. STATUS — clean ivory mask over baked "Active", then dynamic status right of "Status :"
+  ctx.fillStyle = f.status.maskColor;
+  ctx.fillRect(
+    cmX(parseIdCardCm(f.status.maskLeft)),
+    cmY(parseIdCardCm(f.status.maskTop)),
+    cmX(parseIdCardCm(f.status.maskWidth)),
+    cmY(parseIdCardCm(f.status.maskHeight)),
+  );
+  const statusNormalized = input.status.trim().toLowerCase();
+  ctx.fillStyle =
+    statusNormalized === 'suspended'
+      ? f.status.suspendedColor
+      : statusNormalized === 'inactive'
+        ? f.status.inactiveColor
+        : f.status.activeColor;
+  ctx.font = `${f.status.weight} ${parseIdCardPtTo508DpiPx(f.status.size)}px "Inter", "Plus Jakarta Sans", sans-serif`;
+  ctx.fillText(
+    input.status.trim(),
+    cmX(parseIdCardCm(f.status.left)),
+    cmY(parseIdCardCm(f.status.midY)),
+  );
+
+  // 6. MEMBERSHIP LEVEL BADGE — small badge in lower-right area above SAFE ERA VERIFIED
   const badgeText = (input.membership_level || 'Certified Professional').trim();
   const badgeFontPx = parseIdCardPtTo508DpiPx(f.membership_level.size);
   ctx.font = `${f.membership_level.weight} ${badgeFontPx}px "Inter", "Plus Jakarta Sans", sans-serif`;
   const textMetrics = ctx.measureText(badgeText);
   const padX = cmX(parseIdCardCm(f.membership_level.paddingX));
   const padY = cmY(parseIdCardCm(f.membership_level.paddingY));
-  const badgeX = cmX(parseIdCardCm(f.membership_level.left));
+  const maxBadgeW = cmX(parseIdCardCm(f.membership_level.maxWidth));
+  const maxBadgeH = cmY(parseIdCardCm(f.membership_level.maxHeight));
+  const badgeW = Math.min(maxBadgeW, textMetrics.width + padX * 2);
+  const badgeH = Math.min(maxBadgeH, badgeFontPx * 1.1 + padY * 2);
+  const badgeRightMargin = cmX(parseIdCardCm(f.membership_level.right));
+  const badgeX = fullW - badgeRightMargin - badgeW;
   const badgeY = cmY(parseIdCardCm(f.membership_level.top));
-  const badgeW = textMetrics.width + padX * 2;
-  const badgeH = badgeFontPx * 1.1 + padY * 2;
   const badgeR = cmX(parseIdCardCm(f.membership_level.radius));
 
   const normalizedLevel = badgeText.toLowerCase();
@@ -1312,39 +1348,8 @@ async function renderIdCardFrontCanvasFromConfig(
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = badgeTextColor;
-  ctx.fillText(badgeText, badgeX + badgeW / 2, badgeY + badgeH / 2 + 1);
+  ctx.fillText(badgeText, badgeX + badgeW / 2, badgeY + badgeH / 2 + 1, badgeW - padX);
   ctx.restore();
-
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'top';
-
-  // 4. MEMBER ID (X: 1.48cm, Y: 3.22cm)
-  ctx.fillStyle = f.member_id.color;
-  ctx.font = `${f.member_id.weight} ${parseIdCardPtTo508DpiPx(f.member_id.size)}px "Inter", "Plus Jakarta Sans", sans-serif`;
-  ctx.fillText(
-    input.member_id.trim(),
-    cmX(parseIdCardCm(f.member_id.left)),
-    cmY(parseIdCardCm(f.member_id.top)),
-  );
-
-  // 5. MEMBER SINCE (X: 1.48cm, Y: 3.38cm)
-  ctx.fillStyle = f.member_since.color;
-  ctx.font = `${f.member_since.weight} ${parseIdCardPtTo508DpiPx(f.member_since.size)}px "Inter", "Plus Jakarta Sans", sans-serif`;
-  ctx.fillText(
-    input.member_since.trim(),
-    cmX(parseIdCardCm(f.member_since.left)),
-    cmY(parseIdCardCm(f.member_since.top)),
-  );
-
-  // 6. STATUS (X: 1.48cm, Y: 3.54cm)
-  const isActive = input.status.trim().toLowerCase() === 'active';
-  ctx.fillStyle = isActive ? f.status.activeColor : f.status.inactiveColor;
-  ctx.font = `${f.status.weight} ${parseIdCardPtTo508DpiPx(f.status.size)}px "Inter", "Plus Jakarta Sans", sans-serif`;
-  ctx.fillText(
-    input.status.trim(),
-    cmX(parseIdCardCm(f.status.left)),
-    cmY(parseIdCardCm(f.status.top)),
-  );
 
   return canvas;
 }
