@@ -93,6 +93,9 @@ import CertificateGenerator from './pages/CertificateGenerator.jsx';
 import MyStickers from './pages/MyStickers.jsx';
 import SkillPassport from './pages/SkillPassport.jsx';
 import MemberDashboard from './pages/MemberDashboard';
+import CertificateVaultPage from './pages/CertificateVaultPage';
+import PublicProfilePage from './pages/PublicProfilePage';
+import LearningProgressPage from './pages/LearningProgressPage';
 import { resolveUserMemberId, syncUserMemberRecord } from './utils/memberDirectory';
 import { STICKER_CATALOG } from './services/stickerAssetService';
 
@@ -1247,8 +1250,44 @@ export default function App() {
   const certGenRouteMatch = routePath.match(/^\/certificate-generator\/([a-zA-Z0-9_\-]+)\/?$/);
   const myStickersRouteMatch = routePath.match(/^\/my-stickers(?:\/([a-zA-Z0-9_\-]+))?\/?$/);
   const skillPassportRouteMatch = routePath.match(/^\/skill-passport(?:\/([a-zA-Z0-9_\-]+))?\/?$/);
+  const certVaultRouteMatch = routePath.match(/^\/dashboard\/certificates(?:\/([a-zA-Z0-9_\-]+))?\/?$/);
+  const profileRouteMatch = routePath.match(/^\/profile\/([a-zA-Z0-9_\-]+)\/?$/);
+  const progressRouteMatch = routePath.match(/^\/dashboard\/progress\/?$/);
   const dashboardRouteMatch = routePath.match(/^\/dashboard(?:\/([a-zA-Z0-9_\-]+))?\/?$/);
   const authenticatedMemberId = resolveUserMemberId(user, userProfile, credentials);
+
+  if (progressRouteMatch) {
+    return (
+      <LearningProgressPage
+        user={user}
+        userProfile={userProfile}
+        credentials={credentials}
+        attempts={attempts}
+        onNavigate={navigateToPath}
+      />
+    );
+  }
+
+  if (profileRouteMatch) {
+    return (
+      <PublicProfilePage
+        memberId={profileRouteMatch[1]}
+        onNavigate={navigateToPath}
+      />
+    );
+  }
+
+  if (certVaultRouteMatch) {
+    return (
+      <CertificateVaultPage
+        memberId={certVaultRouteMatch[1] || undefined}
+        user={user}
+        userProfile={userProfile}
+        credentials={credentials}
+        onNavigate={navigateToPath}
+      />
+    );
+  }
 
   if (dashboardRouteMatch) {
     return (

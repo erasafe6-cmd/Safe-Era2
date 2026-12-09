@@ -471,6 +471,29 @@ export default function MemberDashboard({
             >
               Helmet Passport
             </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('/dashboard/progress')}
+              className="px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-xs font-semibold text-amber-300 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Learning Progress
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('/dashboard/certificates')}
+              className="px-3 py-1.5 rounded-lg border border-sky-500/40 bg-sky-500/10 hover:bg-sky-500/20 text-xs font-semibold text-sky-300 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Certificate Vault
+            </button>
+            {cleanMemberId && (
+              <button
+                type="button"
+                onClick={() => onNavigate(`/profile/${encodeURIComponent(cleanMemberId)}`)}
+                className="px-3 py-1.5 rounded-lg border border-indigo-500/40 bg-indigo-500/10 hover:bg-indigo-500/20 text-xs font-semibold text-indigo-300 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Public Profile
+              </button>
+            )}
             {cleanMemberId && (
               <button
                 type="button"
