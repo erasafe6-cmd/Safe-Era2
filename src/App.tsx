@@ -159,6 +159,16 @@ export default function App() {
           url.searchParams.get('id') ||
           url.searchParams.get('certificate_id'),
       );
+      const hash = url.hash;
+      if (hash) {
+        setTimeout(() => {
+          const el = document.getElementById(hash.replace('#', ''));
+          if (el) {
+            el.scrollIntoView({ behavior: 'smooth' });
+          }
+        }, 150);
+        return;
+      }
     } catch {
       setRoutePath(nextPath);
     }
@@ -173,6 +183,26 @@ export default function App() {
       return false;
     }
   });
+
+  const [lang, setLang] = useState<'ar' | 'en' | 'fr'>(() => {
+    try {
+      const saved = localStorage.getItem('safe_era_lang');
+      if (saved === 'ar' || saved === 'en' || saved === 'fr') return saved;
+      return 'ar';
+    } catch {
+      return 'ar';
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('safe_era_lang', lang);
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    } catch {
+      // Ignore
+    }
+  }, [lang]);
 
   useEffect(() => {
     try {
@@ -1399,6 +1429,8 @@ export default function App() {
         userPhoto={userProfile?.photoUrl || null}
         studentCode={studentCode}
         unreadCount={unreadCount}
+        lang={lang}
+        onLangChange={setLang}
         onOpenNotifications={() => setNotifOpen(true)}
         onSignOut={() => void signOutUser()}
         onSignIn={handleSignIn}
