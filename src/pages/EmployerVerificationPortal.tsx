@@ -1,0 +1,340 @@
+import { useState } from 'react';
+import {
+  ArrowLeft,
+  Award,
+  BadgeCheck,
+  Calendar,
+  CheckCircle2,
+  ExternalLink,
+  FileCheck2,
+  Printer,
+  QrCode,
+  Search,
+  ShieldAlert,
+  ShieldCheck,
+  User as UserIcon,
+  XCircle,
+} from 'lucide-react';
+import { doc, getDoc } from 'firebase/firestore';
+import { db } from '../lib/firebase';
+import { sanitizeMemberId, sanitizeCertificateId } from '../utils/memberDirectory';
+import { resolveMembershipLevelFromStickers } from '../services/membershipLevelService';
+
+interface EmployerVerificationPortalProps {
+  onNavigate: (path: string) => void;
+}
+
+export default function EmployerVerificationPortal({ onNavigate }: EmployerVerificationPortalProps) {
+  const [searchType, setSearchType] = useState<'member' | 'certificate'>('member');
+  const [queryInput, setQueryInput] = useState<string>('');
+  const [loading, setLoading] = useState<boolean>(false);
+  const [searchPerformed, setSearchPerformed] = useState<boolean>(false);
+
+  const [foundMember, setFoundMember] = useState<any>(null);
+  const [foundCertificate, setFoundCertificate] = useState<any>(null);
+
+  const handleSearch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const raw = queryInput.trim();
+    if (!raw) return;
+
+    setLoading(true);
+    setSearchPerformed(true);
+    setFoundMember(null);
+    setFoundCertificate(null);
+
+    try {
+      if (searchType === 'member') {
+        const cleanMemberId = sanitizeMemberId(raw);
+        if (cleanMemberId) {
+          const memberSnap = await getDoc(doc(db, 'members', cleanMemberId));
+          if (memberSnap.exists()) {
+            setFoundMember({ id: memberSnap.id, ...memberSnap.data() });
+          }
+        }
+      } else {
+        const cleanCertId = sanitizeCertificateId(raw);
+        if (cleanCertId) {
+          const certSnap = await getDoc(doc(db, 'certificates', cleanCertId));
+          if (certSnap.exists()) {
+            setFoundCertificate({ id: certSnap.id, ...certSnap.data() });
+          }
+        }
+      }
+    } catch (err) {
+      console.warn('Employer verification lookup error:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div dir="ltr" className="min-h-screen bg-[#0B1120] text-slate-100 flex flex-col">
+      {/* Header */}
+      <header className="sticky top-0 z-40 bg-[#0F172A]/95 backdrop-blur border-b border-slate-800">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => onNavigate('/')}
+            className="flex items-center gap-2.5 text-left cursor-pointer shrink-0"
+          >
+            <img
+              src="/assets/aistudio/logo_b3db4c48.png"
+              alt="Safe Era"
+              className="w-9 h-9 rounded-lg object-cover border border-amber-400/30"
+            />
+            <div>
+              <div className="text-sm font-extrabold text-white leading-tight">
+                Safe Era Employer Verification Portal
+              </div>
+              <div className="text-[11px] text-slate-400 leading-tight">
+                Official Credential &amp; Member Audit Registry
+              </div>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('/')}
+            className="px-3.5 py-1.5 rounded-lg bg-[#0B5D4B] hover:bg-[#094d3e] text-xs font-bold text-white flex items-center gap-1.5 cursor-pointer"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Platform Home</span>
+          </button>
+        </div>
+      </header>
+
+      {/* Main Container */}
+      <main className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-10 space-y-8 flex-1">
+        {/* Banner Hero */}
+        <div className="rounded-2xl bg-gradient-to-r from-[#0F2420] via-[#111C2E] to-[#0F172A] border border-slate-800 p-6 sm:p-8 shadow-2xl text-center space-y-3">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-xs font-bold text-emerald-300">
+            <ShieldCheck className="w-4 h-4" />
+            <span>Phase 5 Employer &amp; Auditor Verification Portal</span>
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+            Instant Credential &amp; Member Verification
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-300 max-w-2xl mx-auto leading-relaxed">
+            Verify official Safe Era Academy members and accredited certificate holders instantly. Enter Member ID or Certificate ID below.
+          </p>
+        </div>
+
+        {/* Search Form Card */}
+        <div className="rounded-2xl bg-[#111C2E] border border-slate-800 p-6 sm:p-8 shadow-xl space-y-6">
+          <div className="flex items-center justify-center gap-2 bg-slate-900 border border-slate-800 p-1.5 rounded-xl max-w-xs mx-auto">
+            <button
+              type="button"
+              onClick={() => {
+                setSearchType('member');
+                setSearchPerformed(false);
+                setQueryInput('');
+              }}
+              className={`flex-1 px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                searchType === 'member'
+                  ? 'bg-[#0B5D4B] text-white shadow-xs'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Verify Member
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSearchType('certificate');
+                setSearchPerformed(false);
+                setQueryInput('');
+              }}
+              className={`flex-1 px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                searchType === 'certificate'
+                  ? 'bg-[#0B5D4B] text-white shadow-xs'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Verify Certificate
+            </button>
+          </div>
+
+          <form onSubmit={handleSearch} className="flex flex-col sm:flex-row items-center gap-3">
+            <div className="relative w-full">
+              <Search className="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                required
+                value={queryInput}
+                onChange={(e) => setQueryInput(e.target.value)}
+                placeholder={
+                  searchType === 'member'
+                    ? 'Enter Member ID (e.g. SE-123456)'
+                    : 'Enter Certificate ID or Serial Number'
+                }
+                className="w-full bg-slate-900 border border-slate-700 rounded-xl pl-12 pr-4 py-3.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#0B5D4B] font-mono"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-[#0B5D4B] hover:bg-[#094d3e] text-sm font-bold text-white shrink-0 cursor-pointer shadow-md disabled:opacity-50 transition-colors"
+            >
+              {loading ? 'Verifying...' : 'Verify Record'}
+            </button>
+          </form>
+        </div>
+
+        {/* Search Result Display */}
+        {searchPerformed && !loading && (
+          <div className="space-y-6">
+            {searchType === 'member' ? (
+              foundMember ? (
+                /* MEMBER FOUND */
+                <div className="rounded-2xl bg-[#111C2E] border-2 border-emerald-500/50 p-6 sm:p-8 shadow-2xl space-y-6">
+                  <div className="flex items-center gap-3 pb-4 border-b border-slate-800">
+                    <span className="p-2 rounded-xl bg-emerald-500/20 text-emerald-400">
+                      <CheckCircle2 className="w-6 h-6" />
+                    </span>
+                    <div>
+                      <div className="text-xs font-bold text-emerald-400 uppercase tracking-wide">
+                        Verified Member Record Found
+                      </div>
+                      <div className="text-sm font-medium text-slate-300">
+                        Official Safe Era Academy Registry
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6">
+                    <img
+                      src={foundMember.profilePhoto || foundMember.photoUrl || '/assets/aistudio/logo_b3db4c48.png'}
+                      alt={foundMember.memberName}
+                      className="w-24 h-24 rounded-2xl object-cover border-2 border-amber-400 shadow-lg bg-slate-900"
+                    />
+                    <div className="space-y-2 text-center sm:text-left flex-1">
+                      <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                        <span className="px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-extrabold uppercase">
+                          {foundMember.membershipLevel || 'Certified Professional'}
+                        </span>
+                        <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold">
+                          Status: {foundMember.status || 'Active'}
+                        </span>
+                        <span className="px-3 py-1 rounded-full bg-slate-800 text-slate-200 text-xs font-mono">
+                          ID: {foundMember.memberId}
+                        </span>
+                      </div>
+                      <h2 className="text-2xl font-extrabold text-white">{foundMember.memberName}</h2>
+                      <div className="text-xs text-slate-300 flex flex-wrap items-center justify-center sm:justify-start gap-4">
+                        <span>Member Since: <strong>{foundMember.memberSince || '2026'}</strong></span>
+                        <span>Certificates: <strong>{foundMember.certificateCount || 0}</strong></span>
+                        <span>Earned Stickers: <strong>{foundMember.stickerCount || 0} / 9</strong></span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="pt-4 border-t border-slate-800 flex flex-wrap items-center justify-end gap-3">
+                    <button
+                      type="button"
+                      onClick={() => onNavigate(`/profile/${encodeURIComponent(foundMember.memberId)}`)}
+                      className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <ExternalLink className="w-4 h-4 text-emerald-400" />
+                      <span>Open Public Profile</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate(`/member/${encodeURIComponent(foundMember.memberId)}`)}
+                      className="px-4 py-2.5 rounded-xl bg-[#0B5D4B] hover:bg-[#094d3e] text-xs font-bold text-white inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <QrCode className="w-4 h-4" />
+                      <span>Open Verification Page</span>
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                /* INVALID MEMBER */
+                <div className="rounded-2xl bg-[#111C2E] border-2 border-rose-500/40 p-8 text-center space-y-3 shadow-xl">
+                  <XCircle className="w-12 h-12 text-rose-500 mx-auto" />
+                  <div className="text-lg font-bold text-white">Invalid Member</div>
+                  <p className="text-xs text-slate-400 max-w-md mx-auto">
+                    No active or registered member matching ID <strong className="text-rose-400 font-mono">{queryInput}</strong> was found in the Safe Era database.
+                  </p>
+                </div>
+              )
+            ) : foundCertificate ? (
+              /* CERTIFICATE FOUND */
+              <div className="rounded-2xl bg-[#111C2E] border-2 border-emerald-500/50 p-6 sm:p-8 shadow-2xl space-y-6">
+                <div className="flex items-center gap-3 pb-4 border-b border-slate-800">
+                  <span className="p-2 rounded-xl bg-emerald-500/20 text-emerald-400">
+                    <CheckCircle2 className="w-6 h-6" />
+                  </span>
+                  <div>
+                    <div className="text-xs font-bold text-emerald-400 uppercase tracking-wide">
+                      Verified Certificate Record Found
+                    </div>
+                    <div className="text-sm font-medium text-slate-300">
+                      Official Safe Era Academy Accreditation
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold">
+                      {foundCertificate.verificationStatus || 'Verified'}
+                    </span>
+                    <span className="text-xs font-mono text-slate-400">{foundCertificate.certificateId}</span>
+                  </div>
+                  <h2 className="text-2xl font-extrabold text-white">{foundCertificate.courseName}</h2>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 text-xs">
+                    <div className="bg-slate-900 p-3 rounded-xl">
+                      <span className="text-slate-500 block text-[10px]">Completion Date</span>
+                      <strong className="text-white">{foundCertificate.completionDate}</strong>
+                    </div>
+                    <div className="bg-slate-900 p-3 rounded-xl">
+                      <span className="text-slate-500 block text-[10px]">Training Hours</span>
+                      <strong className="text-emerald-300">{foundCertificate.trainingHours}</strong>
+                    </div>
+                    <div className="bg-slate-900 p-3 rounded-xl">
+                      <span className="text-slate-500 block text-[10px]">Assessment Score</span>
+                      <strong className="text-amber-300">⭐ {foundCertificate.assessmentScore}</strong>
+                    </div>
+                    <div className="bg-slate-900 p-3 rounded-xl">
+                      <span className="text-slate-500 block text-[10px]">Level</span>
+                      <strong className="text-white">{foundCertificate.certificateLevel || 'Professional'}</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-4 border-t border-slate-800 flex flex-wrap items-center justify-end gap-3">
+                  <button
+                    type="button"
+                    onClick={() => onNavigate(`/certificate/${encodeURIComponent(foundCertificate.certificateId || foundCertificate.id)}`)}
+                    className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <BadgeCheck className="w-4 h-4 text-emerald-400" />
+                    <span>Open Certificate Verification</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate(`/certificate-generator/${encodeURIComponent(foundCertificate.certificateId || foundCertificate.id)}`)}
+                    className="px-4 py-2.5 rounded-xl bg-[#0B5D4B] hover:bg-[#094d3e] text-xs font-bold text-white inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Printer className="w-4 h-4" />
+                    <span>Open Certificate PDF</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              /* INVALID CERTIFICATE */
+              <div className="rounded-2xl bg-[#111C2E] border-2 border-rose-500/40 p-8 text-center space-y-3 shadow-xl">
+                <XCircle className="w-12 h-12 text-rose-500 mx-auto" />
+                <div className="text-lg font-bold text-white">Invalid Certificate</div>
+                <p className="text-xs text-slate-400 max-w-md mx-auto">
+                  No official certificate matching ID <strong className="text-rose-400 font-mono">{queryInput}</strong> was found in the Safe Era database.
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}

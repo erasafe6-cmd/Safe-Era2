@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Allow: /dashboard
+Allow: /verify
+Allow: /profile/
+Allow: /member/
+Allow: /certificate/
+
+Sitemap: https://safe-era.com/sitemap.xml

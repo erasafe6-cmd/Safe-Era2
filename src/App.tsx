@@ -96,6 +96,10 @@ import MemberDashboard from './pages/MemberDashboard';
 import CertificateVaultPage from './pages/CertificateVaultPage';
 import PublicProfilePage from './pages/PublicProfilePage';
 import LearningProgressPage from './pages/LearningProgressPage';
+import EmployerVerificationPortal from './pages/EmployerVerificationPortal';
+import SoftLaunchMonitorPage from './pages/SoftLaunchMonitorPage';
+import LaunchTestingSuitePage from './pages/LaunchTestingSuitePage';
+import { PlatformNavigation } from './components/PlatformNavigation';
 import { resolveUserMemberId, syncUserMemberRecord } from './utils/memberDirectory';
 import { STICKER_CATALOG } from './services/stickerAssetService';
 
@@ -1253,8 +1257,23 @@ export default function App() {
   const certVaultRouteMatch = routePath.match(/^\/dashboard\/certificates(?:\/([a-zA-Z0-9_\-]+))?\/?$/);
   const profileRouteMatch = routePath.match(/^\/profile\/([a-zA-Z0-9_\-]+)\/?$/);
   const progressRouteMatch = routePath.match(/^\/dashboard\/progress\/?$/);
+  const verifyRouteMatch = routePath.match(/^\/verify\/?$/);
+  const monitorRouteMatch = routePath.match(/^\/admin\/launch-monitor\/?$/);
+  const testDataRouteMatch = routePath.match(/^\/admin\/test-data\/?$/);
   const dashboardRouteMatch = routePath.match(/^\/dashboard(?:\/([a-zA-Z0-9_\-]+))?\/?$/);
   const authenticatedMemberId = resolveUserMemberId(user, userProfile, credentials);
+
+  if (testDataRouteMatch) {
+    return <LaunchTestingSuitePage user={user} onNavigate={navigateToPath} />;
+  }
+
+  if (monitorRouteMatch) {
+    return <SoftLaunchMonitorPage user={user} onNavigate={navigateToPath} />;
+  }
+
+  if (verifyRouteMatch) {
+    return <EmployerVerificationPortal onNavigate={navigateToPath} />;
+  }
 
   if (progressRouteMatch) {
     return (

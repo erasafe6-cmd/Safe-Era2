@@ -1,0 +1,21 @@
+{
+  "name": "Safe Era Academy",
+  "short_name": "SafeEra",
+  "description": "Professional Occupational Safety & Health Academy & Verification Registry",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0B1120",
+  "theme_color": "#0B5D4B",
+  "icons": [
+    {
+      "src": "/assets/aistudio/logo_b3db4c48.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/aistudio/logo_b3db4c48.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
