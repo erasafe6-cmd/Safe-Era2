@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import { addDoc, collection } from 'firebase/firestore';
 import type { GeneratedSafetyPlan, MeetingMessage, ToolPrefillContext } from '../types/platform';
+import type { AppLang } from '../i18n/types';
+import { UI_STRINGS } from '../i18n/ui';
 import {
   db,
   handleFirestoreError,
@@ -24,10 +26,18 @@ import {
 interface AiMeetingRoomProps {
   user: User | null;
   prefillContext?: ToolPrefillContext | null;
+  lang?: AppLang;
   onSignInPrompt: () => void;
 }
 
-export function AiMeetingRoom({ user, prefillContext, onSignInPrompt }: AiMeetingRoomProps) {
+export function AiMeetingRoom({
+  user,
+  prefillContext,
+  lang = 'ar',
+  onSignInPrompt,
+}: AiMeetingRoomProps) {
+  const t = UI_STRINGS[lang]?.aiMeeting || UI_STRINGS.ar.aiMeeting;
+
   const [planType, setPlanType] = useState<'safety_plan' | 'emergency_plan'>('safety_plan');
   const [facilityName, setFacilityName] = useState('');
   const [speakReply, setSpeakReply] = useState(true);
@@ -35,7 +45,7 @@ export function AiMeetingRoom({ user, prefillContext, onSignInPrompt }: AiMeetin
     {
       id: 'welcome',
       role: 'assistant',
-      text: 'مرحباً بك في غرفة الاجتماعات الاستشارية لمنصة Safe Era. أخبرني بنشاط منشأتك أو مشروعك وعدد العاملين وأبرز المعدات أو المواد الموجودة لنبني معاً خطة معتمدة خطوة بخطوة.',
+      text: t.welcomeMsg,
     },
   ]);
   const [input, setInput] = useState('');
@@ -270,13 +280,9 @@ export function AiMeetingRoom({ user, prefillContext, onSignInPrompt }: AiMeetin
     <section id="ai-meeting" className="max-w-6xl mx-auto px-4 sm:px-6 py-12 space-y-6">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div className="space-y-1.5">
-          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
-            غرفة الاجتماع التفاعلي بالذكاء الاصطناعي
-          </h2>
-          <p className="text-sm text-slate-600 max-w-2xl">
-            اعقد جلسة اجتماع نصية وصوتية مع المستشار الذكي لتوليد خطة سلامة وصحة مهنية أو
-            خطة طوارئ وإخلاء مخصصة لمنشأتك.
-          </p>
+          <div className="text-xs font-bold text-[#064E3B]">{t.kicker}</div>
+          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">{t.title}</h2>
+          <p className="text-sm text-slate-600 max-w-2xl">{t.subtitle}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 no-print">
@@ -284,38 +290,38 @@ export function AiMeetingRoom({ user, prefillContext, onSignInPrompt }: AiMeetin
             <button
               type="button"
               onClick={() => setPlanType('safety_plan')}
-              className={`px-3.5 py-2 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+              className={`px-3.5 py-2 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                 planType === 'safety_plan'
                   ? 'bg-[#064E3B] text-white'
                   : 'text-slate-700 hover:bg-white/70'
               }`}
             >
-              خطة سلامة وصحة مهنية
+              {t.safetyPlanBtn}
             </button>
             <button
               type="button"
               onClick={() => setPlanType('emergency_plan')}
-              className={`px-3.5 py-2 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+              className={`px-3.5 py-2 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                 planType === 'emergency_plan'
                   ? 'bg-[#064E3B] text-white'
                   : 'text-slate-700 hover:bg-white/70'
               }`}
             >
-              خطة طوارئ وإخلاء
+              {t.emergencyPlanBtn}
             </button>
           </div>
 
           <button
             type="button"
             onClick={() => setSpeakReply((v) => !v)}
-            className={`px-3.5 py-2 rounded-lg border text-xs font-semibold flex items-center gap-1.5 ${
+            className={`px-3.5 py-2 rounded-lg border text-xs font-semibold flex items-center gap-1.5 cursor-pointer ${
               speakReply
                 ? 'border-[#064E3B] bg-[#064E3B]/5 text-[#064E3B]'
                 : 'border-slate-300 bg-white text-slate-600'
             }`}
           >
             {speakReply ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
-            <span>{speakReply ? 'الرد الصوتي مفعّل' : 'الرد الصوتي صامت'}</span>
+            <span>{speakReply ? t.voiceOn : t.voiceOff}</span>
           </button>
         </div>
       </div>
@@ -325,13 +331,13 @@ export function AiMeetingRoom({ user, prefillContext, onSignInPrompt }: AiMeetin
         <div className="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-5 flex flex-col gap-4 no-print">
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              اسم المنشأة أو المشروع
+              {t.facilityPlaceholder}
             </label>
             <input
               type="text"
               value={facilityName}
               onChange={(e) => setFacilityName(e.target.value)}
-              placeholder="مثال: مصنع الدلتا للصناعات الغذائية — العاشر من رمضان"
+              placeholder={t.facilityPlaceholder}
               className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-[#064E3B]"
             />
           </div>
@@ -353,16 +359,26 @@ export function AiMeetingRoom({ user, prefillContext, onSignInPrompt }: AiMeetin
                       m.role === 'user' ? 'text-emerald-100' : 'text-[#064E3B]'
                     }`}
                   >
-                    {m.role === 'user' ? 'المشترك' : 'مستشار Safe Era'}
+                    {m.role === 'user'
+                      ? lang === 'en'
+                        ? 'Member'
+                        : lang === 'fr'
+                          ? 'Membre'
+                          : 'المشترك'
+                      : lang === 'en'
+                        ? 'Safe Era Advisor'
+                        : lang === 'fr'
+                          ? 'Conseiller Safe Era'
+                          : 'مستشار Safe Era'}
                   </span>
                   {m.audioBase64 && (
                     <button
                       type="button"
                       onClick={() => playBase64Wav(m.audioBase64!)}
-                      className="text-[11px] text-[#064E3B] hover:underline flex items-center gap-1"
+                      className="text-[11px] text-[#064E3B] hover:underline flex items-center gap-1 cursor-pointer"
                     >
                       <Volume2 className="w-3.5 h-3.5" />
-                      <span>استماع للرد</span>
+                      <span>{lang === 'en' ? 'Play' : lang === 'fr' ? 'Écouter' : 'استماع للرد'}</span>
                     </button>
                   )}
                 </div>
@@ -372,7 +388,15 @@ export function AiMeetingRoom({ user, prefillContext, onSignInPrompt }: AiMeetin
             {(sending || transcribing) && (
               <div className="p-3 rounded-lg bg-white border border-slate-200 text-xs text-slate-600 flex items-center gap-2 ml-8">
                 <Loader2 className="w-4 h-4 animate-spin text-[#064E3B]" />
-                <span>{transcribing ? 'جارٍ تفريغ حديثك الصوتي...' : 'جارٍ صياغة رد المستشار...'}</span>
+                <span>
+                  {transcribing
+                    ? '...'
+                    : lang === 'en'
+                      ? 'Preparing advisor response...'
+                      : lang === 'fr'
+                        ? 'Préparation de la réponse...'
+                        : 'جارٍ صياغة رد المستشار...'}
+                </span>
               </div>
             )}
           </div>
@@ -389,8 +413,8 @@ export function AiMeetingRoom({ user, prefillContext, onSignInPrompt }: AiMeetin
               type="button"
               onClick={() => void toggleMicRecording()}
               disabled={sending || transcribing}
-              title="تحدث بالميكروفون"
-              className={`p-2.5 rounded-lg border transition-colors shrink-0 ${
+              title="Mic"
+              className={`p-2.5 rounded-lg border transition-colors shrink-0 cursor-pointer ${
                 recording
                   ? 'border-red-600 bg-red-600 text-white'
                   : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
@@ -409,11 +433,7 @@ export function AiMeetingRoom({ user, prefillContext, onSignInPrompt }: AiMeetin
                   void sendMessage();
                 }
               }}
-              placeholder={
-                recording
-                  ? 'جارٍ التسجيل الصوتي... اضغط للإرسال'
-                  : 'اكتب تفاصيل منشأتك أو اسأل المستشار...'
-              }
+              placeholder={recording ? '...' : t.inputPlaceholder}
               className="flex-1 px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-[#064E3B]"
             />
 
@@ -421,7 +441,8 @@ export function AiMeetingRoom({ user, prefillContext, onSignInPrompt }: AiMeetin
               type="button"
               disabled={sending || !input.trim()}
               onClick={() => void sendMessage()}
-              className="p-2.5 rounded-lg bg-[#064E3B] text-white hover:bg-[#047857] disabled:opacity-50 transition-colors shrink-0"
+              aria-label={t.sendBtn}
+              className="p-2.5 rounded-lg bg-[#064E3B] text-white hover:bg-[#047857] disabled:opacity-50 transition-colors shrink-0 cursor-pointer"
             >
               <Send className="w-4 h-4" />
             </button>
@@ -431,20 +452,17 @@ export function AiMeetingRoom({ user, prefillContext, onSignInPrompt }: AiMeetin
             type="button"
             disabled={buildingPlan}
             onClick={() => void handleGenerateFinalPlan()}
-            className="w-full px-4 py-2.5 rounded-lg bg-[#14171A] text-white text-xs font-semibold hover:bg-slate-800 disabled:opacity-60 transition-colors flex items-center justify-center gap-2"
+            className="w-full px-4 py-2.5 rounded-lg bg-[#14171A] text-white text-xs font-semibold hover:bg-slate-800 disabled:opacity-60 transition-colors flex items-center justify-center gap-2 cursor-pointer"
           >
             {buildingPlan ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>جارٍ تجميع مخرجات الاجتماع وإصدار الخطة...</span>
+                <span>...</span>
               </>
             ) : (
               <>
                 <FileText className="w-4 h-4 text-[#D4AF37]" />
-                <span>
-                  اعتماد الاجتماع وتوليد{' '}
-                  {planType === 'emergency_plan' ? 'خطة الطوارئ النهائية' : 'خطة السلامة النهائية'}
-                </span>
+                <span>{t.buildPlanBtn}</span>
               </>
             )}
           </button>
@@ -454,21 +472,14 @@ export function AiMeetingRoom({ user, prefillContext, onSignInPrompt }: AiMeetin
         <div className="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-6 print-container">
           {!generatedPlan ? (
             <div className="py-20 text-center space-y-2">
-              <div className="text-base font-bold text-slate-800">
-                ستظهر هنا وثيقة الخطة المعتمدة بعد إنهاء الاجتماع
-              </div>
-              <p className="text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
-                أجب على أسئلة المستشار الذكي نصياً أو صوتياً، ثم اضغط على زر اعتماد الاجتماع
-                لتوليد الخطة المهيكلة جاهزة للحفظ والطباعة.
-              </p>
+              <div className="text-base font-bold text-slate-800">{t.buildPlanBtn}</div>
+              <p className="text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">{t.subtitle}</p>
             </div>
           ) : (
             <div className="space-y-5">
               <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-200">
                 <div>
-                  <div className="text-xs text-[#064E3B] font-semibold">
-                    وثيقة معتمدة من اجتماع Safe Era الذكي
-                  </div>
+                  <div className="text-xs text-[#064E3B] font-semibold">Safe Era HSE Advisor</div>
                   <h3 className="text-lg font-bold text-slate-900 mt-1">
                     {generatedPlan.planTitle}
                   </h3>
@@ -480,33 +491,35 @@ export function AiMeetingRoom({ user, prefillContext, onSignInPrompt }: AiMeetin
                     type="button"
                     disabled={savingPlan || planSaved}
                     onClick={() => void handleSavePlan()}
-                    className="px-3 py-2 rounded-lg bg-[#064E3B] text-white text-xs font-semibold hover:bg-[#047857] disabled:opacity-60 flex items-center gap-1.5"
+                    className="px-3 py-2 rounded-lg bg-[#064E3B] text-white text-xs font-semibold hover:bg-[#047857] disabled:opacity-60 flex items-center gap-1.5 cursor-pointer"
                   >
                     {planSaved ? (
                       <>
                         <CheckCircle2 className="w-4 h-4" />
-                        <span>محفوظة</span>
+                        <span>{t.savedPlanBadge}</span>
                       </>
                     ) : (
                       <>
                         <BookmarkCheck className="w-4 h-4" />
-                        <span>{savingPlan ? 'جارٍ الحفظ...' : 'حفظ الخطة'}</span>
+                        <span>{savingPlan ? '...' : t.savePlanBtn}</span>
                       </>
                     )}
                   </button>
                   <button
                     type="button"
                     onClick={() => window.print()}
-                    className="px-3 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 flex items-center gap-1.5"
+                    className="px-3 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 flex items-center gap-1.5 cursor-pointer"
                   >
                     <Printer className="w-4 h-4" />
-                    <span>PDF</span>
+                    <span>{t.printBtn}</span>
                   </button>
                 </div>
               </div>
 
               <div className="text-xs text-slate-600">
-                <span className="font-bold text-slate-900">المعايير المرجعية: </span>
+                <span className="font-bold text-slate-900">
+                  {lang === 'en' ? 'Standards: ' : lang === 'fr' ? 'Normes : ' : 'المعايير المرجعية: '}
+                </span>
                 <span className="ltr-inline">
                   {generatedPlan.applicableStandards.join(' · ')}
                 </span>

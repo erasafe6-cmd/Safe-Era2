@@ -12,6 +12,8 @@ import {
 } from 'lucide-react';
 import { addDoc, collection } from 'firebase/firestore';
 import type { GeneratedRiskReport, ToolPrefillContext } from '../types/platform';
+import type { AppLang } from '../i18n/types';
+import { UI_STRINGS } from '../i18n/ui';
 import {
   db,
   handleFirestoreError,
@@ -23,25 +25,48 @@ import {
 interface GeneratorsHubProps {
   user: User | null;
   prefillContext?: ToolPrefillContext | null;
+  lang?: AppLang;
   onSignInPrompt: () => void;
 }
 
 type GeneratorType = 'jsa' | 'ppe' | 'incident' | 'toolbox_talk';
 
-function getRiskLabel(score: number) {
+function getRiskLabel(score: number, lang: AppLang = 'ar') {
   if (score >= 15) {
-    return { text: 'مرتفع جداً', cls: 'text-red-700 bg-red-50 border-red-200' };
+    return {
+      text: lang === 'en' ? 'Critical' : lang === 'fr' ? 'Critique' : 'مرتفع جداً',
+      cls: 'text-red-700 bg-red-50 border-red-200',
+    };
   }
   if (score >= 8) {
-    return { text: 'متوسط', cls: 'text-amber-800 bg-amber-50 border-amber-200' };
+    return {
+      text: lang === 'en' ? 'Medium' : lang === 'fr' ? 'Moyen' : 'متوسط',
+      cls: 'text-amber-800 bg-amber-50 border-amber-200',
+    };
   }
-  return { text: 'منخفض', cls: 'text-[#047857] bg-emerald-50 border-emerald-200' };
+  return {
+    text: lang === 'en' ? 'Low' : lang === 'fr' ? 'Faible' : 'منخفض',
+    cls: 'text-[#047857] bg-emerald-50 border-emerald-200',
+  };
 }
 
-export function GeneratorsHub({ user, prefillContext, onSignInPrompt }: GeneratorsHubProps) {
+export function GeneratorsHub({
+  user,
+  prefillContext,
+  lang = 'ar',
+  onSignInPrompt,
+}: GeneratorsHubProps) {
+  const t = UI_STRINGS[lang]?.generators || UI_STRINGS.ar.generators;
+
   const [generatorType, setGeneratorType] = useState<GeneratorType>('jsa');
   const [activity, setActivity] = useState('');
-  const [siteType, setSiteType] = useState('مصنع خطوط إنتاج صناعية');
+  const [siteType, setSiteType] = useState(
+    lang === 'en'
+      ? 'Industrial Production Facility'
+      : lang === 'fr'
+        ? 'Site de Production Industrielle'
+        : 'مصنع خطوط إنتاج صناعية',
+  );
   const [equipment, setEquipment] = useState('');
   const [workforceCount, setWorkforceCount] = useState('12');
   const [extraNotes, setExtraNotes] = useState('');
@@ -141,13 +166,9 @@ export function GeneratorsHub({ user, prefillContext, onSignInPrompt }: Generato
   return (
     <section id="generators" className="max-w-6xl mx-auto px-4 sm:px-6 py-12 space-y-6">
       <div className="space-y-1.5">
-        <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
-          مولدات السلامة والصحة المهنية الذكية
-        </h2>
-        <p className="text-sm text-slate-600 max-w-2xl">
-          أدوات هندسية فورية لإعداد مصفوفات تحليل المخاطر (JSA / HIRA)، وجداول مهمات الوقاية
-          الشخصية، وتقارير التحقيق الجذري في الحوادث وفق معايير OSHA و ISO 45001.
-        </p>
+        <div className="text-xs font-bold text-[#064E3B]">{t.kicker}</div>
+        <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">{t.title}</h2>
+        <p className="text-sm text-slate-600 max-w-2xl">{t.subtitle}</p>
       </div>
 
       {/* Generator Type Switcher */}
@@ -155,50 +176,50 @@ export function GeneratorsHub({ user, prefillContext, onSignInPrompt }: Generato
         <button
           type="button"
           onClick={() => setGeneratorType('jsa')}
-          className={`px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
+          className={`px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
             generatorType === 'jsa'
               ? 'bg-[#064E3B] text-white'
               : 'text-slate-700 hover:bg-white/70'
           }`}
         >
           <FileSpreadsheet className="w-4 h-4" />
-          <span>مولد تحليل المخاطر JSA / HIRA</span>
+          <span>{t.types.jsa}</span>
         </button>
         <button
           type="button"
           onClick={() => setGeneratorType('ppe')}
-          className={`px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
+          className={`px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
             generatorType === 'ppe'
               ? 'bg-[#064E3B] text-white'
               : 'text-slate-700 hover:bg-white/70'
           }`}
         >
           <HardHat className="w-4 h-4" />
-          <span>مولد مصفوفة مهمات الوقاية PPE</span>
+          <span>{t.types.ppe}</span>
         </button>
         <button
           type="button"
           onClick={() => setGeneratorType('incident')}
-          className={`px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
+          className={`px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
             generatorType === 'incident'
               ? 'bg-[#064E3B] text-white'
               : 'text-slate-700 hover:bg-white/70'
           }`}
         >
           <ShieldAlert className="w-4 h-4" />
-          <span>مولد تحليل الحوادث والوشيكات</span>
+          <span>{t.types.incident}</span>
         </button>
         <button
           type="button"
           onClick={() => setGeneratorType('toolbox_talk')}
-          className={`px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
+          className={`px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
             generatorType === 'toolbox_talk'
               ? 'bg-[#064E3B] text-white'
               : 'text-slate-700 hover:bg-white/70'
           }`}
         >
           <Users className="w-4 h-4" />
-          <span>مولد محاضرة السلامة (Toolbox Talk)</span>
+          <span>{t.types.toolbox_talk}</span>
         </button>
       </div>
 
@@ -210,21 +231,21 @@ export function GeneratorsHub({ user, prefillContext, onSignInPrompt }: Generato
         >
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              وصف النشاط أو المهمة الهندسية
+              {t.activityLabel}
             </label>
             <textarea
               required
               rows={3}
               value={activity}
               onChange={(e) => setActivity(e.target.value)}
-              placeholder="مثال: أعمال لحام وقطع ساخن على ارتفاع ٤ أمتار داخل عنبر التعبئة"
+              placeholder={t.activityPlaceholder}
               className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-[#064E3B]"
             />
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              نوع الموقع / المنشأة
+              {t.siteTypeLabel}
             </label>
             <input
               type="text"
@@ -237,19 +258,19 @@ export function GeneratorsHub({ user, prefillContext, onSignInPrompt }: Generato
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                المعدات والمواد
+                {t.equipmentLabel}
               </label>
               <input
                 type="text"
                 value={equipment}
                 onChange={(e) => setEquipment(e.target.value)}
-                placeholder="صاروخ، سقالة، أسطوانة غاز"
+                placeholder="Grinder, Scaffold, Gas..."
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-[#064E3B]"
               />
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                عدد العمالة
+                {t.workforceLabel}
               </label>
               <input
                 type="text"
@@ -262,13 +283,13 @@ export function GeneratorsHub({ user, prefillContext, onSignInPrompt }: Generato
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              ظروف خاصة أو ملاحظات بيئة العمل
+              {t.extraNotesLabel}
             </label>
             <input
               type="text"
               value={extraNotes}
               onChange={(e) => setExtraNotes(e.target.value)}
-              placeholder="قرب مواد قابلة للاشتعال، وردية ليلية..."
+              placeholder="..."
               className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-[#064E3B]"
             />
           </div>
@@ -282,34 +303,28 @@ export function GeneratorsHub({ user, prefillContext, onSignInPrompt }: Generato
           <button
             type="submit"
             disabled={loading}
-            className="w-full px-4 py-2.5 rounded-lg bg-[#064E3B] text-white text-sm font-semibold hover:bg-[#047857] disabled:opacity-60 transition-colors flex items-center justify-center gap-2"
+            className="w-full px-4 py-2.5 rounded-lg bg-[#064E3B] text-white text-sm font-semibold hover:bg-[#047857] disabled:opacity-60 transition-colors flex items-center justify-center gap-2 cursor-pointer"
           >
             {loading ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>جارٍ التحليل وفق معايير السلامة...</span>
+                <span>{t.generatingBtn}</span>
               </>
             ) : (
-              <span>
-                {generatorType === 'toolbox_talk'
-                  ? 'توليد محاضرة Toolbox Talk'
-                  : 'توليد التحليل الهندسي'}
-              </span>
+              <span>{t.generateBtn}</span>
             )}
           </button>
+          {!user && (
+            <div className="text-[11px] text-center text-slate-500">{t.signInPrompt}</div>
+          )}
         </form>
 
         {/* Output Table Stage */}
         <div className="lg:col-span-8 bg-white border border-slate-200 rounded-xl p-6 print-container">
           {!report ? (
             <div className="py-16 text-center space-y-2">
-              <div className="text-base font-bold text-slate-800">
-                أدخل تفاصيل النشاط لتوليد مصفوفة التحليل الكاملة
-              </div>
-              <p className="text-xs text-slate-500 max-w-md mx-auto">
-                يتم حساب درجات الخطورة قبل وبعد الضبط وتحديد التصاريح المطلوبة ومهمات الوقاية
-                بدقة مع إمكانية الحفظ والطباعة.
-              </p>
+              <div className="text-base font-bold text-slate-800">{t.title}</div>
+              <p className="text-xs text-slate-500 max-w-md mx-auto">{t.subtitle}</p>
             </div>
           ) : (
             <div className="space-y-5">
@@ -329,55 +344,71 @@ export function GeneratorsHub({ user, prefillContext, onSignInPrompt }: Generato
                     type="button"
                     disabled={saving || savedSuccess}
                     onClick={() => void handleSaveReport()}
-                    className="px-3.5 py-2 rounded-lg bg-[#064E3B] text-white text-xs font-semibold hover:bg-[#047857] disabled:opacity-60 flex items-center gap-1.5"
+                    className="px-3.5 py-2 rounded-lg bg-[#064E3B] text-white text-xs font-semibold hover:bg-[#047857] disabled:opacity-60 flex items-center gap-1.5 cursor-pointer"
                   >
                     {savedSuccess ? (
                       <>
                         <CheckCircle2 className="w-4 h-4" />
-                        <span>تم الحفظ في ملفاتي</span>
+                        <span>{t.savedBadge}</span>
                       </>
                     ) : (
                       <>
                         <BookmarkCheck className="w-4 h-4" />
-                        <span>{saving ? 'جارٍ الحفظ...' : 'حفظ التحليل'}</span>
+                        <span>{saving ? '...' : t.saveBtn}</span>
                       </>
                     )}
                   </button>
                   <button
                     type="button"
                     onClick={() => window.print()}
-                    className="px-3.5 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 flex items-center gap-1.5"
+                    className="px-3.5 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 flex items-center gap-1.5 cursor-pointer"
                   >
                     <Printer className="w-4 h-4" />
-                    <span>طباعة PDF</span>
+                    <span>{t.printBtn}</span>
                   </button>
                 </div>
               </div>
 
               {report.requiredPermits?.length > 0 && (
                 <div className="text-xs text-slate-700 bg-[#F6F7F8] border border-slate-200 rounded-lg p-3">
-                  <span className="font-bold text-slate-900">التصاريح المطلوبة: </span>
+                  <span className="font-bold text-slate-900">
+                    {lang === 'en'
+                      ? 'Required Permits: '
+                      : lang === 'fr'
+                        ? 'Permis Requis : '
+                        : 'التصاريح المطلوبة: '}
+                  </span>
                   {report.requiredPermits.join(' · ')}
                 </div>
               )}
 
               <div className="overflow-x-auto">
-                <table className="w-full text-right border-collapse text-xs">
+                <table className={`w-full ${lang === 'ar' ? 'text-right' : 'text-left'} border-collapse text-xs`}>
                   <thead>
                     <tr className="bg-[#EEF1F4] text-slate-700 border-b border-slate-200">
-                      <th className="p-3 font-semibold">الخطوة / النطاق</th>
-                      <th className="p-3 font-semibold">الخطر والأثر المحتمل</th>
-                      <th className="p-3 font-semibold whitespace-nowrap">الخطورة الأولية</th>
-                      <th className="p-3 font-semibold">إجراءات التحكم ومهمات الوقاية</th>
-                      <th className="p-3 font-semibold whitespace-nowrap">المتبقية</th>
+                      <th className="p-3 font-semibold">
+                        {lang === 'en' ? 'Step / Zone' : lang === 'fr' ? 'Étape / Zone' : 'الخطوة / النطاق'}
+                      </th>
+                      <th className="p-3 font-semibold">
+                        {lang === 'en' ? 'Hazard & Consequence' : lang === 'fr' ? 'Danger & Conséquence' : 'الخطر والأثر المحتمل'}
+                      </th>
+                      <th className="p-3 font-semibold whitespace-nowrap">
+                        {lang === 'en' ? 'Initial Risk' : lang === 'fr' ? 'Risque Initial' : 'الخطورة الأولية'}
+                      </th>
+                      <th className="p-3 font-semibold">
+                        {lang === 'en' ? 'Controls & PPE' : lang === 'fr' ? 'Contrôles & EPI (PPE)' : 'إجراءات التحكم ومهمات الوقاية'}
+                      </th>
+                      <th className="p-3 font-semibold whitespace-nowrap">
+                        {lang === 'en' ? 'Residual Risk' : lang === 'fr' ? 'Risque Résiduel' : 'المتبقية'}
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200">
                     {report.rows.map((row, idx) => {
                       const initialScore = row.initialLikelihood * row.initialSeverity;
                       const residualScore = row.residualLikelihood * row.residualSeverity;
-                      const initialStatus = getRiskLabel(initialScore);
-                      const residualStatus = getRiskLabel(residualScore);
+                      const initialStatus = getRiskLabel(initialScore, lang);
+                      const residualStatus = getRiskLabel(residualScore, lang);
                       return (
                         <tr key={idx} className="hover:bg-slate-50 align-top">
                           <td className="p-3 font-semibold text-slate-900 min-w-[130px]">

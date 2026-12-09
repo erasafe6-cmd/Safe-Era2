@@ -22,11 +22,15 @@ import {
   Volume2,
 } from 'lucide-react';
 import {
-  CATEGORY_LABELS,
-  getCategoryLabel,
   type CatalogCategory,
   type CatalogItem,
 } from '../data/seedCatalog';
+import type { AppLang } from '../i18n/types';
+import { UI_STRINGS } from '../i18n/ui';
+import {
+  CATEGORY_TRANSLATIONS,
+  getLocalizedCatalogItem,
+} from '../i18n/catalogTranslations';
 import type {
   CourseReview,
   EnrollmentMode,
@@ -46,6 +50,7 @@ import { CourseGatewayModal } from './CourseGatewayModal';
 interface CatalogSectionProps {
   items: CatalogItem[];
   studentCode?: string;
+  lang?: AppLang;
   audioMap: Record<string, string>;
   audioObjectUrlMap: Record<string, string>;
   audioPlayerRef: RefObject<HTMLAudioElement | null>;
@@ -76,24 +81,6 @@ interface CatalogSectionProps {
   onOpenCredential: (credential: IssuedCredential) => void;
 }
 
-const SECTION_TABS: Array<{ id: CatalogCategory; label: string; subtitle: string }> = [
-  {
-    id: 'free_podcast',
-    label: CATEGORY_LABELS.free_podcast.title,
-    subtitle: CATEGORY_LABELS.free_podcast.subtitle,
-  },
-  {
-    id: 'paid_podcast',
-    label: CATEGORY_LABELS.paid_podcast.title,
-    subtitle: CATEGORY_LABELS.paid_podcast.subtitle,
-  },
-  {
-    id: 'advanced_course',
-    label: CATEGORY_LABELS.advanced_course.title,
-    subtitle: CATEGORY_LABELS.advanced_course.subtitle,
-  },
-];
-
 export function CatalogSection({
   items,
   audioMap,
@@ -122,6 +109,7 @@ export function CatalogSection({
   onAudioPlayStateChange,
   onRecordListening,
   studentCode,
+  lang = 'ar',
   onOpenQuiz,
   onOpenPayment,
   onOpenCredential,
@@ -134,43 +122,78 @@ export function CatalogSection({
   const [playbackRate, setPlaybackRate] = useState<number>(1);
   const [showTranscript, setShowTranscript] = useState(false);
 
-  const activeTabInfo = SECTION_TABS.find((t) => t.id === activeCategory)!;
+  const t = UI_STRINGS[lang]?.catalog || UI_STRINGS.ar.catalog;
+  const catMetaMap = CATEGORY_TRANSLATIONS[lang] || CATEGORY_TRANSLATIONS.ar;
+  const isRtl = lang === 'ar';
+
+  const sectionTabs: Array<{ id: CatalogCategory; label: string; subtitle: string }> = [
+    {
+      id: 'free_podcast',
+      label: catMetaMap.free_podcast.title,
+      subtitle: catMetaMap.free_podcast.subtitle,
+    },
+    {
+      id: 'paid_podcast',
+      label: catMetaMap.paid_podcast.title,
+      subtitle: catMetaMap.paid_podcast.subtitle,
+    },
+    {
+      id: 'advanced_course',
+      label: catMetaMap.advanced_course.title,
+      subtitle: catMetaMap.advanced_course.subtitle,
+    },
+  ];
+
+  const activeTabInfo = sectionTabs.find((tab) => tab.id === activeCategory)!;
   const filteredItems = items.filter((item) => {
     if (item.category !== activeCategory) return false;
     if (!searchTerm.trim()) return true;
+    const loc = getLocalizedCatalogItem(item, lang);
     const q = searchTerm.trim().toLowerCase();
     return (
+      loc.title.toLowerCase().includes(q) ||
+      loc.description.toLowerCase().includes(q) ||
       item.title.toLowerCase().includes(q) ||
-      item.description.toLowerCase().includes(q) ||
       item.standardRef.toLowerCase().includes(q)
     );
   });
+
+  const localizedActiveAudio = activeAudioItem
+    ? getLocalizedCatalogItem(activeAudioItem, lang)
+    : null;
+  const localizedCourseDetail = activeCourseDetail
+    ? getLocalizedCatalogItem(activeCourseDetail, lang)
+    : null;
 
   return (
     <section id="catalog" className="max-w-6xl mx-auto px-4 sm:px-6 py-12 space-y-8">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div className="space-y-1.5">
-          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
-            البودكاست والكورسات المتخصصة
-          </h2>
+          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">{t.heading}</h2>
           <p className="text-sm text-slate-600 max-w-2xl">{activeTabInfo.subtitle}</p>
         </div>
 
         <div className="relative w-full md:w-72">
-          <Search className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
+          <Search
+            className={`w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 ${
+              isRtl ? 'right-3' : 'left-3'
+            }`}
+          />
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="ابحث بالاسم أو المعيار (OSHA, LOTO)..."
-            className="w-full pr-9 pl-3 py-2 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:border-[#064E3B]"
+            placeholder={t.searchPlaceholder}
+            className={`w-full py-2 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:border-[#064E3B] ${
+              isRtl ? 'pr-9 pl-3' : 'pl-9 pr-3'
+            }`}
           />
         </div>
       </div>
 
       {/* 3-Section Segmented Tabs */}
       <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-[#EEF1F4] rounded-xl border border-slate-200 w-fit">
-        {SECTION_TABS.map((tab) => {
+        {sectionTabs.map((tab) => {
           const isActive = tab.id === activeCategory;
           return (
             <button
@@ -180,7 +203,7 @@ export function CatalogSection({
                 setActiveCategory(tab.id);
                 setActiveCourseDetail(null);
               }}
-              className={`px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ${
+              className={`px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 isActive
                   ? 'bg-[#064E3B] text-white shadow-xs'
                   : 'text-slate-700 hover:text-slate-900 hover:bg-white/70'
@@ -193,7 +216,7 @@ export function CatalogSection({
       </div>
 
       {/* Persistent Audio Player Bar */}
-      {activeAudioItem && (
+      {activeAudioItem && localizedActiveAudio && (
         <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
@@ -202,9 +225,9 @@ export function CatalogSection({
               </div>
               <div>
                 <div className="text-xs text-[#064E3B] font-semibold">
-                  ملف صوتي محفوظ في الجلسة والمنصة
+                  {t.audioCachedLabel}
                 </div>
-                <div className="text-sm font-bold text-slate-900">{activeAudioItem.title}</div>
+                <div className="text-sm font-bold text-slate-900">{localizedActiveAudio.title}</div>
               </div>
             </div>
 
@@ -212,17 +235,17 @@ export function CatalogSection({
               <button
                 type="button"
                 onClick={() => onTogglePlayAudio(activeAudioItem)}
-                className="px-3 py-1.5 rounded-lg bg-[#064E3B] text-white text-xs font-semibold hover:bg-[#047857] inline-flex items-center gap-1.5"
+                className="px-3 py-1.5 rounded-lg bg-[#064E3B] text-white text-xs font-semibold hover:bg-[#047857] inline-flex items-center gap-1.5 cursor-pointer"
               >
                 {isAudioPlaying ? (
                   <>
                     <Pause className="w-3.5 h-3.5" />
-                    <span>إيقاف مؤقت</span>
+                    <span>{t.pause}</span>
                   </>
                 ) : (
                   <>
                     <Play className="w-3.5 h-3.5" />
-                    <span>اسمع</span>
+                    <span>{t.listen}</span>
                   </>
                 )}
               </button>
@@ -231,14 +254,14 @@ export function CatalogSection({
                 type="button"
                 disabled={downloadingAudioId === activeAudioItem.id}
                 onClick={() => onDownloadMp3(activeAudioItem)}
-                className="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-800 text-xs font-semibold hover:bg-slate-50 disabled:opacity-60 inline-flex items-center gap-1.5"
+                className="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-800 text-xs font-semibold hover:bg-slate-50 disabled:opacity-60 inline-flex items-center gap-1.5 cursor-pointer"
               >
                 {downloadingAudioId === activeAudioItem.id ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 ) : (
                   <Download className="w-3.5 h-3.5 text-[#064E3B]" />
                 )}
-                <span>تحميل MP3</span>
+                <span>{t.downloadMp3}</span>
               </button>
 
               {isAdmin && (
@@ -246,14 +269,14 @@ export function CatalogSection({
                   type="button"
                   disabled={publishingTelegramId === activeAudioItem.id}
                   onClick={() => onPublishTelegram(activeAudioItem)}
-                  className="px-3 py-1.5 rounded-lg border border-[#064E3B] text-[#064E3B] text-xs font-semibold hover:bg-[#064E3B]/5 disabled:opacity-60 inline-flex items-center gap-1.5"
+                  className="px-3 py-1.5 rounded-lg border border-[#064E3B] text-[#064E3B] text-xs font-semibold hover:bg-[#064E3B]/5 disabled:opacity-60 inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   {publishingTelegramId === activeAudioItem.id ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
                   ) : (
                     <Send className="w-3.5 h-3.5" />
                   )}
-                  <span>نشر على التليجرام</span>
+                  <span>{t.publishTelegram}</span>
                 </button>
               )}
 
@@ -267,7 +290,7 @@ export function CatalogSection({
                       audioPlayerRef.current.playbackRate = rate;
                     }
                   }}
-                  className={`px-2.5 py-1 rounded text-xs font-mono-num font-semibold border ${
+                  className={`px-2.5 py-1 rounded text-xs font-mono-num font-semibold border cursor-pointer ${
                     playbackRate === rate
                       ? 'border-[#064E3B] bg-[#064E3B]/10 text-[#064E3B]'
                       : 'border-slate-200 text-slate-600'
@@ -279,9 +302,9 @@ export function CatalogSection({
               <button
                 type="button"
                 onClick={() => setShowTranscript((prev) => !prev)}
-                className="px-3 py-1 rounded text-xs font-semibold border border-slate-300 text-slate-700 hover:bg-slate-50"
+                className="px-3 py-1 rounded text-xs font-semibold border border-slate-300 text-slate-700 hover:bg-slate-50 cursor-pointer"
               >
-                {showTranscript ? 'إخفاء النص' : 'نص الحلقة'}
+                {showTranscript ? t.hideTranscript : t.showTranscript}
               </button>
             </div>
           </div>
@@ -330,35 +353,35 @@ export function CatalogSection({
       )}
 
       {/* Course Detail Drawer */}
-      {activeCourseDetail && (
+      {activeCourseDetail && localizedCourseDetail && (
         <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
           <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-slate-200">
             <div>
               <div className="text-xs text-slate-500">
-                منهج {getCategoryLabel(activeCourseDetail.category)} ·{' '}
+                {catMetaMap[activeCourseDetail.category]?.title} ·{' '}
                 <span className="ltr-inline">{activeCourseDetail.standardRef}</span>
               </div>
               <h3 className="text-xl font-bold text-slate-900 mt-1">
-                {activeCourseDetail.title}
+                {localizedCourseDetail.title}
               </h3>
             </div>
             <button
               type="button"
               onClick={() => setActiveCourseDetail(null)}
-              className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
             >
-              إغلاق المنهج
+              {lang === 'en' ? 'Close' : lang === 'fr' ? 'Fermer' : 'إغلاق المنهج'}
             </button>
           </div>
 
           <div className="grid md:grid-cols-3 gap-4">
-            {(activeCourseDetail.modules || []).map((mod, idx) => (
+            {(localizedCourseDetail.modules || []).map((mod, idx) => (
               <div key={idx} className="p-4 rounded-lg bg-[#F6F7F8] border border-slate-200 space-y-2">
                 <div className="text-xs text-[#064E3B] font-semibold">{mod.duration}</div>
                 <div className="text-sm font-bold text-slate-900">{mod.title}</div>
                 <ul className="space-y-1 text-xs text-slate-600">
-                  {mod.topics.map((t, i) => (
-                    <li key={i}>• {t}</li>
+                  {mod.topics.map((topic, i) => (
+                    <li key={i}>• {topic}</li>
                   ))}
                 </ul>
               </div>
@@ -366,7 +389,7 @@ export function CatalogSection({
           </div>
 
           <CourseStudyPackPanel
-            item={activeCourseDetail}
+            item={localizedCourseDetail}
             user={user}
             userName={userName}
             credential={credentialsMap[activeCourseDetail.id]}
@@ -378,11 +401,12 @@ export function CatalogSection({
       {/* Catalog Grid */}
       {filteredItems.length === 0 ? (
         <div className="bg-white border border-slate-200 rounded-xl p-10 text-center text-sm text-slate-600">
-          لا توجد برامج مطابقة لبحثك حالياً.
+          {t.noResults}
         </div>
       ) : (
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredItems.map((item) => {
+          {filteredItems.map((rawItem) => {
+            const item = getLocalizedCatalogItem(rawItem, lang);
             const hasSavedAudio = Boolean(
               audioObjectUrlMap[item.id] || audioMap[item.id] || item.audioUrl,
             );
@@ -425,10 +449,12 @@ export function CatalogSection({
                     <button
                       type="button"
                       onClick={() => setGatewayItem(item)}
-                      className="absolute top-2.5 left-2.5 px-3 py-1.5 rounded-lg bg-[#064E3B]/90 hover:bg-[#064E3B] text-white text-xs font-bold backdrop-blur-xs shadow-md transition-all flex items-center gap-1.5"
+                      className={`absolute top-2.5 ${
+                        isRtl ? 'left-2.5' : 'right-2.5'
+                      } px-3 py-1.5 rounded-lg bg-[#064E3B]/90 hover:bg-[#064E3B] text-white text-xs font-bold backdrop-blur-xs shadow-md transition-all flex items-center gap-1.5 cursor-pointer`}
                     >
                       <Shield className="w-3.5 h-3.5 text-[#F59E0B]" />
-                      <span>بوابة الكورس التدريبية</span>
+                      <span>{t.openCourseGateway}</span>
                     </button>
                   </div>
 
@@ -456,27 +482,40 @@ export function CatalogSection({
                   <button
                     type="button"
                     onClick={() => setGatewayItem(item)}
-                    className="w-full py-2.5 px-3.5 rounded-xl bg-[#064E3B]/10 hover:bg-[#064E3B] text-[#064E3B] hover:text-white border border-[#064E3B]/30 font-bold text-xs transition-all flex items-center justify-between gap-2 shadow-xs group"
+                    className="w-full py-2.5 px-3.5 rounded-xl bg-[#064E3B]/10 hover:bg-[#064E3B] text-[#064E3B] hover:text-white border border-[#064E3B]/30 font-bold text-xs transition-all flex items-center justify-between gap-2 shadow-xs group cursor-pointer"
                   >
                     <span className="flex items-center gap-2">
                       <Headphones className="w-4 h-4 text-[#C59B38]" />
-                      <span>دخول بوابة الكورس ومقاطعه الصوتية</span>
+                      <span>{t.openCourseGateway}</span>
                     </span>
-                    <ChevronLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
+                    <ChevronLeft
+                      className={`w-4 h-4 transition-transform ${
+                        isRtl
+                          ? 'group-hover:-translate-x-1'
+                          : 'rotate-180 group-hover:translate-x-1'
+                      }`}
+                    />
                   </button>
 
                   <div className="text-xs text-slate-500 pt-1">
-                    تقديم: <span className="font-semibold text-slate-800">{item.instructor}</span>
+                    {lang === 'en' ? 'Instructor:' : lang === 'fr' ? 'Formateur :' : 'تقديم:'}{' '}
+                    <span className="font-semibold text-slate-800">{item.instructor}</span>
                     {hasSavedAudio && (
                       <>
                         <span className="mx-1.5" aria-hidden="true">·</span>
-                        <span className="text-[#064E3B] font-semibold">صوت محفوظ دائماً</span>
+                        <span className="text-[#064E3B] font-semibold">
+                          {lang === 'en'
+                            ? 'Saved Audio'
+                            : lang === 'fr'
+                              ? 'Audio Enregistré'
+                              : 'صوت محفوظ دائماً'}
+                        </span>
                       </>
                     )}
                     {item.telegramMessageId && (
                       <>
                         <span className="mx-1.5" aria-hidden="true">·</span>
-                        <span className="text-slate-700 font-medium">منشور على تليغرام</span>
+                        <span className="text-slate-700 font-medium">{t.publishedTelegram}</span>
                       </>
                     )}
                   </div>
@@ -491,19 +530,25 @@ export function CatalogSection({
                       />
                       {avgRating ? (
                         <span className="font-mono-num font-semibold">
-                          {avgRating} ({itemReviews.length} تقييم)
+                          {avgRating} ({itemReviews.length})
                         </span>
                       ) : (
-                        <span className="text-slate-500">بدون تقييمات بعد</span>
+                        <span className="text-slate-500">
+                          {lang === 'en'
+                            ? 'No reviews yet'
+                            : lang === 'fr'
+                              ? 'Aucun avis'
+                              : 'بدون تقييمات بعد'}
+                        </span>
                       )}
                     </div>
                     <button
                       type="button"
                       onClick={() => setDetailsModalItem(item)}
-                      className="text-[#064E3B] font-semibold hover:underline flex items-center gap-1"
+                      className="text-[#064E3B] font-semibold hover:underline flex items-center gap-1 cursor-pointer"
                     >
                       <MessageSquare className="w-3.5 h-3.5" />
-                      <span>التفاصيل والتقييمات</span>
+                      <span>{t.detailsReviews}</span>
                     </button>
                   </div>
                 </div>
@@ -512,27 +557,27 @@ export function CatalogSection({
                 <div className="pt-4 border-t border-slate-100 space-y-3">
                   {isFreeAutoCert ? (
                     <div className="flex items-center justify-between text-xs bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
-                      <span className="text-[#064E3B] font-semibold">
-                        برنامج مجاني بالكامل:
-                      </span>
+                      <span className="text-[#064E3B] font-semibold">{t.freeLabel}</span>
                       <span className="font-bold text-[#064E3B]">
-                        شهادة فورية مجاناً عند اجتياز ٨٠٪
+                        {lang === 'en'
+                          ? 'Free Certificate at 80%+'
+                          : lang === 'fr'
+                            ? 'Certificat Gratuit à 80%+'
+                            : 'شهادة فورية مجاناً عند اجتياز ٨٠٪'}
                       </span>
                     </div>
                   ) : isCourse ? (
                     <div className="space-y-1.5 bg-[#F6F7F8] border border-slate-200 rounded-lg p-3 text-xs">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-slate-600">باقة القراءة والاستماع الذاتي:</span>
+                        <span className="text-slate-600">{t.selfPaced}:</span>
                         <span className="font-mono-num font-bold text-slate-900">
-                          {item.priceEgp} ج.م
+                          {item.priceEgp} EGP
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[#064E3B] font-semibold">
-                          كورس أونلاين تفاعلي مع المدرب:
-                        </span>
+                        <span className="text-[#064E3B] font-semibold">{t.liveTrack}:</span>
                         <span className="font-mono-num font-bold text-[#064E3B]">
-                          {item.livePriceEgp ?? item.priceEgp} ج.م
+                          {item.livePriceEgp ?? item.priceEgp} EGP
                         </span>
                       </div>
                       {item.liveSessionsLabel && (
@@ -543,11 +588,9 @@ export function CatalogSection({
                     </div>
                   ) : (
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-slate-600">
-                        رسوم الشهادة والكارنيه والاستيكر:
-                      </span>
+                      <span className="text-slate-600">{t.issueCredential}:</span>
                       <span className="font-mono-num font-bold text-slate-900">
-                        {item.credentialFeeEgp} ج.م
+                        {item.credentialFeeEgp} EGP
                       </span>
                     </div>
                   )}
@@ -557,8 +600,8 @@ export function CatalogSection({
                       <CheckCircle2 className="w-4 h-4 shrink-0" />
                       <span>
                         {entitlement.enrollmentMode === 'live_instructor'
-                          ? 'مفعّل: كورس أونلاين تفاعلي مع المدرب شخصياً'
-                          : 'مفعّل: باقة القراءة والاستماع الذاتي'}
+                          ? t.liveTrack
+                          : t.selfPaced}
                       </span>
                     </div>
                   )}
@@ -566,21 +609,24 @@ export function CatalogSection({
                   {/* Quiz/Credential Live Status */}
                   {attempt && !attempt.passed && (
                     <div className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
-                      لديك <span className="font-mono-num font-bold">{wrongCount}</span> نقطة خطأ
-                      محفوظة للتصحيح
+                      {lang === 'en'
+                        ? `${wrongCount} items saved to review`
+                        : lang === 'fr'
+                          ? `${wrongCount} erreurs à corriger`
+                          : `لديك ${wrongCount} نقطة خطأ محفوظة للتصحيح`}
                     </div>
                   )}
 
                   {attempt?.passed && !credential && !entitlement && !isFreeAutoCert && (
                     <div className="text-xs text-[#064E3B] bg-[#064E3B]/5 border border-[#064E3B]/20 rounded-lg px-3 py-2 flex items-center gap-1.5">
                       <CheckCircle2 className="w-4 h-4 shrink-0" />
-                      <span>تم اجتياز الاختبار — بانتظار سداد رسوم الاعتماد</span>
+                      <span>{t.passedBadge}</span>
                     </div>
                   )}
 
                   {pendingPayment?.status === 'pending' && !entitlement && (
                     <div className="text-xs text-slate-700 bg-slate-100 border border-slate-200 rounded-lg px-3 py-2">
-                      طلب الدفع ({pendingPayment.referenceNumber}) قيد المراجعة
+                      {t.pendingPayment} ({pendingPayment.referenceNumber})
                     </div>
                   )}
 
@@ -594,10 +640,10 @@ export function CatalogSection({
                       <button
                         type="button"
                         onClick={() => onTogglePlayAudio(item)}
-                        className="px-2.5 py-1 rounded bg-red-700 text-white font-semibold hover:bg-red-800 shrink-0 inline-flex items-center gap-1"
+                        className="px-2.5 py-1 rounded bg-red-700 text-white font-semibold hover:bg-red-800 shrink-0 inline-flex items-center gap-1 cursor-pointer"
                       >
                         <RefreshCw className="w-3 h-3" />
-                        <span>حاول تاني</span>
+                        <span>{lang === 'en' ? 'Retry' : lang === 'fr' ? 'Réessayer' : 'حاول تاني'}</span>
                       </button>
                     </div>
                   )}
@@ -614,24 +660,24 @@ export function CatalogSection({
                     </div>
                   )}
 
-                  {/* Action Buttons: اسمع - تحميل MP3 (+ نشر على التليجرام للمالك فقط) */}
+                  {/* Action Buttons */}
                   <div className="flex flex-wrap items-center gap-2">
                     <div className={`w-full grid gap-1.5 ${isAdmin ? 'grid-cols-3' : 'grid-cols-2'}`}>
                       <button
                         type="button"
                         disabled={isGeneratingThis}
                         onClick={() => onTogglePlayAudio(item)}
-                        className="px-2.5 py-2.5 rounded-lg bg-[#064E3B] text-white text-xs font-semibold hover:bg-[#047857] disabled:opacity-60 transition-colors flex items-center justify-center gap-1 whitespace-nowrap"
+                        className="px-2.5 py-2.5 rounded-lg bg-[#064E3B] text-white text-xs font-semibold hover:bg-[#047857] disabled:opacity-60 transition-colors flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer"
                       >
                         {isGeneratingThis ? (
                           <>
                             <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-                            <span>جاري التوليد...</span>
+                            <span>...</span>
                           </>
                         ) : isThisPlaying ? (
                           <>
                             <Pause className="w-3.5 h-3.5 shrink-0" />
-                            <span>إيقاف مؤقت</span>
+                            <span>{t.pause}</span>
                           </>
                         ) : (
                           <>
@@ -640,7 +686,7 @@ export function CatalogSection({
                             ) : (
                               <Headphones className="w-3.5 h-3.5 shrink-0" />
                             )}
-                            <span>اسمع</span>
+                            <span>{t.listen}</span>
                           </>
                         )}
                       </button>
@@ -649,14 +695,14 @@ export function CatalogSection({
                         type="button"
                         disabled={isDownloadingThis || isGeneratingThis}
                         onClick={() => onDownloadMp3(item)}
-                        className="px-2.5 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 text-xs font-semibold hover:bg-slate-50 disabled:opacity-60 transition-colors flex items-center justify-center gap-1 whitespace-nowrap"
+                        className="px-2.5 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 text-xs font-semibold hover:bg-slate-50 disabled:opacity-60 transition-colors flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer"
                       >
                         {isDownloadingThis ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
                         ) : (
                           <Download className="w-3.5 h-3.5 text-[#064E3B] shrink-0" />
                         )}
-                        <span>تحميل MP3</span>
+                        <span>{t.downloadMp3}</span>
                       </button>
 
                       {isAdmin && (
@@ -664,14 +710,14 @@ export function CatalogSection({
                           type="button"
                           disabled={isPublishingThis || isGeneratingThis}
                           onClick={() => onPublishTelegram(item)}
-                          className="px-2 py-2.5 rounded-lg border border-[#064E3B] bg-[#064E3B]/5 text-[#064E3B] text-[11px] font-semibold hover:bg-[#064E3B]/10 disabled:opacity-60 transition-colors flex items-center justify-center gap-1 whitespace-nowrap"
+                          className="px-2 py-2.5 rounded-lg border border-[#064E3B] bg-[#064E3B]/5 text-[#064E3B] text-[11px] font-semibold hover:bg-[#064E3B]/10 disabled:opacity-60 transition-colors flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer"
                         >
                           {isPublishingThis ? (
                             <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
                           ) : (
                             <Send className="w-3.5 h-3.5 shrink-0" />
                           )}
-                          <span>نشر على التليجرام</span>
+                          <span>{t.publishTelegram}</span>
                         </button>
                       )}
                     </div>
@@ -680,14 +726,14 @@ export function CatalogSection({
                       <button
                         type="button"
                         onClick={() => setActiveCourseDetail(item)}
-                        className="flex-1 px-3.5 py-2.5 rounded-lg border border-slate-300 text-slate-800 text-xs font-semibold hover:bg-slate-50 transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap"
+                        className="flex-1 px-3.5 py-2.5 rounded-lg border border-slate-300 text-slate-800 text-xs font-semibold hover:bg-slate-50 transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
                       >
                         <BookOpen className="w-4 h-4" />
-                        <span>عرض المنهج والمادة</span>
+                        <span>{t.viewStudyPack}</span>
                       </button>
                     )}
 
-                    {/* Quiz Button: Free on all Podcasts; unlocked on Paid Courses */}
+                    {/* Quiz Button */}
                     {(!isCourse || !courseLocked) && (
                       <button
                         type="button"
@@ -698,15 +744,15 @@ export function CatalogSection({
                           }
                           onOpenQuiz(item);
                         }}
-                        className="px-3.5 py-2.5 rounded-lg border border-[#064E3B] text-[#064E3B] text-xs font-semibold hover:bg-[#064E3B]/5 transition-colors flex items-center gap-1.5 whitespace-nowrap"
+                        className="px-3.5 py-2.5 rounded-lg border border-[#064E3B] text-[#064E3B] text-xs font-semibold hover:bg-[#064E3B]/5 transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                       >
                         <ClipboardCheck className="w-4 h-4" />
                         <span>
                           {attempt && !attempt.passed
-                            ? 'تصحيح الأخطاء'
+                            ? t.retryQuiz
                             : attempt?.passed
-                              ? 'نتيجة الاختبار'
-                              : 'ابدأ الاختبار مجاناً'}
+                              ? t.passedBadge
+                              : t.takeQuiz}
                         </span>
                       </button>
                     )}
@@ -716,10 +762,10 @@ export function CatalogSection({
                       <button
                         type="button"
                         onClick={() => onOpenCredential(credential)}
-                        className="w-full px-4 py-2.5 rounded-lg bg-[#14171A] text-[#D4AF37] text-xs font-semibold hover:bg-slate-800 transition-colors flex items-center justify-center gap-1.5"
+                        className="w-full px-4 py-2.5 rounded-lg bg-[#14171A] text-[#D4AF37] text-xs font-semibold hover:bg-slate-800 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <Award className="w-4 h-4" />
-                        <span>تحميل الشهادة + الكارنيه + استيكر الخوذة</span>
+                        <span>{t.viewCredential}</span>
                       </button>
                     ) : !entitlement && !isFreeAutoCert ? (
                       isCourse ? (
@@ -733,10 +779,10 @@ export function CatalogSection({
                               }
                               onOpenPayment(item, 'self_paced');
                             }}
-                            className="px-3 py-2 rounded-lg bg-[#EEF1F4] text-slate-900 text-[11px] font-semibold hover:bg-slate-200 transition-colors flex items-center justify-center gap-1"
+                            className="px-3 py-2 rounded-lg bg-[#EEF1F4] text-slate-900 text-[11px] font-semibold hover:bg-slate-200 transition-colors flex items-center justify-center gap-1 cursor-pointer"
                           >
                             <Lock className="w-3.5 h-3.5 text-slate-600 shrink-0" />
-                            <span>قراءة واستماع ({item.priceEgp} ج.م)</span>
+                            <span>{t.selfPaced} ({item.priceEgp} EGP)</span>
                           </button>
                           <button
                             type="button"
@@ -747,10 +793,10 @@ export function CatalogSection({
                               }
                               onOpenPayment(item, 'live_instructor');
                             }}
-                            className="px-3 py-2 rounded-lg bg-[#064E3B] text-white text-[11px] font-semibold hover:bg-[#047857] transition-colors flex items-center justify-center gap-1"
+                            className="px-3 py-2 rounded-lg bg-[#064E3B] text-white text-[11px] font-semibold hover:bg-[#047857] transition-colors flex items-center justify-center gap-1 cursor-pointer"
                           >
                             <CreditCard className="w-3.5 h-3.5 text-[#E5C158] shrink-0" />
-                            <span>حجز مع المدرب ({item.livePriceEgp ?? item.priceEgp} ج.م)</span>
+                            <span>{t.liveTrack} ({item.livePriceEgp ?? item.priceEgp} EGP)</span>
                           </button>
                         </div>
                       ) : (
@@ -763,10 +809,10 @@ export function CatalogSection({
                             }
                             onOpenPayment(item, 'self_paced');
                           }}
-                          className="w-full px-4 py-2 rounded-lg bg-[#EEF1F4] text-slate-900 text-xs font-semibold hover:bg-slate-200 transition-colors flex items-center justify-center gap-1.5"
+                          className="w-full px-4 py-2 rounded-lg bg-[#EEF1F4] text-slate-900 text-xs font-semibold hover:bg-slate-200 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                         >
                           <CreditCard className="w-3.5 h-3.5 text-[#064E3B]" />
-                          <span>تفعيل الشهادة والكارنيه (كاش / إنستا باي)</span>
+                          <span>{t.issueCredential}</span>
                         </button>
                       )
                     ) : null}

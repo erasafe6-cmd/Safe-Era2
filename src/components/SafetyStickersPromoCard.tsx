@@ -1,11 +1,19 @@
 import { Award, Sparkles } from 'lucide-react';
 import { STICKER_CATALOG } from '../services/stickerAssetService';
+import type { AppLang } from '../i18n/types';
+import { UI_STRINGS } from '../i18n/ui';
 
 interface SafetyStickersPromoCardProps {
   onOpenStickersPage: () => void;
+  lang?: AppLang;
 }
 
-export function SafetyStickersPromoCard({ onOpenStickersPage }: SafetyStickersPromoCardProps) {
+export function SafetyStickersPromoCard({
+  onOpenStickersPage,
+  lang = 'ar',
+}: SafetyStickersPromoCardProps) {
+  const t = UI_STRINGS[lang]?.stickersPromo || UI_STRINGS.ar.stickersPromo;
+
   return (
     <section className="max-w-6xl mx-auto px-4 sm:px-6 my-12 no-print">
       <div className="bg-gradient-to-br from-[#0F172A] via-[#0B1120] to-[#0B5D4B] border border-[#C89B3C]/50 rounded-2xl p-6 sm:p-10 text-white shadow-xl relative overflow-hidden">
@@ -15,27 +23,21 @@ export function SafetyStickersPromoCard({ onOpenStickersPage }: SafetyStickersPr
           <div className="lg:col-span-6 space-y-4">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-[#C89B3C]/50 text-xs font-bold text-[#F3DF99]">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>نظام الاعتماد الميداني واستيكرات الخوذة (9 Official Stickers)</span>
+              <span>{t.badge}</span>
             </div>
 
-            <h3 className="text-2xl sm:text-3xl font-bold tracking-tight">
-              🦺 Earn Recognized Safety Stickers
-            </h3>
+            <h3 className="text-2xl sm:text-3xl font-bold tracking-tight">{t.title}</h3>
 
-            <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-              Complete training programs, collect the 9 official Safe Era Safety Skills Stickers,
-              build your helmet Skill Passport, and showcase verified competencies across industrial
-              workplaces.
-            </p>
+            <p className="text-sm sm:text-base text-slate-300 leading-relaxed">{t.desc}</p>
 
             <div className="pt-2 flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 onClick={onOpenStickersPage}
-                className="px-6 py-3 rounded-xl bg-[#C89B3C] text-[#0F172A] text-sm font-bold hover:bg-[#d4a842] transition-colors shadow-md flex items-center gap-2"
+                className="px-6 py-3 rounded-xl bg-[#C89B3C] text-[#0F172A] text-sm font-bold hover:bg-[#d4a842] transition-colors shadow-md flex items-center gap-2 cursor-pointer"
               >
                 <Award className="w-4 h-4" />
-                <span>عرض استيكراتي المهنية (My Safety Stickers)</span>
+                <span>{t.btn}</span>
               </button>
             </div>
           </div>

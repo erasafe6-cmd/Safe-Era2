@@ -1,4 +1,6 @@
 import { Award, BookOpen, Clock, Users } from 'lucide-react';
+import type { AppLang } from '../i18n/types';
+import { UI_STRINGS } from '../i18n/ui';
 
 interface PlatformStatsSectionProps {
   subscribersCount: number;
@@ -6,6 +8,7 @@ interface PlatformStatsSectionProps {
   trainingHours: number;
   certificatesCount: number;
   loading?: boolean;
+  lang?: AppLang;
 }
 
 export function PlatformStatsSection({
@@ -14,36 +17,39 @@ export function PlatformStatsSection({
   trainingHours,
   certificatesCount,
   loading = false,
+  lang = 'ar',
 }: PlatformStatsSectionProps) {
+  const t = UI_STRINGS[lang]?.stats || UI_STRINGS.ar.stats;
+
   const stats = [
     {
       id: 'subscribers',
-      label: 'عدد المشتركين',
-      sublabel: 'عضو مسجل على المنصة',
+      label: t.items[0].label,
+      sublabel: t.items[0].sublabel,
       value: subscribersCount,
       icon: Users,
       accent: 'text-[#E5C158]',
     },
     {
       id: 'courses',
-      label: 'الكورسات والبرامج المقدمة',
-      sublabel: 'برنامج تدريبي وحلقة متخصصة',
+      label: t.items[1].label,
+      sublabel: t.items[1].sublabel,
       value: coursesCount,
       icon: BookOpen,
       accent: 'text-emerald-400',
     },
     {
       id: 'hours',
-      label: 'عدد ساعات التدريب',
-      sublabel: 'ساعة محتوى وتأهيل عملي',
+      label: t.items[2].label,
+      sublabel: t.items[2].sublabel,
       value: trainingHours,
       icon: Clock,
       accent: 'text-[#E5C158]',
     },
     {
       id: 'certificates',
-      label: 'الشهادات الصادرة',
-      sublabel: 'شهادة وكارنيه واستيكر معتمد',
+      label: t.items[3].label,
+      sublabel: t.items[3].sublabel,
       value: certificatesCount,
       icon: Award,
       accent: 'text-emerald-400',
@@ -53,22 +59,21 @@ export function PlatformStatsSection({
   return (
     <section
       id="platform-stats"
-      aria-label="إحصائيات منصة Safe Era"
+      aria-label={t.title}
       className="bg-[#0F172A] text-white border-y border-[#C59B38]/30 py-10 no-print"
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-1">
             <div className="text-xs font-semibold text-[#E5C158]">
-              أرقام وإنجازات منصة Safe Era
+              {t.kicker}
             </div>
             <h2 className="text-2xl sm:text-3xl font-bold text-white">
-              إحصائيات المنصة والتدريب المباشرة
+              {t.title}
             </h2>
           </div>
           <p className="text-xs text-slate-300 max-w-md">
-            بيانات حية تعكس حجم المجتمع المهني والبرامج المقدمة وساعات التأهيل والاعتمادات
-            الموثقة.
+            {t.subtitle}
           </p>
         </div>
 

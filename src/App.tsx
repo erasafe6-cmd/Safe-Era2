@@ -1,15 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Award,
-  Bell,
   Headphones,
-  LogIn,
-  LogOut,
   MessageSquareText,
-  Moon,
   ShieldCheck,
-  Sun,
-  UserCog,
   Wrench,
 } from 'lucide-react';
 import {
@@ -100,6 +94,8 @@ import EmployerVerificationPortal from './pages/EmployerVerificationPortal';
 import SoftLaunchMonitorPage from './pages/SoftLaunchMonitorPage';
 import LaunchTestingSuitePage from './pages/LaunchTestingSuitePage';
 import { PlatformNavigation } from './components/PlatformNavigation';
+import type { ActiveSectionView, AppLang } from './i18n/types';
+import { UI_STRINGS } from './i18n/ui';
 import { resolveUserMemberId, syncUserMemberRecord } from './utils/memberDirectory';
 import { STICKER_CATALOG } from './services/stickerAssetService';
 
@@ -149,17 +145,74 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
+  const [activeView, setActiveView] = useState<ActiveSectionView>('home');
+
+  function switchView(view: ActiveSectionView, subAnchorId?: string) {
+    setRoutePath('/');
+    try {
+      window.history.pushState({}, '', '/');
+    } catch {
+      // Ignore history errors
+    }
+    setActiveView(view);
+    if (subAnchorId) {
+      setTimeout(() => {
+        const el = document.getElementById(subAnchorId);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth' });
+        } else {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      }, 80);
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
   function navigateToPath(nextPath: string) {
     try {
-      window.history.pushState({}, '', nextPath);
       const url = new URL(nextPath, window.location.origin);
+      const hash = url.hash;
+      if (url.pathname === '/' && hash) {
+        if (hash === '#catalog') {
+          switchView('courses');
+          return;
+        }
+        if (hash === '#insights') {
+          switchView('insights');
+          return;
+        }
+        if (hash === '#standards') {
+          switchView('standards');
+          return;
+        }
+        if (hash === '#generators') {
+          switchView('ai_hub', 'generators');
+          return;
+        }
+        if (hash === '#ai-meeting' || hash === '#ai-room') {
+          switchView('ai_hub', 'ai-meeting');
+          return;
+        }
+        if (hash === '#wallet') {
+          switchView('ai_hub', 'wallet');
+          return;
+        }
+        if (hash === '#ai-hub') {
+          switchView('ai_hub');
+          return;
+        }
+      }
+      window.history.pushState({}, '', nextPath);
       setRoutePath(url.pathname || '/');
+      if (url.pathname === '/' && !hash) {
+        setActiveView('home');
+      }
       setVerificationCertId(
         url.searchParams.get('verify') ||
           url.searchParams.get('id') ||
           url.searchParams.get('certificate_id'),
       );
-      const hash = url.hash;
       if (hash) {
         setTimeout(() => {
           const el = document.getElementById(hash.replace('#', ''));
@@ -184,7 +237,7 @@ export default function App() {
     }
   });
 
-  const [lang, setLang] = useState<'ar' | 'en' | 'fr'>(() => {
+  const [lang, setLang] = useState<AppLang>(() => {
     try {
       const saved = localStorage.getItem('safe_era_lang');
       if (saved === 'ar' || saved === 'en' || saved === 'fr') return saved;
@@ -1417,11 +1470,17 @@ export default function App() {
     );
   }
 
+  const heroT = UI_STRINGS[lang]?.hero || UI_STRINGS.ar.hero;
+  const footerT = UI_STRINGS[lang]?.footer || UI_STRINGS.ar.footer;
+  const isRtl = lang === 'ar';
+
   return (
-    <div className="min-h-screen bg-[#F6F7F8] text-[#111827]">
-      {/* Top Bar Contract: 3 zones separated by gap-8 */}
+    <div dir={isRtl ? 'rtl' : 'ltr'} className="min-h-screen bg-[#F6F7F8] text-[#111827] flex flex-col">
+      {/* Top Bar Contract: 3 zones */}
       <PlatformNavigation
         currentPath={routePath}
+        activeView={activeView}
+        onSelectView={(view) => switchView(view)}
         onNavigate={navigateToPath}
         isAuthenticated={Boolean(user && user.emailVerified)}
         isAdmin={adminMode}
@@ -1431,7 +1490,11 @@ export default function App() {
         unreadCount={unreadCount}
         lang={lang}
         onLangChange={setLang}
+        darkMode={darkMode}
+        onToggleDarkMode={() => setDarkMode((d) => !d)}
         onOpenNotifications={() => setNotifOpen(true)}
+        onOpenProfile={() => setProfileModalOpen(true)}
+        onOpenStickers={() => setStickersPageOpen(true)}
         onSignOut={() => void signOutUser()}
         onSignIn={handleSignIn}
       />
@@ -1452,328 +1515,363 @@ export default function App() {
               onClick={() => setAuthModalOpen(true)}
               className="px-3 py-1 rounded bg-red-700 text-white font-semibold shrink-0"
             >
-              إعادة المحاولة
+              {lang === 'en' ? 'Retry' : lang === 'fr' ? 'Réessayer' : 'إعادة المحاولة'}
             </button>
           </div>
         </div>
       )}
 
-      {/* Hero Section */}
-      <section id="top" className="border-b border-slate-200 bg-white no-print">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 lg:py-16 space-y-10">
-          <div className="grid lg:grid-cols-12 gap-8 items-stretch">
-            <div className="lg:col-span-7 flex flex-col justify-center space-y-5">
-              <div className="text-xs sm:text-sm font-semibold text-[#064E3B] leading-relaxed">
-                أول منصة تعلم متكاملة للسلامة والصحة المهنية تجمع بين البودكاست والتدريب والذكاء الاصطناعي في الوطن العربي
-              </div>
+      <main className="flex-1">
+        {activeView === 'home' && (
+          <>
+            {/* Hero Section */}
+            <section id="top" className="border-b border-slate-200 bg-white no-print">
+              <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 lg:py-16 space-y-10">
+                <div className="grid lg:grid-cols-12 gap-8 items-stretch">
+                  <div className="lg:col-span-7 flex flex-col justify-center space-y-5">
+                    <div className="text-xs sm:text-sm font-semibold text-[#064E3B] leading-relaxed">
+                      {heroT.kicker}
+                    </div>
 
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-slate-900 leading-[1.2]">
-                منصة Safe Era لتأهيل واعتماد كوادر السلامة والصحة المهنية
-              </h1>
+                    <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-slate-900 leading-[1.2]">
+                      {heroT.title}
+                    </h1>
 
-              <div className="flex items-center flex-wrap lg:flex-nowrap gap-x-4 gap-y-1.5 text-xs sm:text-sm font-semibold text-slate-800 whitespace-nowrap overflow-x-auto pb-1">
-                <span className="inline-flex items-center gap-1.5 shrink-0">🟢 6 دورات مجانية</span>
-                <span className="inline-flex items-center gap-1.5 shrink-0">🟢 50+ موضوع توعوي</span>
-                <span className="inline-flex items-center gap-1.5 shrink-0 ltr-inline">🟢 OSHA Learning Path</span>
-                <span className="inline-flex items-center gap-1.5 shrink-0 ltr-inline">🟢 ISO 45001 Resources</span>
-              </div>
+                    <div className="flex items-center flex-wrap lg:flex-nowrap gap-x-4 gap-y-1.5 text-xs sm:text-sm font-semibold text-slate-800 whitespace-nowrap overflow-x-auto pb-1">
+                      {heroT.badges.map((badge, idx) => (
+                        <span
+                          key={idx}
+                          className={`inline-flex items-center gap-1.5 shrink-0 ${
+                            idx >= 2 ? 'ltr-inline' : ''
+                          }`}
+                        >
+                          {badge}
+                        </span>
+                      ))}
+                    </div>
 
-              <p className="text-base text-slate-600 leading-relaxed max-w-2xl">
-                استمع للبودكاست المهني واختبر معرفتك مجاناً، وصحّح أي نقطة تخطئ فيها لاحقاً،
-                واحصل تلقائياً على الشهادة المعتمدة وكارنيه الاعتماد واستيكر الخوذة مع أدوات
-                تحليل المخاطر واجتماعات الذكاء الاصطناعي لخطط السلامة والطوارئ.
-              </p>
+                    <p className="text-base text-slate-600 leading-relaxed max-w-2xl">
+                      {heroT.subtitle}
+                    </p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <a
-                  href="#catalog"
-                  className="px-5 py-3 rounded-lg bg-[#064E3B] text-white text-sm font-semibold hover:bg-[#047857] transition-colors whitespace-nowrap"
-                >
-                  استكشف البودكاست والكورسات
-                </a>
-                <a
-                  href="#ai-meeting"
-                  className="px-5 py-3 rounded-lg border border-slate-300 text-slate-800 text-sm font-semibold hover:bg-slate-50 transition-colors whitespace-nowrap"
-                >
-                  جرب مساعد السلامة الذكي
-                </a>
-              </div>
+                    <div className="flex flex-wrap items-center gap-3 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => switchView('courses')}
+                        className="px-5 py-3 rounded-lg bg-[#064E3B] text-white text-sm font-semibold hover:bg-[#047857] transition-colors whitespace-nowrap cursor-pointer"
+                      >
+                        {heroT.ctaPrimary}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => switchView('ai_hub', 'ai-meeting')}
+                        className="px-5 py-3 rounded-lg border border-slate-300 text-slate-800 text-sm font-semibold hover:bg-slate-50 transition-colors whitespace-nowrap cursor-pointer"
+                      >
+                        {heroT.ctaSecondary}
+                      </button>
+                    </div>
 
-              {/* Hero Accredited Safety Stickers Strip (Uploaded Assets Only) */}
-              <div className="pt-3 space-y-2">
-                <div className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-700">
-                  <span>استيكرات الكفاءة المعتمدة على الخوذة (9 Official Safety Stickers)</span>
+                    {/* Hero Accredited Safety Stickers Strip (Uploaded Assets Only) */}
+                    <div className="pt-3 space-y-2">
+                      <div className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-700">
+                        <span>{heroT.stickersTitle}</span>
+                        <button
+                          type="button"
+                          onClick={() => navigateToPath('/skill-passport')}
+                          className="text-[#064E3B] hover:underline font-bold bg-transparent border-0 cursor-pointer p-0 text-xs"
+                        >
+                          {heroT.stickersAction}
+                        </button>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        {STICKER_CATALOG.map((stk) => (
+                          <button
+                            key={stk.id}
+                            type="button"
+                            onClick={() => setStickersPageOpen(true)}
+                            title={stk.name}
+                            className="w-11 h-11 sm:w-12 sm:h-12 rounded-full overflow-hidden border border-slate-200 shadow-xs hover:scale-110 transition-transform bg-white p-0 cursor-pointer shrink-0"
+                          >
+                            <img
+                              src={stk.assetPath}
+                              alt={stk.name}
+                              className="w-full h-full object-cover object-center scale-[1.06] block"
+                            />
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 60-Second Cinematic Promotional Video Player */}
+                  <div className="lg:col-span-5">
+                    <HeroPromoPlayer user={user} onSignInPrompt={() => void handleSignIn()} />
+                  </div>
+                </div>
+
+                {/* 4-Column Pillar Strip */}
+                <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-slate-200">
                   <button
                     type="button"
-                    onClick={() => navigateToPath('/skill-passport')}
-                    className="text-[#064E3B] hover:underline font-bold bg-transparent border-0 cursor-pointer p-0 text-xs"
+                    onClick={() => switchView('courses')}
+                    className={`${isRtl ? 'text-right' : 'text-left'} p-4 rounded-xl bg-[#F6F7F8] border border-slate-200 hover:border-[#064E3B]/40 transition-colors space-y-1.5 cursor-pointer`}
                   >
-                    استعرض خوذة المهارات ←
+                    <div className="flex items-center gap-2 text-[#064E3B] font-bold text-sm">
+                      <Headphones className="w-4 h-4" />
+                      <span>{heroT.pillars[0]?.title}</span>
+                    </div>
+                    <p className="text-xs text-slate-600">{heroT.pillars[0]?.desc}</p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => switchView('insights')}
+                    className={`${isRtl ? 'text-right' : 'text-left'} p-4 rounded-xl bg-[#F6F7F8] border border-slate-200 hover:border-[#064E3B]/40 transition-colors space-y-1.5 cursor-pointer`}
+                  >
+                    <div className="flex items-center gap-2 text-[#064E3B] font-bold text-sm">
+                      <ShieldCheck className="w-4 h-4" />
+                      <span>{heroT.pillars[1]?.title}</span>
+                    </div>
+                    <p className="text-xs text-slate-600">{heroT.pillars[1]?.desc}</p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => switchView('ai_hub', 'generators')}
+                    className={`${isRtl ? 'text-right' : 'text-left'} p-4 rounded-xl bg-[#F6F7F8] border border-slate-200 hover:border-[#064E3B]/40 transition-colors space-y-1.5 cursor-pointer`}
+                  >
+                    <div className="flex items-center gap-2 text-[#064E3B] font-bold text-sm">
+                      <Wrench className="w-4 h-4" />
+                      <span>{heroT.pillars[2]?.title}</span>
+                    </div>
+                    <p className="text-xs text-slate-600">{heroT.pillars[2]?.desc}</p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => switchView('ai_hub', 'ai-meeting')}
+                    className={`${isRtl ? 'text-right' : 'text-left'} p-4 rounded-xl bg-[#F6F7F8] border border-slate-200 hover:border-[#064E3B]/40 transition-colors space-y-1.5 cursor-pointer`}
+                  >
+                    <div className="flex items-center gap-2 text-[#064E3B] font-bold text-sm">
+                      <Award className="w-4 h-4" />
+                      <span>{heroT.pillars[3]?.title}</span>
+                    </div>
+                    <p className="text-xs text-slate-600">{heroT.pillars[3]?.desc}</p>
                   </button>
                 </div>
-                <div className="flex flex-wrap items-center gap-2.5">
-                  {STICKER_CATALOG.map((stk) => (
-                    <button
-                      key={stk.id}
-                      type="button"
-                      onClick={() => setStickersPageOpen(true)}
-                      title={stk.name}
-                      className="w-11 h-11 sm:w-12 sm:h-12 rounded-full overflow-hidden border border-slate-200 shadow-xs hover:scale-110 transition-transform bg-white p-0 cursor-pointer shrink-0"
-                    >
-                      <img
-                        src={stk.assetPath}
-                        alt={stk.name}
-                        className="w-full h-full object-cover object-center scale-[1.06] block"
-                      />
-                    </button>
-                  ))}
-                </div>
               </div>
+            </section>
+
+            <WhyChooseSection
+              lang={lang}
+              onStartLearning={() => switchView('courses')}
+            />
+
+            <PlatformStatsSection
+              subscribersCount={platformStats?.subscribersCount ?? 0}
+              coursesCount={catalogItems.length}
+              trainingHours={totalTrainingHours}
+              certificatesCount={platformStats?.certificatesCount ?? 0}
+              loading={statsLoading}
+              lang={lang}
+            />
+
+            <MeetFounderSection lang={lang} />
+
+            {/* Join our Telegram Community Section */}
+            <div className="border-t border-slate-200">
+              <CommunitySection lang={lang} />
             </div>
+          </>
+        )}
 
-            {/* 60-Second Cinematic Promotional Video Player */}
-            <div className="lg:col-span-5">
-              <HeroPromoPlayer user={user} onSignInPrompt={() => void handleSignIn()} />
-            </div>
-          </div>
-
-          {/* 4-Column Pillar Strip */}
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-slate-200">
-            <a
-              href="#catalog"
-              className="p-4 rounded-xl bg-[#F6F7F8] border border-slate-200 hover:border-[#064E3B]/40 transition-colors space-y-1.5"
-            >
-              <div className="flex items-center gap-2 text-[#064E3B] font-bold text-sm">
-                <Headphones className="w-4 h-4" />
-                <span>تعلّم بالبودكاست والكورسات</span>
-              </div>
-              <p className="text-xs text-slate-600">
-                برامج لماذا السلامة وبوابتك للمجال والتأهيل الفني بصوت دائم وبث مباشر عبر تليغرام.
-              </p>
-            </a>
-
-            <a
-              href="#generators"
-              className="p-4 rounded-xl bg-[#F6F7F8] border border-slate-200 hover:border-[#064E3B]/40 transition-colors space-y-1.5"
-            >
-              <div className="flex items-center gap-2 text-[#064E3B] font-bold text-sm">
-                <Wrench className="w-4 h-4" />
-                <span>طوّر بتحليل المخاطر</span>
-              </div>
-              <p className="text-xs text-slate-600">
-                مولدات هندسية لتحليل مخاطر العمل JSA / HIRA ومصفوفة PPE وتقارير الحوادث.
-              </p>
-            </a>
-
-            <a
-              href="#ai-meeting"
-              className="p-4 rounded-xl bg-[#F6F7F8] border border-slate-200 hover:border-[#064E3B]/40 transition-colors space-y-1.5"
-            >
-              <div className="flex items-center gap-2 text-[#064E3B] font-bold text-sm">
-                <MessageSquareText className="w-4 h-4" />
-                <span>قد باجتماعات الذكاء الاصطناعي</span>
-              </div>
-              <p className="text-xs text-slate-600">
-                جلسات استشارية نصية وصوتية لتوليد خطط السلامة وخطط الطوارئ والإخلاء المعتمدة.
-              </p>
-            </a>
-
-            <a
-              href="#wallet"
-              className="p-4 rounded-xl bg-[#F6F7F8] border border-slate-200 hover:border-[#064E3B]/40 transition-colors space-y-1.5"
-            >
-              <div className="flex items-center gap-2 text-[#064E3B] font-bold text-sm">
-                <Award className="w-4 h-4" />
-                <span>اعتماد ثلاثي موحد</span>
-              </div>
-              <p className="text-xs text-slate-600">
-                توليد تلقائي للشهادة وكارنيه Safe Era واستيكر الخوذة معاً فور الاجتياز والدفع.
-              </p>
-            </a>
-          </div>
-        </div>
-      </section>
-
-      <main>
-        <WhyChooseSection />
-
-        <PlatformStatsSection
-          subscribersCount={platformStats?.subscribersCount ?? 0}
-          coursesCount={catalogItems.length}
-          trainingHours={totalTrainingHours}
-          certificatesCount={platformStats?.certificatesCount ?? 0}
-          loading={statsLoading}
-        />
-
-        <div className="no-print border-t border-slate-200">
-          <CatalogSection
-            items={catalogItems}
-            audioMap={audioMap}
-            audioObjectUrlMap={audioObjectUrlMap}
-            audioPlayerRef={audioPlayerRef}
-            activeAudioItem={activeAudioItem}
-            isAudioPlaying={isAudioPlaying}
-            generatingAudioId={generatingAudioId}
-            downloadingAudioId={downloadingAudioId}
-            publishingTelegramId={publishingTelegramId}
-            audioErrorByItem={audioErrorByItem}
-            telegramStatusByItem={telegramStatusByItem}
-            user={user}
-            userName={displayName}
-            isAdmin={adminMode}
-            attemptsMap={attemptsMap}
-            entitlementsMap={entitlementsMap}
-            paymentsByItem={paymentsByItem}
-            credentialsMap={credentialsMap}
-            listeningLogsMap={listeningLogsMap}
-            reviewsByItem={reviewsByItem}
-            onSignInPrompt={() => void handleSignIn()}
-            onTogglePlayAudio={(item) => void handleTogglePlayLessonAudio(item)}
-            onDownloadMp3={(item) => void handleDownloadLessonMp3(item)}
-            onPublishTelegram={(item) => void handlePublishLessonToTelegram(item)}
-            onAudioPlayStateChange={(playing) => setIsAudioPlaying(playing)}
-            onRecordListening={(itemId) => void handleRecordListening(itemId)}
-            studentCode={studentCode}
-            onOpenQuiz={(item) => setQuizItem(item)}
-            onOpenPayment={(item, mode = 'self_paced') => {
-              setPaymentMode(mode);
-              setPaymentItem(item);
-            }}
-            onOpenCredential={(cred) => setActiveCredential(cred)}
-          />
-        </div>
-
-        <div className="no-print">
-          <InsightsCenterSection
-            insights={insightsList}
-            user={user}
-            subscribedInterests={subscribedInterests}
-            savingInterests={savingInterests}
-            onSaveInterests={(next) => void handleSaveAlertInterests(next)}
-            onSignInPrompt={() => void handleSignIn()}
-            onLaunchTool={(ctx) => {
-              setToolPrefill(ctx);
-              const targetId = ctx.target === 'emergency_plan' ? 'ai-meeting' : 'generators';
-              document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth' });
-              showToast('تم ربط وتعبئة بيانات الأداة الذكية تلقائياً من التحليل ✅');
-            }}
-            onPlayLinkedPodcast={(podcastId) => {
-              const found =
-                catalogItems.find((c) => c.id === podcastId) ||
-                catalogItems.find((c) => c.category === 'free_podcast') ||
-                catalogItems[0];
-              if (found) {
-                document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' });
-                void handleTogglePlayLessonAudio(found);
-              }
-            }}
-            selectedInsight={selectedInsight}
-            onSelectInsight={(insight) => setSelectedInsight(insight)}
-          />
-        </div>
-
-        <div className="border-t border-slate-200 bg-[#F6F7F8]">
-          <StandardsLibrarySection
-            user={user}
-            onSignInPrompt={() => void handleSignIn()}
-          />
-        </div>
-
-        <MeetFounderSection />
-
-        <div className="border-t border-slate-200 bg-white">
-          <GeneratorsHub
-            user={user}
-            prefillContext={toolPrefill}
-            onSignInPrompt={() => void handleSignIn()}
-          />
-        </div>
-
-        <div className="border-t border-slate-200">
-          <AiMeetingRoom
-            user={user}
-            prefillContext={toolPrefill}
-            onSignInPrompt={() => void handleSignIn()}
-          />
-        </div>
-
-        <SafetyStickersPromoCard onOpenStickersPage={() => setStickersPageOpen(true)} />
-
-        <div className="border-t border-slate-200 bg-white no-print">
-          <CredentialsWallet
-            user={user}
-            userName={displayName}
-            userProfile={userProfile}
-            founderSignatureUrl={founderSignatureUrl}
-            items={catalogItems}
-            credentials={credentials}
-            attempts={attempts}
-            safetyDocs={safetyDocs}
-            onSignInPrompt={() => void handleSignIn()}
-            onOpenProfile={() => setProfileModalOpen(true)}
-            onOpenMembershipCard={() => setMembershipModalOpen(true)}
-            onOpenCredential={(cred) => setActiveCredential(cred)}
-            onResumeQuiz={(item) => setQuizItem(item)}
-            onNavigate={navigateToPath}
-          />
-        </div>
-
-        {adminMode && user && (
-          <div className="border-t border-slate-200 no-print">
-            <AdminDashboard
-              user={user}
+        {activeView === 'courses' && (
+          <div className="no-print">
+            <CatalogSection
               items={catalogItems}
+              lang={lang}
               audioMap={audioMap}
-              paymentRequests={paymentRequests}
-              reviews={courseReviews}
-              platformStats={platformStats}
-              insights={insightsList}
-              founderSignatureUrl={founderSignatureUrl}
-              onFounderSignatureUpdated={(nextUrl) => setFounderSignatureUrl(nextUrl)}
-              onAudioPersisted={(itemId, url) =>
-                setAudioMap((prev) => ({ ...prev, [itemId]: url }))
-              }
-              onTelegramPublished={(itemId, msgId, pubAt) =>
-                setCatalogItems((prev) =>
-                  prev.map((it) =>
-                    it.id === itemId
-                      ? { ...it, telegramMessageId: msgId, telegramPublishedAt: pubAt }
-                      : it,
-                  ),
-                )
-              }
-              onItemCreated={(newItem) =>
-                setCatalogItems((prev) => [newItem, ...prev])
-              }
-              onItemUpdated={(updatedItem) =>
-                setCatalogItems((prev) =>
-                  prev.map((it) => (it.id === updatedItem.id ? updatedItem : it)),
-                )
-              }
-              onItemDeleted={(itemId) =>
-                setCatalogItems((prev) => prev.filter((it) => it.id !== itemId))
-              }
-              onStatsSynced={(nextStats) => setPlatformStats(nextStats)}
-              onInsightSaved={(saved) =>
-                setInsightsList((prev) => {
-                  const exists = prev.some((it) => it.id === saved.id);
-                  if (exists) {
-                    return prev.map((it) => (it.id === saved.id ? saved : it));
-                  }
-                  return [saved, ...prev];
-                })
-              }
-              onInsightDeleted={(insightId) =>
-                setInsightsList((prev) => prev.filter((it) => it.id !== insightId))
-              }
+              audioObjectUrlMap={audioObjectUrlMap}
+              audioPlayerRef={audioPlayerRef}
+              activeAudioItem={activeAudioItem}
+              isAudioPlaying={isAudioPlaying}
+              generatingAudioId={generatingAudioId}
+              downloadingAudioId={downloadingAudioId}
+              publishingTelegramId={publishingTelegramId}
+              audioErrorByItem={audioErrorByItem}
+              telegramStatusByItem={telegramStatusByItem}
+              user={user}
+              userName={displayName}
+              isAdmin={adminMode}
+              attemptsMap={attemptsMap}
+              entitlementsMap={entitlementsMap}
+              paymentsByItem={paymentsByItem}
+              credentialsMap={credentialsMap}
+              listeningLogsMap={listeningLogsMap}
+              reviewsByItem={reviewsByItem}
+              onSignInPrompt={() => void handleSignIn()}
+              onTogglePlayAudio={(item) => void handleTogglePlayLessonAudio(item)}
+              onDownloadMp3={(item) => void handleDownloadLessonMp3(item)}
+              onPublishTelegram={(item) => void handlePublishLessonToTelegram(item)}
+              onAudioPlayStateChange={(playing) => setIsAudioPlaying(playing)}
+              onRecordListening={(itemId) => void handleRecordListening(itemId)}
+              studentCode={studentCode}
+              onOpenQuiz={(item) => setQuizItem(item)}
+              onOpenPayment={(item, mode = 'self_paced') => {
+                setPaymentMode(mode);
+                setPaymentItem(item);
+              }}
+              onOpenCredential={(cred) => setActiveCredential(cred)}
             />
           </div>
         )}
 
-        {/* Join our Telegram Community Section with Test Message Ping */}
-        <div className="border-t border-slate-200">
-          <CommunitySection />
-        </div>
+        {activeView === 'insights' && (
+          <div className="no-print">
+            <InsightsCenterSection
+              insights={insightsList}
+              user={user}
+              lang={lang}
+              subscribedInterests={subscribedInterests}
+              savingInterests={savingInterests}
+              onSaveInterests={(next) => void handleSaveAlertInterests(next)}
+              onSignInPrompt={() => void handleSignIn()}
+              onLaunchTool={(ctx) => {
+                setToolPrefill(ctx);
+                const targetId = ctx.target === 'emergency_plan' ? 'ai-meeting' : 'generators';
+                switchView('ai_hub', targetId);
+                showToast(
+                  lang === 'en'
+                    ? 'Smart tool pre-filled automatically from analysis ✅'
+                    : lang === 'fr'
+                      ? 'Outil IA pré-rempli automatiquement depuis l’analyse ✅'
+                      : 'تم ربط وتعبئة بيانات الأداة الذكية تلقائياً من التحليل ✅',
+                );
+              }}
+              onPlayLinkedPodcast={(podcastId) => {
+                const found =
+                  catalogItems.find((c) => c.id === podcastId) ||
+                  catalogItems.find((c) => c.category === 'free_podcast') ||
+                  catalogItems[0];
+                if (found) {
+                  switchView('courses');
+                  void handleTogglePlayLessonAudio(found);
+                }
+              }}
+              selectedInsight={selectedInsight}
+              onSelectInsight={(insight) => setSelectedInsight(insight)}
+            />
+          </div>
+        )}
+
+        {activeView === 'standards' && (
+          <div className="bg-[#F6F7F8]">
+            <StandardsLibrarySection
+              user={user}
+              lang={lang}
+              onSignInPrompt={() => void handleSignIn()}
+            />
+          </div>
+        )}
+
+        {activeView === 'ai_hub' && (
+          <>
+            <div className="bg-white">
+              <GeneratorsHub
+                user={user}
+                prefillContext={toolPrefill}
+                lang={lang}
+                onSignInPrompt={() => void handleSignIn()}
+              />
+            </div>
+
+            <div className="border-t border-slate-200">
+              <AiMeetingRoom
+                user={user}
+                prefillContext={toolPrefill}
+                lang={lang}
+                onSignInPrompt={() => void handleSignIn()}
+              />
+            </div>
+
+            <SafetyStickersPromoCard
+              lang={lang}
+              onOpenStickersPage={() => setStickersPageOpen(true)}
+            />
+
+            <div className="border-t border-slate-200 bg-white no-print">
+              <CredentialsWallet
+                user={user}
+                userName={displayName}
+                userProfile={userProfile}
+                founderSignatureUrl={founderSignatureUrl}
+                lang={lang}
+                items={catalogItems}
+                credentials={credentials}
+                attempts={attempts}
+                safetyDocs={safetyDocs}
+                onSignInPrompt={() => void handleSignIn()}
+                onOpenProfile={() => setProfileModalOpen(true)}
+                onOpenMembershipCard={() => setMembershipModalOpen(true)}
+                onOpenCredential={(cred) => setActiveCredential(cred)}
+                onResumeQuiz={(item) => setQuizItem(item)}
+                onNavigate={navigateToPath}
+              />
+            </div>
+
+            {adminMode && user && (
+              <div className="border-t border-slate-200 no-print">
+                <AdminDashboard
+                  user={user}
+                  items={catalogItems}
+                  audioMap={audioMap}
+                  paymentRequests={paymentRequests}
+                  reviews={courseReviews}
+                  platformStats={platformStats}
+                  insights={insightsList}
+                  founderSignatureUrl={founderSignatureUrl}
+                  onFounderSignatureUpdated={(nextUrl) => setFounderSignatureUrl(nextUrl)}
+                  onAudioPersisted={(itemId, url) =>
+                    setAudioMap((prev) => ({ ...prev, [itemId]: url }))
+                  }
+                  onTelegramPublished={(itemId, msgId, pubAt) =>
+                    setCatalogItems((prev) =>
+                      prev.map((it) =>
+                        it.id === itemId
+                          ? { ...it, telegramMessageId: msgId, telegramPublishedAt: pubAt }
+                          : it,
+                      ),
+                    )
+                  }
+                  onItemCreated={(newItem) =>
+                    setCatalogItems((prev) => [newItem, ...prev])
+                  }
+                  onItemUpdated={(updatedItem) =>
+                    setCatalogItems((prev) =>
+                      prev.map((it) => (it.id === updatedItem.id ? updatedItem : it)),
+                    )
+                  }
+                  onItemDeleted={(itemId) =>
+                    setCatalogItems((prev) => prev.filter((it) => it.id !== itemId))
+                  }
+                  onStatsSynced={(nextStats) => setPlatformStats(nextStats)}
+                  onInsightSaved={(saved) =>
+                    setInsightsList((prev) => {
+                      const exists = prev.some((it) => it.id === saved.id);
+                      if (exists) {
+                        return prev.map((it) => (it.id === saved.id ? saved : it));
+                      }
+                      return [saved, ...prev];
+                    })
+                  }
+                  onInsightDeleted={(insightId) =>
+                    setInsightsList((prev) => prev.filter((it) => it.id !== insightId))
+                  }
+                />
+              </div>
+            )}
+          </>
+        )}
       </main>
 
       {/* Clean Institutional Footer */}
@@ -1781,9 +1879,18 @@ export default function App() {
         <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4 text-xs text-slate-600">
           <div className="flex items-center gap-2 font-semibold text-slate-900">
             <ShieldCheck className="w-4 h-4 text-[#064E3B]" />
-            <span>Safe Era — منصة السلامة والصحة المهنية في مصر والوطن العربي</span>
+            <span>{footerT.brand}</span>
           </div>
-          <div>الدفع المعتمد: إنستا باي (InstaPay) · المحافظ الإلكترونية (كاش)</div>
+          <div className="flex flex-wrap items-center gap-4">
+            <span>{footerT.payments}</span>
+            <button
+              type="button"
+              onClick={() => navigateToPath('/verify')}
+              className="text-[#064E3B] font-bold hover:underline cursor-pointer"
+            >
+              {footerT.verifyLink}
+            </button>
+          </div>
         </div>
       </footer>
 

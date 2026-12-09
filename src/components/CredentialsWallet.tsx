@@ -52,6 +52,8 @@ import { MembershipCardVisual } from './MembershipCardVisual';
 import { CertificateEngine, type CertificateData } from './CertificateEngine';
 import { IdCardFrontEngine, type IdCardFrontData } from './IdCardFrontEngine';
 import { IdCardBackEngine } from './IdCardBackEngine';
+import type { AppLang } from '../i18n/types';
+import { UI_STRINGS } from '../i18n/ui';
 import { HELMET_STICKER_POSITIONS, STICKER_CATALOG } from '../services/stickerAssetService';
 
 interface CredentialsWalletProps {
@@ -59,6 +61,7 @@ interface CredentialsWalletProps {
   userName: string;
   userProfile?: UserProfile | null;
   founderSignatureUrl?: string | null;
+  lang?: AppLang;
   items: CatalogItem[];
   credentials: IssuedCredential[];
   attempts: QuizAttempt[];
@@ -104,6 +107,7 @@ export function CredentialsWallet({
   userName,
   userProfile,
   founderSignatureUrl,
+  lang = 'ar',
   items,
   credentials,
   attempts,
@@ -115,6 +119,7 @@ export function CredentialsWallet({
   onResumeQuiz,
   onNavigate,
 }: CredentialsWalletProps) {
+  const t = UI_STRINGS[lang]?.wallet || UI_STRINGS.ar.wallet;
   const [studyTarget, setStudyTarget] = useState<{
     item: CatalogItem;
     cred: IssuedCredential;
@@ -379,16 +384,26 @@ export function CredentialsWallet({
     <section id="wallet" className="max-w-6xl mx-auto px-4 sm:px-6 py-12 space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1.5">
+          <div className="text-xs font-bold text-[#064E3B]">{t.kicker}</div>
           <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
-            محفظة الاعتمادات والشهادات والعضوية
+            {t.title}
           </h2>
           <p className="text-sm text-slate-600 max-w-2xl">
-            تُحفظ هنا بطاقة عضويتك المهنية الموحدة في Safe Era، وجميع الشهادات الدولية واستيكرات
-            الخوذة الصادرة لك، بالإضافة إلى الاختبارات ووثائق السلامة.
+            {t.subtitle}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {user && onNavigate && (
+            <button
+              type="button"
+              onClick={() => onNavigate('/dashboard')}
+              className="px-4 py-2.5 rounded-xl border border-[#0B5D4B] text-[#0B5D4B] bg-white text-xs font-bold hover:bg-[#0B5D4B]/5 transition-colors flex items-center gap-2"
+            >
+              <ExternalLink className="w-4 h-4" />
+              <span>{t.openDashboardBtn}</span>
+            </button>
+          )}
           {user && onOpenMembershipCard && (
             <button
               type="button"
@@ -396,7 +411,7 @@ export function CredentialsWallet({
               className="px-4 py-2.5 rounded-xl bg-[#0B5D4B] text-white border border-[#C89B3C]/60 text-xs font-bold hover:bg-[#094a3c] transition-colors flex items-center gap-2"
             >
               <BadgeCheck className="w-4 h-4 text-[#F3DF99]" />
-              <span>بطاقة العضوية المهنية</span>
+              <span>{t.openMembershipBtn}</span>
             </button>
           )}
           {user && onOpenProfile && (
@@ -406,7 +421,7 @@ export function CredentialsWallet({
               className="px-4 py-2.5 rounded-xl bg-[#0F172A] text-[#E5C158] border border-[#C59B38]/40 text-xs font-bold hover:bg-slate-800 transition-colors flex items-center gap-2"
             >
               <UserCog className="w-4 h-4" />
-              <span>إدارة الملف الشخصي</span>
+              <span>{t.editProfileBtn}</span>
             </button>
           )}
         </div>
@@ -1072,14 +1087,14 @@ export function CredentialsWallet({
       {!user ? (
         <div className="bg-white border border-slate-200 rounded-xl p-10 text-center space-y-4">
           <p className="text-sm text-slate-600">
-            سجّل الدخول بحسابك لعرض بطاقة عضويتك المهنية، شهاداتك المعتمدة، واستيكرات الخوذة ووثائق السلامة المحفوظة.
+            {t.signInPromptBtn}
           </p>
           <button
             type="button"
             onClick={onSignInPrompt}
             className="px-5 py-2.5 rounded-lg bg-[#064E3B] text-white text-xs font-semibold hover:bg-[#047857]"
           >
-            تسجيل الدخول بحساب Google
+            {UI_STRINGS[lang]?.nav.signIn || 'Google Sign In'}
           </button>
         </div>
       ) : (
@@ -1087,14 +1102,13 @@ export function CredentialsWallet({
           {/* Issued Credentials Bundle */}
           <div className="space-y-4">
             <h3 className="text-lg font-bold text-slate-900">
-              الشهادات الدولية المعتمدة واستيكرات الخوذة الصادرة (
+              {t.certsTab} (
               <span className="font-mono-num">{credentials.length}</span>)
             </h3>
 
             {credentials.length === 0 ? (
               <div className="bg-white border border-slate-200 rounded-xl p-6 text-sm text-slate-600">
-                لم تصدر شهادات بعد. استمع لأي بودكاست واجتز اختباره ثم فعّل الاعتماد عبر كاش أو
-                إنستا باي لتوليد الشهادة الدولية واستيكر الخوذة وترقية بطاقة عضويتك تلقائياً.
+                {t.noCertsYet}
               </div>
             ) : (
               <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -1112,9 +1126,6 @@ export function CredentialsWallet({
                       </div>
                       <h4 className="text-base font-bold text-slate-900">{cred.itemTitle}</h4>
                       <div className="text-xs text-slate-600">{cred.specialtyTitle}</div>
-                      <div className="text-xs text-slate-500 pt-1">
-                        تشمل الحزمة: شهادة دولية معتمدة · بطاقة العضوية الموحدة · استيكر خوذة
-                      </div>
                     </div>
 
                     <div className="space-y-2">
@@ -1126,7 +1137,7 @@ export function CredentialsWallet({
                         <Award className="w-4 h-4" />
                         <BadgeCheck className="w-4 h-4" />
                         <ShieldCheck className="w-4 h-4" />
-                        <span>فتح وتحميل الحزمة الثلاثية</span>
+                        <span>{t.viewBtn}</span>
                       </button>
 
                       {(() => {
@@ -1139,7 +1150,7 @@ export function CredentialsWallet({
                             className="w-full px-4 py-2 rounded-lg bg-[#0F172A] text-[#E5C158] border border-[#C59B38]/50 text-xs font-semibold hover:bg-slate-800 flex items-center justify-center gap-1.5"
                           >
                             <BookOpenCheck className="w-4 h-4" />
-                            <span>المادة العلمية (PDF) والبطاقات المصورة</span>
+                            <span>{UI_STRINGS[lang]?.catalog.viewStudyPack || 'Study Pack'}</span>
                           </button>
                         );
                       })()}
@@ -1154,7 +1165,7 @@ export function CredentialsWallet({
           {pendingMistakeAttempts.length > 0 && (
             <div className="space-y-4">
               <h3 className="text-lg font-bold text-slate-900">
-                اختبارات بانتظار تصحيح الأخطاء (
+                {t.incompleteTab} (
                 <span className="font-mono-num">{pendingMistakeAttempts.length}</span>)
               </h3>
               <div className="grid md:grid-cols-2 gap-4">
@@ -1168,12 +1179,8 @@ export function CredentialsWallet({
                     >
                       <div>
                         <div className="text-sm font-bold text-slate-900">{item.title}</div>
-                        <div className="text-xs text-amber-800 mt-1">
-                          عدد النقاط التي تحتاج تصحيح:{' '}
-                          <span className="font-mono-num font-bold">
-                            {att.wrongQuestionIds.length}
-                          </span>{' '}
-                          · النتيجة الحالية: <span className="font-mono-num">{att.score}%</span>
+                        <div className="text-xs text-amber-800 mt-1 font-mono-num">
+                          {att.score}% · {att.wrongQuestionIds.length}
                         </div>
                       </div>
                       <button
@@ -1182,7 +1189,7 @@ export function CredentialsWallet({
                         className="px-4 py-2 rounded-lg bg-[#064E3B] text-white text-xs font-semibold hover:bg-[#047857] shrink-0 flex items-center gap-1.5"
                       >
                         <RefreshCw className="w-3.5 h-3.5" />
-                        <span>تصحيح الآن</span>
+                        <span>{t.resumeQuizBtn}</span>
                       </button>
                     </div>
                   );
@@ -1194,13 +1201,12 @@ export function CredentialsWallet({
           {/* Saved Safety Documents */}
           <div className="space-y-4">
             <h3 className="text-lg font-bold text-slate-900">
-              تحليلات المخاطر وخطط السلامة والطوارئ المحفوظة (
+              {t.docsTab} (
               <span className="font-mono-num">{safetyDocs.length}</span>)
             </h3>
             {safetyDocs.length === 0 ? (
               <div className="bg-white border border-slate-200 rounded-xl p-6 text-sm text-slate-600">
-                لم تحفظ أي تحليلات مخاطر أو خطط طوارئ بعد. استخدم المولدات الذكية أو غرفة
-                الاجتماع لحفظ وثائقك هنا.
+                {t.noDocsYet}
               </div>
             ) : (
               <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -1213,14 +1219,14 @@ export function CredentialsWallet({
                       <FileText className="w-4 h-4" />
                       <span>
                         {docItem.docType === 'emergency_plan'
-                          ? 'خطة طوارئ وإخلاء'
+                          ? 'ERP'
                           : docItem.docType === 'safety_plan'
-                            ? 'خطة سلامة وصحة مهنية'
+                            ? 'HSE Plan'
                             : docItem.docType === 'ppe'
-                              ? 'مصفوفة مهمات وقاية'
+                              ? 'PPE Matrix'
                               : docItem.docType === 'incident'
-                                ? 'تقرير تحليل حادث'
-                                : 'تحليل مخاطر JSA / HIRA'}
+                                ? 'Incident RCA'
+                                : 'JSA / HIRA'}
                       </span>
                     </div>
                     <div className="text-sm font-bold text-slate-900">{docItem.title}</div>

@@ -1,6 +1,14 @@
 import { ExternalLink, Send } from 'lucide-react';
+import type { AppLang } from '../i18n/types';
+import { UI_STRINGS } from '../i18n/ui';
 
-export function CommunitySection() {
+interface CommunitySectionProps {
+  lang?: AppLang;
+}
+
+export function CommunitySection({ lang = 'ar' }: CommunitySectionProps) {
+  const t = UI_STRINGS[lang]?.community || UI_STRINGS.ar.community;
+
   return (
     <section id="community" className="max-w-6xl mx-auto px-4 sm:px-6 py-12">
       <div className="bg-gradient-to-br from-[#064E3B] via-[#047857] to-[#0B1120] rounded-2xl p-7 sm:p-10 text-white relative overflow-hidden shadow-lg border border-emerald-900/40">
@@ -9,10 +17,12 @@ export function CommunitySection() {
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2.5 max-w-2xl">
             <h2 className="text-2xl sm:text-3xl font-bold leading-tight">
-              انضم إلى قناة <span className="ltr-inline text-[#E5C158]">Safe Era</span> الرسمية على تليجرام
+              {t.titlePrefix}{' '}
+              <span className="ltr-inline text-[#E5C158]">Safe Era</span>{' '}
+              {t.titleSuffix}
             </h2>
             <p className="text-sm sm:text-base text-slate-200 leading-relaxed">
-              تابع أحدث حلقات البودكاست المهني، وتنبيهات السلامة الميدانية، وتحديثات المعايير العالمية مباشرة عبر قناتنا الرسمية.
+              {t.desc}
             </p>
           </div>
 
@@ -23,7 +33,7 @@ export function CommunitySection() {
             className="px-6 py-3.5 rounded-xl bg-[#229ED9] hover:bg-[#1E88E5] text-white font-bold text-sm transition-colors shadow-md flex items-center justify-center gap-2.5 shrink-0 whitespace-nowrap"
           >
             <Send className="w-4 h-4" />
-            <span>الانتقال إلى قناة التليجرام</span>
+            <span>{t.btn}</span>
             <ExternalLink className="w-3.5 h-3.5 opacity-85" />
           </a>
         </div>
