@@ -2,23 +2,9 @@ import React, { useEffect, useState, useRef } from 'react';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 import { doc, getDoc, updateDoc, serverTimestamp, increment } from 'firebase/firestore';
-import { db } from '../firebase/firebase';
+import { db } from '../lib/firebase';
 import CertificateTemplate from '../components/CertificateTemplate';
 import '../styles/certificate.css';
-
-const DEMO_CERTIFICATES = {
-  'SE-2026-OSH-7742': {
-    certificateId: 'SE-2026-OSH-7742',
-    memberId: 'SE-000158',
-    studentName: 'Mohamed Ali Zain Alabedin',
-    courseName: 'Introduction to Occupational Safety & Health',
-    trainingHours: '12 Hours',
-    assessmentScore: '95%',
-    certificateLevel: 'Professional',
-    completionDate: '07 December 2026',
-    verificationStatus: 'Verified',
-  },
-};
 
 export default function CertificateGenerator({ certificateId: propCertId, onNavigate }) {
   // Read certificateId from prop or window location
@@ -60,18 +46,12 @@ export default function CertificateGenerator({ certificateId: propCertId, onNavi
 
         if (snap.exists()) {
           setCertificate({ id: snap.id, ...snap.data() });
-        } else if (DEMO_CERTIFICATES[cleanId]) {
-          setCertificate(DEMO_CERTIFICATES[cleanId]);
         } else {
           setCertificate(null);
         }
       } catch (err) {
         console.warn('Error fetching certificate:', err);
-        if (DEMO_CERTIFICATES[cleanId]) {
-          setCertificate(DEMO_CERTIFICATES[cleanId]);
-        } else {
-          setCertificate(null);
-        }
+        setCertificate(null);
       } finally {
         setLoading(false);
       }

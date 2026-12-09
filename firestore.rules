@@ -45,8 +45,9 @@ service cloud.firestore {
     // --- Entity Validation Blueprints ---
     function isValidUser(data) {
       return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'displayName', 'englishName', 'email', 'role', 'specialty', 'jobTitle', 'photoUrl', 'studentCode', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'memberId', 'displayName', 'englishName', 'email', 'role', 'specialty', 'jobTitle', 'photoUrl', 'studentCode', 'createdAt', 'updatedAt'])
         && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && (!('memberId' in data) || (data.memberId is string && data.memberId.size() >= 3 && data.memberId.size() <= 40 && data.memberId.matches('^[a-zA-Z0-9_\\-]+$')))
         && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
         && (!('englishName' in data) || data.englishName == null || (data.englishName is string && data.englishName.size() <= 120))
         && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
@@ -308,31 +309,6 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
-    function isValidSkillVerification(data) {
-      return data.keys().hasAll([
-          'verifyCode', 'userId', 'studentName', 'courseName', 'completionStatus',
-          'issueDate', 'certificateNumber', 'verificationStatus', 'courseCategory',
-          'courseCode', 'skillName', 'createdAt'
-        ])
-        && data.keys().hasOnly([
-          'verifyCode', 'userId', 'studentName', 'courseName', 'completionStatus',
-          'issueDate', 'certificateNumber', 'verificationStatus', 'courseCategory',
-          'courseCode', 'skillName', 'createdAt'
-        ])
-        && data.verifyCode is string && data.verifyCode.size() >= 2 && data.verifyCode.size() <= 80 && data.verifyCode.matches('^[a-zA-Z0-9_\\-]+$')
-        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
-        && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120
-        && data.courseName is string && data.courseName.size() >= 1 && data.courseName.size() <= 200
-        && data.completionStatus in ['TRAINED', 'COMPLETED']
-        && data.issueDate is string && data.issueDate.size() >= 2 && data.issueDate.size() <= 64
-        && data.certificateNumber is string && data.certificateNumber.size() >= 4 && data.certificateNumber.size() <= 60
-        && data.verificationStatus in ['Verified Active']
-        && data.courseCategory is string && data.courseCategory.size() >= 2 && data.courseCategory.size() <= 80
-        && data.courseCode is string && data.courseCode.size() >= 2 && data.courseCode.size() <= 40
-        && data.skillName is string && data.skillName.size() >= 2 && data.skillName.size() <= 120
-        && data.createdAt is timestamp;
-    }
-
     function isValidMember(data) {
       return data.keys().hasAll([
           'memberId', 'memberName', 'membershipLevel', 'memberSince',
@@ -385,6 +361,17 @@ service cloud.firestore {
         && (!('updatedAt' in data) || data.updatedAt is timestamp);
     }
 
+    function isValidStickerRecord(data) {
+      return data.keys().hasAll(['memberId', 'earned', 'updatedAt'])
+        && data.keys().hasOnly(['memberId', 'earned', 'userId', 'lastItemId', 'awardedItemIds', 'updatedAt'])
+        && data.memberId is string && data.memberId.size() >= 3 && data.memberId.size() <= 64 && data.memberId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.earned is list && data.earned.size() <= 9 && (data.earned.size() == 0 || data.earned[0] is string)
+        && (!('userId' in data) || data.userId == null || (data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 && data.userId.matches('^[a-zA-Z0-9_\\-]+$')))
+        && (!('lastItemId' in data) || (data.lastItemId is string && data.lastItemId.size() >= 1 && data.lastItemId.size() <= 64 && data.lastItemId.matches('^[a-zA-Z0-9_\\-]+$')))
+        && (!('awardedItemIds' in data) || (data.awardedItemIds is list && data.awardedItemIds.size() <= 20 && (data.awardedItemIds.size() == 0 || data.awardedItemIds[0] is string)))
+        && data.updatedAt is timestamp;
+    }
+
     // --- Collection Rules ---
     match /users/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
@@ -405,7 +392,8 @@ service cloud.firestore {
           (isOwner(userId)
             && incoming().role == existing().role
             && incoming().email == existing().email
-            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'englishName', 'specialty', 'jobTitle', 'photoUrl', 'studentCode', 'updatedAt']))
+            && (!('memberId' in existing()) || incoming().memberId == existing().memberId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['memberId', 'displayName', 'englishName', 'specialty', 'jobTitle', 'photoUrl', 'studentCode', 'updatedAt']))
           || isAdmin()
         );
     }
@@ -689,29 +677,6 @@ service cloud.firestore {
         && incoming().updatedAt == request.time;
     }
 
-    match /skillVerifications/{verifyId} {
-      allow get: if isValidId(verifyId);
-      allow list: if isVerifiedUser() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow create: if isVerifiedUser()
-        && isValidId(verifyId)
-        && isValidSkillVerification(incoming())
-        && incoming().verifyCode == verifyId
-        && incoming().userId == request.auth.uid
-        && incoming().createdAt == request.time;
-      allow update: if isVerifiedUser()
-        && isValidId(verifyId)
-        && isValidSkillVerification(incoming())
-        && (existing().userId == request.auth.uid || isAdmin())
-        && incoming().userId == existing().userId
-        && incoming().verifyCode == existing().verifyCode
-        && incoming().createdAt == existing().createdAt
-        && incoming().diff(existing()).affectedKeys().hasOnly([
-          'studentName', 'courseName', 'completionStatus', 'issueDate',
-          'certificateNumber', 'verificationStatus', 'courseCategory',
-          'courseCode', 'skillName'
-        ]);
-    }
-
     match /members/{memberId} {
       allow get: if isValidId(memberId);
       allow list: if isVerifiedUser() && (resource.data.userId == request.auth.uid || isAdmin());
@@ -771,9 +736,51 @@ service cloud.firestore {
     match /stickers/{memberId} {
       allow get: if isValidId(memberId);
       allow list: if isVerifiedUser() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow create, update: if isVerifiedUser()
-        && isValidId(memberId)
-        && (isAdmin() || ('userId' in incoming() && incoming().userId == request.auth.uid));
+      allow create: if isValidId(memberId)
+        && isValidStickerRecord(incoming())
+        && incoming().memberId == memberId
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isVerifiedUser()
+            && 'userId' in incoming()
+            && incoming().userId == request.auth.uid
+            && incoming().earned.size() <= 1
+            && (
+              incoming().earned.size() == 0
+              || (
+                'lastItemId' in incoming()
+                && incoming().lastItemId is string
+                && exists(/databases/$(database)/documents/issuedCredentials/$(request.auth.uid + '_' + incoming().lastItemId))
+              )
+            )
+          )
+        );
+      allow update: if isValidId(memberId)
+        && isValidStickerRecord(incoming())
+        && incoming().memberId == existing().memberId
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isVerifiedUser()
+            && 'userId' in existing()
+            && existing().userId == request.auth.uid
+            && incoming().userId == existing().userId
+            && incoming().earned.hasAll(existing().earned)
+            && incoming().earned.size() <= existing().earned.size() + 1
+            && (
+              incoming().earned.size() == existing().earned.size()
+              || (
+                'lastItemId' in incoming()
+                && incoming().lastItemId is string
+                && (!('awardedItemIds' in existing()) || !(incoming().lastItemId in existing().awardedItemIds))
+                && exists(/databases/$(database)/documents/issuedCredentials/$(request.auth.uid + '_' + incoming().lastItemId))
+              )
+            )
+          )
+        );
       allow delete: if isAdmin() && isValidId(memberId);
     }
   }

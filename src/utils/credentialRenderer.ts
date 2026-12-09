@@ -189,11 +189,15 @@ function dataUrlDownload(dataUrl: string, filename: string) {
 }
 
 export function normalizeShortStudentCode(cred: IssuedCredential): string {
+  const uidFallback = cred.userId
+    ? cred.userId.replace(/[^a-zA-Z0-9]/g, '').slice(0, 3).toUpperCase()
+    : '';
   const raw =
     cred.studentCode ||
     (typeof localStorage !== 'undefined' ? localStorage.getItem('safe_era_student_code') : '') ||
-    '821';
-  return raw.replace(/[^a-zA-Z0-9]/g, '').slice(0, 3).toUpperCase() || '821';
+    uidFallback ||
+    'USR';
+  return raw.replace(/[^a-zA-Z0-9]/g, '').slice(0, 3).toUpperCase() || 'USR';
 }
 
 export function normalizeCompositeCode(cred: IssuedCredential): string {
@@ -263,8 +267,8 @@ export function resolveCertificateData(
   })();
 
   const serialDigits = (cred.serialNumber || '').replace(/[^a-zA-Z0-9-]/g, '').toUpperCase();
-  const serialNumber = serialDigits || `SE-${year}-000158`;
-  const certificateId = `SE-${year}-OSH-${compositeCode}`;
+  const serialNumber = serialDigits || `SE-${year}-${compositeCode}`;
+  const certificateId = serialDigits || `SE-${year}-OSH-${compositeCode}`;
   const verifyUrl = `https://safe-era.com/certificate/${encodeURIComponent(certificateId)}`;
 
   const storedSignature =

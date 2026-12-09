@@ -801,7 +801,10 @@ export function CatalogSection({
           user={user}
           isAdmin={isAdmin}
           userName={userName}
-          studentCode={studentCode || '821'}
+          studentCode={
+            studentCode ||
+            (user?.uid ? user.uid.replace(/[^a-zA-Z0-9]/g, '').slice(0, 3).toUpperCase() : '')
+          }
           credential={credentialsMap[gatewayItem.id]}
           attempt={attemptsMap[gatewayItem.id]}
           entitlement={entitlementsMap[gatewayItem.id]}

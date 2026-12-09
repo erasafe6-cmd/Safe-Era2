@@ -1,6 +1,7 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   AlertTriangle,
+  Award,
   BarChart3,
   Check,
   CheckCircle2,
@@ -26,7 +27,10 @@ import {
   doc,
   getCountFromServer,
   getDoc,
+  getDocs,
   increment,
+  limit,
+  query,
   setDoc,
   updateDoc,
   writeBatch,
@@ -43,12 +47,18 @@ import {
 } from '../data/seedCatalog';
 import type {
   CourseReview,
+  IssuedCredential,
   KnowledgeInsight,
   PaymentRequest,
   PlatformStats,
+  UserProfile,
 } from '../types/platform';
 import { AdminInsightsManager } from './AdminInsightsManager';
 import { FOUNDER_SIGNATURE_STORAGE_KEY } from '../utils/credentialRenderer';
+import {
+  resolveUserMemberId,
+  syncIssuedCredentialAcrossCollections,
+} from '../utils/memberDirectory';
 import {
   db,
   handleFirestoreError,
@@ -132,6 +142,42 @@ export function AdminDashboard({
   const [editCredentialFeeEgp, setEditCredentialFeeEgp] = useState('0');
   const [savingPriceId, setSavingPriceId] = useState<string | null>(null);
   const [savingCertSignature, setSavingCertSignature] = useState(false);
+
+  // Manual Credential Issue state
+  const [directoryUsers, setDirectoryUsers] = useState<UserProfile[]>([]);
+  const [loadingDirectoryUsers, setLoadingDirectoryUsers] = useState(false);
+  const [manualUserId, setManualUserId] = useState('');
+  const [manualItemId, setManualItemId] = useState(() => items[0]?.id || '');
+  const [manualScore, setManualScore] = useState('95');
+  const [issuingManualCred, setIssuingManualCred] = useState(false);
+
+  async function loadDirectoryUsers() {
+    setLoadingDirectoryUsers(true);
+    try {
+      const snap = await getDocs(query(collection(db, 'users'), limit(150)));
+      const loaded = snap.docs
+        .map((d) => ({ uid: d.id, ...(d.data() as Omit<UserProfile, 'uid'>) }))
+        .sort((a, b) => (a.displayName || '').localeCompare(b.displayName || ''));
+      setDirectoryUsers(loaded);
+      if (!manualUserId && loaded.length > 0) {
+        setManualUserId(loaded[0].uid);
+      }
+    } catch (err) {
+      console.warn('Directory users load notice:', err);
+    } finally {
+      setLoadingDirectoryUsers(false);
+    }
+  }
+
+  useEffect(() => {
+    void loadDirectoryUsers();
+  }, []);
+
+  useEffect(() => {
+    if (!manualItemId && items.length > 0) {
+      setManualItemId(items[0].id);
+    }
+  }, [items, manualItemId]);
 
   async function handleAdminSignatureUpload(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -244,6 +290,9 @@ export function AdminDashboard({
       });
 
       let credentialIssuedNow = false;
+      let issuedCatalogMeta: CatalogItem | null = null;
+      let issuedSubProfile: Partial<UserProfile> | null = null;
+      let issuedCredPayload: IssuedCredential | null = null;
       if (decision === 'approved') {
         const entitlementId = `${reqItem.userId}_${reqItem.itemId}`;
         batch.set(doc(db, 'entitlements', entitlementId), {
@@ -274,38 +323,70 @@ export function AdminDashboard({
           } catch {
             // Fall back cleanly to payment request metadata
           }
+          issuedCatalogMeta = catalogMeta;
+          issuedSubProfile = {
+            displayName: subProfile.displayName || reqItem.userName,
+            englishName: subProfile.englishName ?? undefined,
+            photoUrl: subProfile.photoUrl ?? undefined,
+            studentCode: subProfile.studentCode,
+          };
 
-          const rawStudent = (subProfile.studentCode || reqItem.userId.slice(0, 3))
-            .replace(/[^a-zA-Z0-9]/g, '')
-            .toUpperCase()
-            .slice(0, 3) || '821';
+          const rawStudent =
+            (subProfile.studentCode || reqItem.userId.slice(0, 3))
+              .replace(/[^a-zA-Z0-9]/g, '')
+              .toUpperCase()
+              .slice(0, 3) || reqItem.userId.slice(0, 3).toUpperCase();
           const rawCourseCode =
             catalogMeta.credentialCode.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 3) ||
             'SE';
           const compositeCode = `${rawCourseCode}-${rawStudent}`;
-          const serialNumber = `SE-${new Date().getFullYear()}-${catalogMeta.id.toUpperCase()}-${reqItem.userId.slice(0, 4).toUpperCase()}`;
+          const rawCatSerial = catalogMeta.id.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 6);
+          const serialNumber = `SE-${new Date().getFullYear()}-${rawCatSerial}-${reqItem.userId.slice(0, 4).toUpperCase()}`;
 
-          const attemptScore = Number(attemptSnap.data()?.score ?? 95);
+          const attemptScore = Math.min(100, Math.max(80, Math.round(Number(attemptSnap.data()?.score ?? 95))));
           const courseEnglishTitle = getEnglishCourseTitle(catalogMeta).slice(0, 200);
           const trainingHours = getTrainingHoursValue(catalogMeta);
           const certificateLevel = getEnglishLevelLabel(catalogMeta).slice(0, 80);
+          const resolvedArabicName = (subProfile.displayName || reqItem.userName).slice(0, 120);
 
-          batch.set(doc(db, 'issuedCredentials', entitlementId), {
+          issuedCredPayload = {
+            id: entitlementId,
             userId: reqItem.userId,
-            userName: (subProfile.displayName || reqItem.userName).slice(0, 120),
-            certEnglishName: subProfile.englishName ? String(subProfile.englishName).slice(0, 120) : null,
-            userPhotoUrl: subProfile.photoUrl ? String(subProfile.photoUrl) : null,
+            userName: resolvedArabicName,
+            certEnglishName: subProfile.englishName
+              ? String(subProfile.englishName).slice(0, 120)
+              : undefined,
+            userPhotoUrl: subProfile.photoUrl ? String(subProfile.photoUrl) : undefined,
             studentCode: rawStudent,
             compositeCode,
             itemId: catalogMeta.id,
             itemTitle: catalogMeta.title,
             courseEnglishTitle,
             trainingHours,
-            assessmentScore: Math.min(100, Math.max(80, Math.round(attemptScore))),
+            assessmentScore: attemptScore,
             certificateLevel,
             category: catalogMeta.category,
             credentialCode: rawCourseCode,
             specialtyTitle: catalogMeta.specialtyTitle,
+            serialNumber,
+          };
+
+          batch.set(doc(db, 'issuedCredentials', entitlementId), {
+            userId: issuedCredPayload.userId,
+            userName: issuedCredPayload.userName,
+            certEnglishName: issuedCredPayload.certEnglishName ?? null,
+            userPhotoUrl: issuedCredPayload.userPhotoUrl ?? null,
+            studentCode: rawStudent,
+            compositeCode,
+            itemId: issuedCredPayload.itemId,
+            itemTitle: issuedCredPayload.itemTitle,
+            courseEnglishTitle,
+            trainingHours,
+            assessmentScore: attemptScore,
+            certificateLevel,
+            category: issuedCredPayload.category,
+            credentialCode: rawCourseCode,
+            specialtyTitle: issuedCredPayload.specialtyTitle,
             serialNumber,
             createdAt: serverTimestamp(),
           });
@@ -343,7 +424,23 @@ export function AdminDashboard({
 
       await batch.commit();
 
-      if (credentialIssuedNow) {
+      if (credentialIssuedNow && issuedCatalogMeta && issuedCredPayload) {
+        try {
+          await syncIssuedCredentialAcrossCollections({
+            credential: issuedCredPayload,
+            targetUser: {
+              uid: reqItem.userId,
+              displayName: issuedSubProfile?.displayName || reqItem.userName,
+              email: reqItem.userEmail,
+              photoURL: issuedSubProfile?.photoUrl || null,
+            } as User,
+            targetUserProfile: issuedSubProfile,
+            course: issuedCatalogMeta,
+            actingAdminUser: user,
+          });
+        } catch (syncErr) {
+          console.warn('Admin approval full collection sync notice:', syncErr);
+        }
         try {
           const statsRef = doc(db, 'platformStats', 'public');
           const statsSnap = await getDoc(statsRef);
@@ -371,6 +468,147 @@ export function AdminDashboard({
       }
     } finally {
       setBusyPaymentId(null);
+    }
+  }
+
+  async function handleManualCredentialIssue(e: FormEvent) {
+    e.preventDefault();
+    const targetProfile = directoryUsers.find((u) => u.uid === manualUserId);
+    const catalogMeta = items.find((i) => i.id === manualItemId);
+    if (!targetProfile || !catalogMeta) {
+      setStatusFeedback('يرجى اختيار مشترك وبرنامج تدريبي صحيح قبل الإصدار اليدوي.');
+      return;
+    }
+
+    setIssuingManualCred(true);
+    setStatusFeedback(null);
+    const credDocId = `${targetProfile.uid}_${catalogMeta.id}`;
+
+    try {
+      const credRef = doc(db, 'issuedCredentials', credDocId);
+      const existingCredSnap = await getDoc(credRef);
+
+      let credPayload: IssuedCredential;
+      let createdNew = false;
+
+      if (existingCredSnap.exists()) {
+        const existingData = existingCredSnap.data() as Omit<IssuedCredential, 'id'>;
+        credPayload = {
+          id: credDocId,
+          ...existingData,
+        };
+      } else {
+        const rawStudent =
+          (targetProfile.studentCode || targetProfile.uid.slice(0, 3))
+            .replace(/[^a-zA-Z0-9]/g, '')
+            .toUpperCase()
+            .slice(0, 3) || targetProfile.uid.slice(0, 3).toUpperCase();
+        const rawCourseCode =
+          catalogMeta.credentialCode.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 3) ||
+          'SE';
+        const compositeCode = `${rawCourseCode}-${rawStudent}`;
+        const rawCatSerial = catalogMeta.id.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 6);
+        const serialNumber = `SE-${new Date().getFullYear()}-${rawCatSerial}-${targetProfile.uid.slice(0, 4).toUpperCase()}`;
+        const clampedScore = Math.min(100, Math.max(80, Math.round(Number(manualScore) || 95)));
+        const courseEnglishTitle = getEnglishCourseTitle(catalogMeta).slice(0, 200);
+        const trainingHours = getTrainingHoursValue(catalogMeta);
+        const certificateLevel = getEnglishLevelLabel(catalogMeta).slice(0, 80);
+
+        credPayload = {
+          id: credDocId,
+          userId: targetProfile.uid,
+          userName: (targetProfile.displayName || targetProfile.email || 'Safe Era Member').slice(
+            0,
+            120,
+          ),
+          certEnglishName: targetProfile.englishName
+            ? String(targetProfile.englishName).slice(0, 120)
+            : undefined,
+          userPhotoUrl: targetProfile.photoUrl ? String(targetProfile.photoUrl) : undefined,
+          studentCode: rawStudent,
+          compositeCode,
+          itemId: catalogMeta.id,
+          itemTitle: catalogMeta.title.slice(0, 200),
+          courseEnglishTitle,
+          trainingHours,
+          assessmentScore: clampedScore,
+          certificateLevel,
+          category: catalogMeta.category,
+          credentialCode: rawCourseCode,
+          specialtyTitle: catalogMeta.specialtyTitle.slice(0, 140),
+          serialNumber,
+        };
+
+        await setDoc(credRef, {
+          userId: credPayload.userId,
+          userName: credPayload.userName,
+          certEnglishName: credPayload.certEnglishName ?? null,
+          userPhotoUrl: credPayload.userPhotoUrl ?? null,
+          studentCode: rawStudent,
+          compositeCode,
+          itemId: credPayload.itemId,
+          itemTitle: credPayload.itemTitle,
+          courseEnglishTitle,
+          trainingHours,
+          assessmentScore: clampedScore,
+          certificateLevel,
+          category: credPayload.category,
+          credentialCode: rawCourseCode,
+          specialtyTitle: credPayload.specialtyTitle,
+          serialNumber,
+          createdAt: serverTimestamp(),
+        });
+
+        await addDoc(collection(db, 'notifications'), {
+          userId: targetProfile.uid,
+          title: 'تم إصدار شهادة واعتماد مهني من الإدارة',
+          body: `تم إصدار الشهادة وكارنيه Safe Era واستيكر الخوذة لبرنامج "${catalogMeta.title}" ومزامنتها في حسابك.`,
+          type: 'credential',
+          read: false,
+          createdAt: serverTimestamp(),
+        });
+
+        try {
+          const statsRef = doc(db, 'platformStats', 'public');
+          const statsSnap = await getDoc(statsRef);
+          if (statsSnap.exists()) {
+            await updateDoc(statsRef, {
+              certificatesCount: increment(1),
+              updatedAt: serverTimestamp(),
+            });
+          }
+        } catch {
+          // Non-blocking stats increment
+        }
+        createdNew = true;
+      }
+
+      const syncResult = await syncIssuedCredentialAcrossCollections({
+        credential: credPayload,
+        targetUser: {
+          uid: targetProfile.uid,
+          displayName: targetProfile.displayName,
+          email: targetProfile.email,
+          photoURL: targetProfile.photoUrl || null,
+        } as User,
+        targetUserProfile: targetProfile,
+        course: catalogMeta,
+        actingAdminUser: user,
+      });
+
+      setStatusFeedback(
+        `${createdNew ? 'تم الإصدار اليدوي ومزامنة جميع السجلات' : 'تمت إعادة مزامنة الشهادة الحالية'}: العضو ${syncResult.memberId} · الشهادة ${syncResult.certificateId || credPayload.serialNumber}${syncResult.awardedSticker ? ` · استيكر ${syncResult.awardedSticker}` : ''} ✅`,
+      );
+    } catch (err) {
+      try {
+        handleFirestoreError(err, OperationType.WRITE, `issuedCredentials/${credDocId}`);
+      } catch (wrapped) {
+        setStatusFeedback(
+          wrapped instanceof Error ? wrapped.message : 'تعذر تنفيذ الإصدار اليدوي للشهادة.',
+        );
+      }
+    } finally {
+      setIssuingManualCred(false);
     }
   }
 
@@ -1274,6 +1512,107 @@ export function AdminDashboard({
             </table>
           </div>
         )}
+      </div>
+
+      {/* Manual Credential Issue & Full Collection Sync */}
+      <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <Award className="w-5 h-5 text-[#064E3B]" />
+              <span>الإصدار اليدوي للشهادات ومزامنة السجلات (Manual Credential Issue)</span>
+            </h3>
+            <p className="text-xs text-slate-600 mt-0.5">
+              إصدار شهادة واعتماد مباشر لأي مشترك مع إنشاء سجل certificates ومزامنة الاستيكر وعضوية members تلقائياً.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={loadingDirectoryUsers}
+            onClick={() => void loadDirectoryUsers()}
+            className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-1.5"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loadingDirectoryUsers ? 'animate-spin' : ''}`} />
+            <span>تحديث قائمة الأعضاء ({directoryUsers.length})</span>
+          </button>
+        </div>
+
+        <form onSubmit={handleManualCredentialIssue} className="grid sm:grid-cols-12 gap-3 items-end">
+          <div className="sm:col-span-5">
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              المشترك المستهدف
+            </label>
+            <select
+              value={manualUserId}
+              onChange={(e) => setManualUserId(e.target.value)}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:border-[#064E3B]"
+            >
+              {directoryUsers.length === 0 ? (
+                <option value="">
+                  {loadingDirectoryUsers ? 'جارٍ تحميل المشتركين...' : 'لا يوجد مشتركين مسجلين'}
+                </option>
+              ) : (
+                directoryUsers.map((u) => {
+                  const mid = resolveUserMemberId({ uid: u.uid } as User, u) || u.uid.slice(0, 6);
+                  return (
+                    <option key={u.uid} value={u.uid}>
+                      {u.displayName || u.email} ({mid})
+                    </option>
+                  );
+                })
+              )}
+            </select>
+          </div>
+
+          <div className="sm:col-span-4">
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              البرنامج / الدورة التدريبية
+            </label>
+            <select
+              value={manualItemId}
+              onChange={(e) => setManualItemId(e.target.value)}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:border-[#064E3B]"
+            >
+              {items.map((it) => (
+                <option key={it.id} value={it.id}>
+                  {it.title}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="sm:col-span-1">
+            <label className="block text-xs font-semibold text-slate-700 mb-1">الدرجة %</label>
+            <input
+              type="number"
+              min={80}
+              max={100}
+              value={manualScore}
+              onChange={(e) => setManualScore(e.target.value)}
+              className="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-xs font-mono-num focus:outline-none focus:border-[#064E3B]"
+            />
+          </div>
+
+          <div className="sm:col-span-2">
+            <button
+              type="submit"
+              disabled={issuingManualCred || !manualUserId || !manualItemId}
+              className="w-full px-4 py-2 rounded-lg bg-[#064E3B] text-white text-xs font-bold hover:bg-[#047857] disabled:opacity-50 flex items-center justify-center gap-1.5"
+            >
+              {issuingManualCred ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>جارٍ الإصدار...</span>
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>إصدار ومزامنة</span>
+                </>
+              )}
+            </button>
+          </div>
+        </form>
       </div>
 
       {/* Create New Episode or Technical Course + Telegram Sync */}

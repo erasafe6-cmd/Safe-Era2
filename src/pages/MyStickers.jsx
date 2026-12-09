@@ -1,33 +1,71 @@
 import React, { useEffect, useState } from 'react';
-import { doc, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore';
-import { db } from '../firebase/firebase';
+import { doc, onSnapshot } from 'firebase/firestore';
+import { auth, db, onAuthStateChanged } from '../lib/firebase';
 import { STICKER_CATALOG, stickerAssets, normalizeEarnedStickerKeys } from '../services/stickerAssetService';
+import { resolveMembershipLevelFromStickers } from '../services/membershipLevelService';
+import { resolveMemberIdFromFirestore, sanitizeMemberId } from '../utils/memberDirectory';
 import '../styles/myStickers.css';
 
-const DEFAULT_STICKER_DOC = {
-  memberId: 'SE-000158',
-  earned: ['general-safety', 'fire-safety', 'working-at-height'],
-};
-
-export default function MyStickers({ memberId = 'SE-000158', onNavigate = (path) => { if(typeof window !== 'undefined') window.location.href = path; } }) {
-  // Read memberId from prop, or URL query ?memberId=..., or fallback to default
-  const resolvedMemberId = (() => {
-    if (memberId && memberId !== 'SE-000158') return memberId;
+export default function MyStickers({
+  memberId,
+  onNavigate = (path) => {
+    if (typeof window !== 'undefined') window.location.href = path;
+  },
+}) {
+  const explicitMemberId = (() => {
     if (typeof window !== 'undefined') {
+      const pathMatch = window.location.pathname.match(/\/my-stickers\/([a-zA-Z0-9_\-]+)/i);
+      if (pathMatch && pathMatch[1]) {
+        const cleaned = sanitizeMemberId(decodeURIComponent(pathMatch[1]));
+        if (cleaned) return cleaned;
+      }
       const params = new URLSearchParams(window.location.search);
       const queryId = params.get('memberId') || params.get('id');
-      if (queryId) return queryId;
+      if (queryId) {
+        const cleaned = sanitizeMemberId(queryId);
+        if (cleaned) return cleaned;
+      }
     }
-    return memberId || DEFAULT_STICKER_DOC.memberId;
+    return memberId ? sanitizeMemberId(memberId) : '';
   })();
 
-  const cleanMemberId = String(resolvedMemberId).trim().replace(/[^a-zA-Z0-9_\-]/g, '') || 'SE-000158';
+  const [authResolvedId, setAuthResolvedId] = useState('');
+  const [authChecked, setAuthChecked] = useState(Boolean(explicitMemberId));
 
-  const [earnedKeys, setEarnedKeys] = useState(DEFAULT_STICKER_DOC.earned);
+  useEffect(() => {
+    if (explicitMemberId) {
+      setAuthResolvedId('');
+      setAuthChecked(true);
+      return;
+    }
+
+    const unsubAuth = onAuthStateChanged(auth, async (fbUser) => {
+      if (!fbUser) {
+        setAuthResolvedId('');
+        setAuthChecked(true);
+        return;
+      }
+      const resolved = await resolveMemberIdFromFirestore(fbUser);
+      setAuthResolvedId(resolved || '');
+      setAuthChecked(true);
+    });
+
+    return () => unsubAuth();
+  }, [explicitMemberId]);
+
+  const cleanMemberId = explicitMemberId || authResolvedId;
+
+  const [earnedKeys, setEarnedKeys] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('all'); // 'all' | 'earned' | 'locked'
 
   useEffect(() => {
+    if (!cleanMemberId) {
+      setEarnedKeys([]);
+      setLoading(!authChecked);
+      return;
+    }
+
     setLoading(true);
     const docRef = doc(db, 'stickers', cleanMemberId);
 
@@ -39,29 +77,29 @@ export default function MyStickers({ memberId = 'SE-000158', onNavigate = (path)
           if (Array.isArray(data.earned)) {
             setEarnedKeys(normalizeEarnedStickerKeys(data.earned));
           } else {
-            setEarnedKeys(DEFAULT_STICKER_DOC.earned);
+            setEarnedKeys([]);
           }
         } else {
-          // If record does not exist in Firestore yet, show default sample
-          setEarnedKeys(DEFAULT_STICKER_DOC.earned);
+          setEarnedKeys([]);
         }
         setLoading(false);
       },
       (err) => {
         console.warn('Firestore stickers query notice:', err);
-        setEarnedKeys(DEFAULT_STICKER_DOC.earned);
+        setEarnedKeys([]);
         setLoading(false);
       }
     );
 
     return () => unsubscribe();
-  }, [cleanMemberId]);
+  }, [cleanMemberId, authChecked]);
 
   // Metrics calculation
   const normalizedEarnedKeys = normalizeEarnedStickerKeys(earnedKeys);
   const totalStickers = STICKER_CATALOG.length; // 9
   const earnedCount = normalizedEarnedKeys.length;
   const progressPercent = Math.round((earnedCount / totalStickers) * 100);
+  const unifiedLevel = resolveMembershipLevelFromStickers(earnedCount);
 
   const earnedList = STICKER_CATALOG.filter((s) => normalizedEarnedKeys.includes(s.key));
   const lockedList = STICKER_CATALOG.filter((s) => !normalizedEarnedKeys.includes(s.key));
@@ -120,7 +158,13 @@ export default function MyStickers({ memberId = 'SE-000158', onNavigate = (path)
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem' }}>
             <button
               type="button"
-              onClick={() => handleNavigate('/skill-passport')}
+              onClick={() =>
+                handleNavigate(
+                  cleanMemberId
+                    ? `/skill-passport/${encodeURIComponent(cleanMemberId)}`
+                    : '/skill-passport'
+                )
+              }
               className="btn-cert-primary"
               style={{ padding: '0.5rem 1rem', fontSize: '0.8125rem' }}
             >
@@ -141,6 +185,40 @@ export default function MyStickers({ memberId = 'SE-000158', onNavigate = (path)
 
       {/* Main Container */}
       <main className="stickers-main">
+        {!cleanMemberId && authChecked && (
+          <div
+            style={{
+              backgroundColor: '#FFFFFF',
+              border: '1px solid #CBD5E1',
+              borderRadius: '0.875rem',
+              padding: '1.25rem 1.5rem',
+              marginBottom: '1rem',
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '1rem',
+            }}
+          >
+            <div>
+              <div style={{ fontSize: '0.9375rem', fontWeight: 800, color: '#0F172A' }}>
+                No Active Member Profile Selected
+              </div>
+              <div style={{ fontSize: '0.8125rem', color: '#475569', marginTop: '0.25rem' }}>
+                Sign in with your Safe Era account or open your member dashboard to view your verified safety stickers.
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => handleNavigate('/dashboard')}
+              className="btn-cert-primary"
+              style={{ padding: '0.5rem 1rem', fontSize: '0.8125rem' }}
+            >
+              Open Member Dashboard
+            </button>
+          </div>
+        )}
+
         {/* Progress Summary Card */}
         <div className="stickers-progress-card">
           <div className="stickers-progress-header">
@@ -150,7 +228,9 @@ export default function MyStickers({ memberId = 'SE-000158', onNavigate = (path)
                 Professional competencies verified and accredited on industrial work sites.
               </div>
             </div>
-            <div className="stickers-member-tag">Member: {cleanMemberId}</div>
+            <div className="stickers-member-tag">
+              Member: {cleanMemberId || 'Sign In Required'} · {unifiedLevel.title}
+            </div>
           </div>
 
           {/* Big Metrics Stats */}

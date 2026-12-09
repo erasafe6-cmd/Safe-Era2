@@ -34,6 +34,8 @@ import {
   type User,
 } from '../lib/firebase';
 import type { IssuedCredential, UserProfile } from '../types/platform';
+import { mapCredentialsToEarnedStickerKeys } from '../services/courseStickerMapping';
+import { resolveMembershipLevelFromStickers } from '../services/membershipLevelService';
 
 interface SubscriberProfileModalProps {
   open: boolean;
@@ -150,7 +152,7 @@ export function SubscriberProfileModal({
     const cleanJobTitle = jobTitle.trim().slice(0, 120);
     const cleanSpecialty = (specialty.trim() || 'السلامة والصحة المهنية').slice(0, 120);
     const cleanPhoto = photoUrl.trim();
-    const cleanStudentCode = (studentCode || profile?.studentCode || '821')
+    const cleanStudentCode = (studentCode || profile?.studentCode || user.uid.slice(0, 6))
       .replace(/[^a-zA-Z0-9]/g, '')
       .slice(0, 10)
       .toUpperCase();
@@ -266,6 +268,8 @@ export function SubscriberProfileModal({
   const hasEnglish = englishName.trim().length >= 2;
   const hasPhoto = Boolean(photoUrl);
   const completedCount = [hasArabic, hasEnglish, hasPhoto].filter(Boolean).length;
+  const mappedStickersCount = mapCredentialsToEarnedStickerKeys(credentials).length;
+  const unifiedLevel = resolveMembershipLevelFromStickers(mappedStickersCount);
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
@@ -346,8 +350,13 @@ export function SubscriberProfileModal({
                     {englishName.trim() || 'FULL NAME IN ENGLISH'}
                   </div>
                 </div>
-                <div className="px-3 py-1.5 rounded-lg bg-[#0F172A] text-[#E5C158] text-xs font-mono-num font-bold ltr-inline">
-                  ID: {studentCode}
+                <div className="flex flex-col items-end gap-1">
+                  <div className="px-3 py-1 rounded-lg bg-[#0F172A] text-[#E5C158] text-xs font-mono-num font-bold ltr-inline">
+                    ID: {studentCode}
+                  </div>
+                  <div className="px-2.5 py-0.5 rounded-md bg-[#0B5D4B]/10 border border-[#0B5D4B]/30 text-[#0B5D4B] text-[10px] font-bold ltr-inline">
+                    {unifiedLevel.title} · {mappedStickersCount}/9 Stickers
+                  </div>
                 </div>
               </div>
 

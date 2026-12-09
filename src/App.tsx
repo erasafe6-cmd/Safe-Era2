@@ -93,7 +93,7 @@ import CertificateGenerator from './pages/CertificateGenerator.jsx';
 import MyStickers from './pages/MyStickers.jsx';
 import SkillPassport from './pages/SkillPassport.jsx';
 import MemberDashboard from './pages/MemberDashboard';
-import { syncUserMemberRecord } from './utils/memberDirectory';
+import { resolveUserMemberId, syncUserMemberRecord } from './utils/memberDirectory';
 import { STICKER_CATALOG } from './services/stickerAssetService';
 
 const PENDING_DRAFT_KEY = 'safe_era_pending_profile_draft';
@@ -198,7 +198,7 @@ export default function App() {
       localStorage.setItem('safe_era_student_code', rand);
       return rand;
     } catch {
-      return '821';
+      return '';
     }
   });
 
@@ -1245,9 +1245,10 @@ export default function App() {
   const memberVerifyRouteMatch = routePath.match(/^\/member\/([a-zA-Z0-9_\-]+)\/?$/);
   const certRouteMatch = routePath.match(/^\/certificate\/([a-zA-Z0-9_\-]+)\/?$/);
   const certGenRouteMatch = routePath.match(/^\/certificate-generator\/([a-zA-Z0-9_\-]+)\/?$/);
-  const myStickersRouteMatch = routePath.match(/^\/my-stickers\/?$/);
-  const skillPassportRouteMatch = routePath.match(/^\/skill-passport\/?$/);
+  const myStickersRouteMatch = routePath.match(/^\/my-stickers(?:\/([a-zA-Z0-9_\-]+))?\/?$/);
+  const skillPassportRouteMatch = routePath.match(/^\/skill-passport(?:\/([a-zA-Z0-9_\-]+))?\/?$/);
   const dashboardRouteMatch = routePath.match(/^\/dashboard(?:\/([a-zA-Z0-9_\-]+))?\/?$/);
+  const authenticatedMemberId = resolveUserMemberId(user, userProfile, credentials);
 
   if (dashboardRouteMatch) {
     return (
@@ -1274,7 +1275,7 @@ export default function App() {
   if (myStickersRouteMatch) {
     return (
       <MyStickers
-        memberId="SE-000158"
+        memberId={myStickersRouteMatch[1] || authenticatedMemberId || undefined}
         onNavigate={navigateToPath}
       />
     );
@@ -1283,7 +1284,7 @@ export default function App() {
   if (skillPassportRouteMatch) {
     return (
       <SkillPassport
-        memberId="SE-000158"
+        memberId={skillPassportRouteMatch[1] || authenticatedMemberId || undefined}
         onNavigate={navigateToPath}
       />
     );
@@ -1879,13 +1880,6 @@ export default function App() {
             setQuizItem(null);
             setActiveCredential(cred);
             showToast('تم إصدار الشهادة وكارنيه الاعتماد واستيكر الخوذة معاً.');
-            const nextCreds = [...credentials.filter((c) => c.id !== cred.id), cred];
-            void syncUserMemberRecord({
-              user,
-              userProfile,
-              credentials: nextCreds,
-              attempts,
-            }).catch((err) => console.warn('Member sync notice:', err));
           }}
         />
       )}

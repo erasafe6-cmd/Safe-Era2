@@ -42,7 +42,12 @@ import {
   renderMembershipCardFrontPng,
   resolveMembershipCardData,
 } from '../utils/membershipCardRenderer';
-import { saveCustomMemberRecordToFirebase, sanitizeMemberId } from '../utils/memberDirectory';
+import {
+  resolveUserMemberId,
+  saveCustomMemberRecordToFirebase,
+  sanitizeMemberId,
+} from '../utils/memberDirectory';
+import { mapCredentialsToEarnedStickerKeys } from '../services/courseStickerMapping';
 import { MembershipCardVisual } from './MembershipCardVisual';
 import { CertificateEngine, type CertificateData } from './CertificateEngine';
 import { IdCardFrontEngine, type IdCardFrontData } from './IdCardFrontEngine';
@@ -71,7 +76,7 @@ const SAMPLE_CREDENTIAL: IssuedCredential = {
   userId: 'sample',
   userName: 'محمد علي زين العابدين',
   certEnglishName: 'MOHAMED ALI ZAIN ALABEDIN',
-  studentCode: '821',
+  studentCode: 'SAMPLE',
   compositeCode: 'SE-2026-OSH-WS-S3H',
   itemId: 'fp-1',
   itemTitle: 'مقدمة شاملة في السلامة والصحة المهنية (أساسيات HSE)',
@@ -176,8 +181,12 @@ export function CredentialsWallet({
     }
   }
 
-  const [idMemberName, setIdMemberName] = useState('Mohamed Ali Zain Alabedin');
-  const [idMemberId, setIdMemberId] = useState('SE-000158');
+  const resolvedMemberId = resolveUserMemberId(user, userProfile, credentials);
+
+  const [idMemberName, setIdMemberName] = useState(
+    userProfile?.englishName || userProfile?.displayName || 'Mohamed Ali Zain Alabedin',
+  );
+  const [idMemberId, setIdMemberId] = useState(resolvedMemberId);
   const [idMemberSince, setIdMemberSince] = useState('2026');
   const [idIssueDate, setIdIssueDate] = useState('07 December 2026');
   const [idMembershipLevel, setIdMembershipLevel] = useState<MemberLevelTitle>(
@@ -190,8 +199,8 @@ export function CredentialsWallet({
   const [idSavingFirebase, setIdSavingFirebase] = useState(false);
   const [idFirebaseNotice, setIdFirebaseNotice] = useState<string | null>(null);
   const [idCardData, setIdCardData] = useState<IdCardFrontData & { issue_date: string }>({
-    member_name: 'Mohamed Ali Zain Alabedin',
-    member_id: 'SE-000158',
+    member_name: userProfile?.englishName || userProfile?.displayName || 'Mohamed Ali Zain Alabedin',
+    member_id: resolvedMemberId,
     member_since: '2026',
     membership_level: 'Certified Professional',
     status: 'Active',
@@ -199,10 +208,16 @@ export function CredentialsWallet({
     issue_date: '07 December 2026',
   });
 
+  useEffect(() => {
+    if (!resolvedMemberId) return;
+    setIdMemberId((prev) => prev || resolvedMemberId);
+    setIdCardData((prev) => (prev.member_id ? prev : { ...prev, member_id: resolvedMemberId }));
+  }, [resolvedMemberId]);
+
   function handleGenerateIdCardFront() {
     setIdCardData({
       member_name: idMemberName.trim() || 'Mohamed Ali Zain Alabedin',
-      member_id: sanitizeMemberId(idMemberId || 'SE-000158'),
+      member_id: sanitizeMemberId(idMemberId || resolvedMemberId),
       member_since: idMemberSince.trim() || '2026',
       membership_level: idMembershipLevel || 'Certified Professional',
       status: idStatus.trim() || 'Active',
@@ -261,9 +276,15 @@ export function CredentialsWallet({
     }
     setIdSavingFirebase(true);
     setIdFirebaseNotice(null);
+    const sanitizedTargetId = sanitizeMemberId(idMemberId || resolvedMemberId);
+    if (!sanitizedTargetId) {
+      setIdSavingFirebase(false);
+      setIdFirebaseNotice('يرجى إدخال رقم عضوية صالح (3 أحرف على الأقل مثل SE-...) قبل الحفظ.');
+      return;
+    }
     const nextData = {
       member_name: idMemberName.trim() || 'Mohamed Ali Zain Alabedin',
-      member_id: sanitizeMemberId(idMemberId || 'SE-000158'),
+      member_id: sanitizedTargetId,
       member_since: idMemberSince.trim() || '2026',
       membership_level: idMembershipLevel || 'Certified Professional',
       status: idStatus,
@@ -273,6 +294,7 @@ export function CredentialsWallet({
     setIdCardData(nextData);
 
     try {
+      const mappedStickers = mapCredentialsToEarnedStickerKeys(credentials);
       await saveCustomMemberRecordToFirebase({
         user,
         memberId: nextData.member_id,
@@ -282,8 +304,9 @@ export function CredentialsWallet({
         issueDate: nextData.issue_date,
         status: nextData.status,
         profilePhoto: nextData.photo_url,
-        certificateCount: Math.max(12, credentials.length),
-        stickerCount: 8,
+        certificateCount: credentials.length,
+        stickerCount: mappedStickers.length,
+        earnedStickerIds: mappedStickers,
       });
       setIdFirebaseNotice(`تم حفظ بطاقة العضوية (${nextData.member_id}) في Firebase بنجاح.`);
     } catch (err) {
@@ -309,7 +332,7 @@ export function CredentialsWallet({
         overrideEnglishName: 'Mohamed Ali Zain Alabedin',
         overridePhotoUrl: samplePhotoSvg,
         overrideTier: 'certified_professional',
-        overrideMemberId: 'SE-000158',
+        overrideMemberId: 'SE-SAMPLE',
       }),
       memberSinceYear: '2026',
       issueDateEnglish: '07 December 2026',
@@ -452,10 +475,10 @@ export function CredentialsWallet({
               </h3>
               <p className="text-xs text-slate-600">
                 {userMembershipData.tierId === 'safety_learner'
-                  ? `لترقية عضويتك إلى Certified Professional: أكمل مساراً واحداً واحصل على أول شهادة معتمدة (${userMembershipData.certificatesCount}/1).`
+                  ? `لترقية عضويتك إلى Certified Professional: اجمع ٣ استيكرات سلامة معتمدة (${userMembershipData.earnedStickersCount}/3 استيكرات).`
                   : userMembershipData.tierId === 'certified_professional'
-                    ? `لترقية عضويتك إلى Safety Expert: أتمم ٣ مسارات تعليمية واحصل على ٥ شهادات معتمدة (${userMembershipData.certificatesCount}/5 شهادات · ${userMembershipData.pathwaysCount}/3 مسارات).`
-                    : 'أنت في أعلى فئة عضوية مهنية (Safety Expert) مع كافة امتيازات الخبراء.'}
+                    ? `لترقية عضويتك إلى Safety Expert: اجمع ٧ استيكرات سلامة معتمدة (${userMembershipData.earnedStickersCount}/7 استيكرات).`
+                    : `أنت في أعلى فئة عضوية مهنية (Safety Expert · ${userMembershipData.earnedStickersCount}/9 استيكرات) مع كافة امتيازات الخبراء.`}
               </p>
             </div>
 
@@ -570,7 +593,7 @@ export function CredentialsWallet({
                   fitContainer
                   data={{
                     member_name: 'Mohamed Ali Zain Alabedin',
-                    member_id: 'SE-000158',
+                    member_id: 'SE-SAMPLE',
                     member_since: '2026',
                     membership_level: 'Certified Professional',
                     status: 'Active',
@@ -583,7 +606,7 @@ export function CredentialsWallet({
                 <IdCardBackEngine
                   fitContainer
                   data={{
-                    member_id: 'SE-000158',
+                    member_id: 'SE-SAMPLE',
                     membership_level: 'Certified Professional',
                     issue_date: '07 December 2026',
                     status: 'Active',
@@ -987,7 +1010,7 @@ export function CredentialsWallet({
             </button>
           </div>
 
-          {onNavigate && (
+          {onNavigate && idCardData.member_id && (
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <button
                 type="button"

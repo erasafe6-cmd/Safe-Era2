@@ -37,7 +37,7 @@ export default function MemberCardFront({
   const effectiveScale = scale !== undefined ? scale : (fitContainer ? autoScale : 1);
 
   const memberName = member?.memberName || member?.member_name || 'Mohamed Ali Zain Alabedin';
-  const memberId = member?.memberId || member?.member_id || 'SE-000158';
+  const memberId = member?.memberId || member?.member_id || '';
   const memberSince = member?.memberSince || member?.member_since || '2026';
   const status = member?.status || 'Active';
   const membershipLevel = member?.membershipLevel || member?.membership_level || 'Certified Professional';

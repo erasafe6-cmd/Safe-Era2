@@ -17,12 +17,14 @@ export default function MemberCardBack({
   const CARD_PX_W = 9 * CM_TO_PX;
   const CARD_PX_H = 6 * CM_TO_PX;
 
-  const memberId = member?.memberId || member?.member_id || 'SE-000158';
+  const memberId = member?.memberId || member?.member_id || '';
   const membershipLevel = member?.membershipLevel || member?.membership_level || 'Certified Professional';
   const issueDate = member?.issueDate || member?.issue_date || '07 December 2026';
   const status = member?.status || 'Active';
 
-  const qrTargetUrl = `https://safe-era.com/member/${encodeURIComponent(String(memberId).trim())}`;
+  const qrTargetUrl = memberId
+    ? `https://safe-era.com/member/${encodeURIComponent(String(memberId).trim())}`
+    : 'https://safe-era.com/member';
 
   useEffect(() => {
     let active = true;

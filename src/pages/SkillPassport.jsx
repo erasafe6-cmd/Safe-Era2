@@ -1,7 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { doc, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore';
-import { db } from '../firebase/firebase';
+import { doc, onSnapshot } from 'firebase/firestore';
+import { auth, db, onAuthStateChanged } from '../lib/firebase';
 import { STICKER_CATALOG, stickerAssets, normalizeEarnedStickerKeys } from '../services/stickerAssetService';
+import {
+  MEMBERSHIP_LEVEL_DEFINITIONS,
+  resolveMembershipLevelFromStickers,
+} from '../services/membershipLevelService';
+import { resolveMemberIdFromFirestore, sanitizeMemberId } from '../utils/memberDirectory';
 import '../styles/skillPassport.css';
 
 // Fixed physical coordinate mapping onto helmet-base.png (2720x1536, 16:9)
@@ -19,34 +24,67 @@ export const HELMET_STICKER_POSITIONS = {
   'risk-assessment': { left: '62%', top: '64.5%', label: 'Bottom Right' },
 };
 
-const CAREER_LEVELS = [
-  { min: 0, max: 2, title: 'Safety Learner', icon: '🌱', badge: 'Tier I — Foundational' },
-  { min: 3, max: 6, title: 'Certified Professional', icon: '⚡', badge: 'Tier II — Professional' },
-  { min: 7, max: 9, title: 'Safety Expert', icon: '🛡️', badge: 'Tier III — Expert' },
-];
-
-export default function SkillPassport({ memberId = 'SE-000158', onNavigate = (path) => { if(typeof window !== 'undefined') window.location.href = path; } }) {
-  const resolvedMemberId = (() => {
-    if (memberId && memberId !== 'SE-000158') return memberId;
+export default function SkillPassport({
+  memberId,
+  onNavigate = (path) => {
+    if (typeof window !== 'undefined') window.location.href = path;
+  },
+}) {
+  const explicitMemberId = (() => {
     if (typeof window !== 'undefined') {
+      const pathMatch = window.location.pathname.match(/\/skill-passport\/([a-zA-Z0-9_\-]+)/i);
+      if (pathMatch && pathMatch[1]) {
+        const cleaned = sanitizeMemberId(decodeURIComponent(pathMatch[1]));
+        if (cleaned) return cleaned;
+      }
       const params = new URLSearchParams(window.location.search);
       const queryId = params.get('memberId') || params.get('id');
-      if (queryId) return queryId;
+      if (queryId) {
+        const cleaned = sanitizeMemberId(queryId);
+        if (cleaned) return cleaned;
+      }
     }
-    return memberId || 'SE-000158';
+    return memberId ? sanitizeMemberId(memberId) : '';
   })();
 
-  const cleanMemberId = String(resolvedMemberId).trim().replace(/[^a-zA-Z0-9_\-]/g, '') || 'SE-000158';
+  const [authResolvedId, setAuthResolvedId] = useState('');
+  const [authChecked, setAuthChecked] = useState(Boolean(explicitMemberId));
 
-  const [earnedKeys, setEarnedKeys] = useState(['general-safety', 'fire-safety', 'working-at-height']);
+  useEffect(() => {
+    if (explicitMemberId) {
+      setAuthResolvedId('');
+      setAuthChecked(true);
+      return;
+    }
+
+    const unsubAuth = onAuthStateChanged(auth, async (fbUser) => {
+      if (!fbUser) {
+        setAuthResolvedId('');
+        setAuthChecked(true);
+        return;
+      }
+      const resolved = await resolveMemberIdFromFirestore(fbUser);
+      setAuthResolvedId(resolved || '');
+      setAuthChecked(true);
+    });
+
+    return () => unsubAuth();
+  }, [explicitMemberId]);
+
+  const cleanMemberId = explicitMemberId || authResolvedId;
+
+  const [earnedKeys, setEarnedKeys] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedSticker, setSelectedSticker] = useState(null);
-  const [savingState, setSavingState] = useState(false);
-  const [justEarnedKey, setJustEarnedKey] = useState(null);
-  const [celebrationMessage, setCelebrationMessage] = useState(null);
 
-  // Sync with Firestore collection `stickers`
+  // Read-only real-time sync with Firestore collection `stickers`
   useEffect(() => {
+    if (!cleanMemberId) {
+      setEarnedKeys([]);
+      setLoading(!authChecked);
+      return;
+    }
+
     setLoading(true);
     const docRef = doc(db, 'stickers', cleanMemberId);
 
@@ -57,84 +95,31 @@ export default function SkillPassport({ memberId = 'SE-000158', onNavigate = (pa
           const data = snap.data();
           if (Array.isArray(data.earned)) {
             setEarnedKeys(normalizeEarnedStickerKeys(data.earned));
+          } else {
+            setEarnedKeys([]);
           }
+        } else {
+          setEarnedKeys([]);
         }
         setLoading(false);
       },
       (err) => {
         console.warn('Firestore passport notice:', err);
+        setEarnedKeys([]);
         setLoading(false);
       }
     );
 
     return () => unsubscribe();
-  }, [cleanMemberId]);
+  }, [cleanMemberId, authChecked]);
 
   const normalizedEarnedKeys = normalizeEarnedStickerKeys(earnedKeys);
   const totalAvailable = STICKER_CATALOG.length; // 9
   const earnedCount = normalizedEarnedKeys.length;
   const progressPercent = Math.round((earnedCount / totalAvailable) * 100);
 
-  // Determine current Career Recognition Level
-  const currentCareerLevel =
-    CAREER_LEVELS.find((lvl) => earnedCount >= lvl.min && earnedCount <= lvl.max) ||
-    CAREER_LEVELS[0];
-
-  // Save updated sticker state to Firestore
-  const updateStickersInFirestore = async (nextKeys) => {
-    try {
-      setSavingState(true);
-      await setDoc(
-        doc(db, 'stickers', cleanMemberId),
-        {
-          memberId: cleanMemberId,
-          earned: nextKeys,
-          updatedAt: serverTimestamp(),
-        },
-        { merge: true }
-      );
-    } catch (err) {
-      console.error('Failed to sync passport stickers:', err);
-    } finally {
-      setSavingState(false);
-    }
-  };
-
-  // Toggle course completion / sticker award simulation with celebration animation
-  const handleToggleSticker = (key) => {
-    let next;
-    const isAdding = !normalizedEarnedKeys.includes(key);
-    if (!isAdding) {
-      next = normalizedEarnedKeys.filter((k) => k !== key);
-    } else {
-      next = [...normalizedEarnedKeys, key];
-      setJustEarnedKey(key);
-      const meta = STICKER_CATALOG.find((s) => s.key === key);
-      setCelebrationMessage(meta ? `🎉 New Skill Earned: ${meta.name}!` : '🎉 New Safety Sticker Applied!');
-      setTimeout(() => {
-        setJustEarnedKey(null);
-      }, 1200);
-      setTimeout(() => {
-        setCelebrationMessage(null);
-      }, 2000);
-    }
-    setEarnedKeys(next);
-    updateStickersInFirestore(next);
-  };
-
-  // Preset: Reset to New Member (Empty Helmet)
-  const handleResetToNewMember = () => {
-    const next = [];
-    setEarnedKeys(next);
-    updateStickersInFirestore(next);
-  };
-
-  // Preset: Complete All Courses
-  const handleAwardAllStickers = () => {
-    const next = STICKER_CATALOG.map((s) => s.key);
-    setEarnedKeys(next);
-    updateStickersInFirestore(next);
-  };
+  // Unified Membership Level calculation (0-2 / 3-6 / 7-9 stickers)
+  const currentCareerLevel = resolveMembershipLevelFromStickers(earnedCount);
 
   const handleNavigate = (path) => {
     if (typeof onNavigate === 'function') {
@@ -183,7 +168,13 @@ export default function SkillPassport({ memberId = 'SE-000158', onNavigate = (pa
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem' }}>
             <button
               type="button"
-              onClick={() => handleNavigate('/my-stickers')}
+              onClick={() =>
+                handleNavigate(
+                  cleanMemberId
+                    ? `/my-stickers/${encodeURIComponent(cleanMemberId)}`
+                    : '/my-stickers'
+                )
+              }
               className="btn-cert-secondary"
               style={{ padding: '0.5rem 1rem', fontSize: '0.8125rem' }}
             >
@@ -204,12 +195,48 @@ export default function SkillPassport({ memberId = 'SE-000158', onNavigate = (pa
 
       {/* Main Container */}
       <main className="passport-main">
+        {!cleanMemberId && authChecked && (
+          <div
+            style={{
+              backgroundColor: '#0F172A',
+              border: '1px solid #334155',
+              borderRadius: '0.875rem',
+              padding: '1.25rem 1.5rem',
+              marginBottom: '1rem',
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '1rem',
+            }}
+          >
+            <div>
+              <div style={{ fontSize: '0.9375rem', fontWeight: 800, color: '#FFFFFF' }}>
+                No Active Member Profile Selected
+              </div>
+              <div style={{ fontSize: '0.8125rem', color: '#94A3B8', marginTop: '0.25rem' }}>
+                Sign in with your Safe Era account or open your member dashboard to view your live Helmet Skill Passport.
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => handleNavigate('/dashboard')}
+              className="btn-cert-primary"
+              style={{ padding: '0.5rem 1rem', fontSize: '0.8125rem' }}
+            >
+              Open Member Dashboard
+            </button>
+          </div>
+        )}
+
         {/* Hero Level Banner */}
         <div className="passport-hero-banner">
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <span className="passport-level-tag">{currentCareerLevel.badge}</span>
-              <span style={{ fontSize: '0.8125rem', color: '#94A3B8' }}>Member ID: {cleanMemberId}</span>
+              <span style={{ fontSize: '0.8125rem', color: '#94A3B8' }}>
+                Member ID: {cleanMemberId || 'Sign In Required'}
+              </span>
             </div>
             <h1 style={{ fontSize: '1.875rem', fontWeight: 800, color: '#FFFFFF', margin: '0.5rem 0 0.25rem' }}>
               {currentCareerLevel.icon} {currentCareerLevel.title}
@@ -219,31 +246,19 @@ export default function SkillPassport({ memberId = 'SE-000158', onNavigate = (pa
             </p>
           </div>
 
-          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              onClick={handleResetToNewMember}
-              disabled={savingState}
-              className="btn-cert-secondary"
-              style={{ fontSize: '0.75rem' }}
-            >
-              New Member (Empty Helmet)
-            </button>
-            <button
-              type="button"
-              onClick={handleAwardAllStickers}
-              disabled={savingState}
-              className="btn-cert-gold"
-              style={{ fontSize: '0.75rem' }}
-            >
-              Safety Expert (All 9 Applied)
-            </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <span className="passport-level-tag">
+              {earnedCount} / {totalAvailable} Verified Stickers
+            </span>
+            {loading && (
+              <span style={{ fontSize: '0.75rem', color: '#94A3B8' }}>Syncing...</span>
+            )}
           </div>
         </div>
 
         {/* Two-Column Grid: Left Helmet Preview, Right Progress & Recognition */}
         <div className="passport-layout-grid">
-          {/* Left Column: Interactive 3D Helmet Preview */}
+          {/* Left Column: 3D Helmet Preview */}
           <div className="helmet-stage-card">
             <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
               <div style={{ fontSize: '0.875rem', fontWeight: 800, color: '#FFFFFF' }}>
@@ -263,25 +278,17 @@ export default function SkillPassport({ memberId = 'SE-000158', onNavigate = (pa
                 className="helmet-base-img"
               />
 
-              {/* Earned Stickers Applied At Fixed Locations */}
-              {celebrationMessage && (
-                <div className="celebration-toast">
-                  <span>{celebrationMessage}</span>
-                </div>
-              )}
-
               {STICKER_CATALOG.map((stk) => {
                 const isEarned = normalizedEarnedKeys.includes(stk.key);
                 if (!isEarned) return null;
 
                 const pos = HELMET_STICKER_POSITIONS[stk.key] || { left: '50%', top: '50%', label: 'Center' };
                 const asset = stk.assetPath || stickerAssets[stk.key];
-                const isJustEarned = stk.key === justEarnedKey;
 
                 return (
                   <div
                     key={stk.id}
-                    className={`helmet-applied-sticker ${isJustEarned ? 'just-earned' : ''}`}
+                    className="helmet-applied-sticker"
                     style={{ left: pos.left, top: pos.top }}
                     onClick={() => setSelectedSticker({ ...stk, anchorLabel: pos.label })}
                     title={`${stk.name} (${stk.code}) — ${pos.label}`}
@@ -348,7 +355,7 @@ export default function SkillPassport({ memberId = 'SE-000158', onNavigate = (pa
             )}
           </div>
 
-          {/* Right Column: Skills Recognition & Training Simulator */}
+          {/* Right Column: Verified Skills Recognition & Progression */}
           <div className="passport-panel">
             {/* Top Metrics Row */}
             <div className="passport-metrics-row">
@@ -371,9 +378,9 @@ export default function SkillPassport({ memberId = 'SE-000158', onNavigate = (pa
                 Career Recognition Progression
               </div>
               <div className="career-stages-list">
-                {CAREER_LEVELS.map((lvl, index) => {
+                {MEMBERSHIP_LEVEL_DEFINITIONS.map((lvl) => {
                   const isCurrent = currentCareerLevel.title === lvl.title;
-                  const isCompleted = earnedCount > lvl.max;
+                  const isCompleted = earnedCount > lvl.maxStickers;
 
                   return (
                     <div
@@ -386,7 +393,7 @@ export default function SkillPassport({ memberId = 'SE-000158', onNavigate = (pa
                       <div style={{ flex: 1 }}>
                         <div className="career-stage-name">{lvl.title}</div>
                         <div className="career-stage-sub">
-                          {lvl.badge} • Requires {lvl.min} - {lvl.max} stickers
+                          {lvl.badge} • Requires {lvl.minStickers} - {lvl.maxStickers} stickers
                         </div>
                       </div>
                       {isCurrent && (
@@ -400,28 +407,27 @@ export default function SkillPassport({ memberId = 'SE-000158', onNavigate = (pa
               </div>
             </div>
 
-            {/* Course Completion & Sticker Placement Simulator */}
+            {/* Verified Competency Status (Read-Only) */}
             <div className="passport-simulator-box">
               <div style={{ fontSize: '0.8125rem', fontWeight: 700, color: '#FFFFFF' }}>
-                Interactive Training Completion Simulator:
+                Verified Safety Competencies (Read-Only Registry):
               </div>
               <div style={{ fontSize: '0.6875rem', color: '#94A3B8' }}>
-                Click any competency below to simulate course completion and apply sticker to helmet:
+                Stickers are issued exclusively upon verified Course Completion, Certificate Issuance, or Admin Verification.
               </div>
 
               <div className="passport-sim-chips">
                 {STICKER_CATALOG.map((stk) => {
                   const isEarned = normalizedEarnedKeys.includes(stk.key);
                   return (
-                    <button
+                    <span
                       key={stk.key}
-                      type="button"
-                      onClick={() => handleToggleSticker(stk.key)}
                       className={`passport-sim-chip ${isEarned ? 'earned' : ''}`}
+                      style={{ cursor: 'default' }}
                     >
-                      <span>{isEarned ? '✓' : '+'}</span>
+                      <span>{isEarned ? '✓' : '🔒'}</span>
                       <span>{stk.name}</span>
-                    </button>
+                    </span>
                   );
                 })}
               </div>

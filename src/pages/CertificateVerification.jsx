@@ -1,46 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { doc, onSnapshot, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, onSnapshot, getDoc } from 'firebase/firestore';
 import QRCode from 'qrcode';
-import { db } from '../firebase/firebase';
+import { db } from '../lib/firebase';
+import { resolveMembershipLevelFromStickers } from '../services/membershipLevelService';
+import { normalizeEarnedStickerKeys } from '../services/stickerAssetService';
 import '../styles/certificateVerification.css';
-
-const DEMO_CERTIFICATES = {
-  'SE-2026-OSH-7742': {
-    certificateId: 'SE-2026-OSH-7742',
-    memberId: 'SE-000158',
-    studentName: 'Mohamed Ali Zain Alabedin',
-    courseName: 'Introduction to Occupational Safety & Health',
-    trainingHours: '12 Hours',
-    assessmentScore: '95%',
-    certificateLevel: 'Professional',
-    completionDate: '07 December 2026',
-    verificationStatus: 'Verified',
-  },
-  'SE-2026-FPWH-KQL9': {
-    certificateId: 'SE-2026-FPWH-KQL9',
-    memberId: 'SE-000158',
-    studentName: 'Mohamed Ali Zain Alabedin',
-    courseName: 'Comprehensive Introduction to Occupational Safety & Health (HSE Fundamentals)',
-    trainingHours: '12 Hours',
-    assessmentScore: '95%',
-    certificateLevel: 'Professional',
-    completionDate: '06 December 2026',
-    verificationStatus: 'Verified',
-  },
-};
-
-const DEMO_MEMBERS = {
-  'SE-000158': {
-    memberId: 'SE-000158',
-    memberName: 'Mohamed Ali Zain Alabedin',
-    membershipLevel: 'Certified Professional',
-    memberSince: '2026',
-    status: 'Active',
-    issueDate: '07 December 2026',
-    certificateCount: 12,
-    stickerCount: 8,
-  },
-};
 
 export default function CertificateVerification({ certificateId: propCertId, onNavigate }) {
   // Extract certificateId from prop, or URL path /certificate/:certificateId
@@ -61,7 +25,6 @@ export default function CertificateVerification({ certificateId: propCertId, onN
   const [errorMsg, setErrorMsg] = useState(null);
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [copiedLink, setCopiedLink] = useState(false);
-  const [seedingDemo, setSeedingDemo] = useState(false);
 
   // Fetch certificate document
   useEffect(() => {
@@ -83,30 +46,44 @@ export default function CertificateVerification({ certificateId: propCertId, onN
           const certData = { id: snap.id, ...snap.data() };
           setCert(certData);
 
-          // Fetch related member document if memberId exists
+          // Fetch related member document & stickers if memberId exists
           if (certData.memberId) {
             try {
               const cleanMemberId = String(certData.memberId).trim().replace(/[^a-zA-Z0-9_\-]/g, '');
-              const memberSnap = await getDoc(doc(db, 'members', cleanMemberId));
+              const [memberSnap, stickerSnap] = await Promise.all([
+                getDoc(doc(db, 'members', cleanMemberId)),
+                getDoc(doc(db, 'stickers', cleanMemberId)).catch(() => null),
+              ]);
+              const liveStickerCount =
+                stickerSnap && stickerSnap.exists() && Array.isArray(stickerSnap.data()?.earned)
+                  ? normalizeEarnedStickerKeys(stickerSnap.data().earned).length
+                  : null;
               if (memberSnap.exists()) {
-                setMember({ id: memberSnap.id, ...memberSnap.data() });
-              } else if (DEMO_MEMBERS[cleanMemberId]) {
-                setMember(DEMO_MEMBERS[cleanMemberId]);
+                const mData = memberSnap.data();
+                const resolvedStickerCount =
+                  liveStickerCount !== null
+                    ? liveStickerCount
+                    : Array.isArray(mData.earnedStickerIds)
+                    ? normalizeEarnedStickerKeys(mData.earnedStickerIds).length
+                    : typeof mData.stickerCount === 'number'
+                    ? mData.stickerCount
+                    : 0;
+                setMember({
+                  id: memberSnap.id,
+                  ...mData,
+                  stickerCount: resolvedStickerCount,
+                  membershipLevel: resolveMembershipLevelFromStickers(resolvedStickerCount).title,
+                });
               } else {
                 setMember(null);
               }
             } catch (memberErr) {
               console.warn('Could not fetch related member:', memberErr);
-              setMember(DEMO_MEMBERS[certData.memberId] || null);
+              setMember(null);
             }
           } else {
             setMember(null);
           }
-        } else if (DEMO_CERTIFICATES[cleanId]) {
-          // Fallback to official demo document if not yet saved in Firestore
-          const demoData = DEMO_CERTIFICATES[cleanId];
-          setCert(demoData);
-          setMember(DEMO_MEMBERS[demoData.memberId] || null);
         } else {
           setCert(null);
           setMember(null);
@@ -115,15 +92,9 @@ export default function CertificateVerification({ certificateId: propCertId, onN
       },
       (err) => {
         console.warn('Firestore certificate query note:', err);
-        if (DEMO_CERTIFICATES[cleanId]) {
-          const demoData = DEMO_CERTIFICATES[cleanId];
-          setCert(demoData);
-          setMember(DEMO_MEMBERS[demoData.memberId] || null);
-        } else {
-          setErrorMsg(err.message || 'Unable to fetch certificate record.');
-          setCert(null);
-          setMember(null);
-        }
+        setErrorMsg(err.message || 'Unable to fetch certificate record.');
+        setCert(null);
+        setMember(null);
         setLoading(false);
       }
     );
@@ -181,52 +152,6 @@ export default function CertificateVerification({ certificateId: propCertId, onN
 
   const handlePrint = () => {
     window.print();
-  };
-
-  // Seed sample certificate SE-2026-OSH-7742 and related member SE-000158
-  const handleSeedSample = async () => {
-    try {
-      setSeedingDemo(true);
-      const targetId = cleanId || 'SE-2026-OSH-7742';
-
-      // 1. Seed certificate
-      await setDoc(doc(db, 'certificates', targetId), {
-        certificateId: targetId,
-        memberId: 'SE-000158',
-        studentName: 'Mohamed Ali Zain Alabedin',
-        courseName: 'Introduction to Occupational Safety & Health',
-        trainingHours: '12 Hours',
-        assessmentScore: '95%',
-        certificateLevel: 'Professional',
-        completionDate: '07 December 2026',
-        verificationStatus: 'Verified',
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-
-      // 2. Also ensure member SE-000158 exists in members collection
-      await setDoc(
-        doc(db, 'members', 'SE-000158'),
-        {
-          memberId: 'SE-000158',
-          memberName: 'Mohamed Ali Zain Alabedin',
-          membershipLevel: 'Certified Professional',
-          memberSince: '2026',
-          issueDate: '07 December 2026',
-          status: 'Active',
-          certificateCount: 12,
-          stickerCount: 8,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        },
-        { merge: true }
-      );
-    } catch (err) {
-      console.error('Failed to seed sample certificate:', err);
-      alert('Seed failed: ' + (err.message || 'Error occurred'));
-    } finally {
-      setSeedingDemo(false);
-    }
   };
 
   // Determine status display flags
@@ -347,16 +272,6 @@ export default function CertificateVerification({ certificateId: propCertId, onN
               >
                 Return to Safe Era
               </button>
-              {cleanId === 'SE-2026-OSH-7742' && (
-                <button
-                  type="button"
-                  onClick={handleSeedSample}
-                  disabled={seedingDemo}
-                  className="btn-gold-action"
-                >
-                  {seedingDemo ? 'Creating Record...' : 'Seed Sample Certificate (Demo)'}
-                </button>
-              )}
             </div>
           </div>
         ) : (
@@ -596,7 +511,12 @@ export default function CertificateVerification({ certificateId: propCertId, onN
                         {cert.memberId}
                       </span>
                       <span>•</span>
-                      <span>{member?.membershipLevel || 'Certified Professional'}</span>
+                      <span>
+                        {member?.membershipLevel ||
+                          resolveMembershipLevelFromStickers(
+                            typeof member?.stickerCount === 'number' ? member.stickerCount : 0,
+                          ).title}
+                      </span>
                       <span>•</span>
                       <span
                         style={{

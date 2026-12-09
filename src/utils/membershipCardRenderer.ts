@@ -11,6 +11,11 @@ import type {
 } from '../types/platform';
 import { transliterateArabicNameToEnglish } from './credentialRenderer';
 import { IDCARD_BACK_CONFIG, IDCARD_FRONT_CONFIG } from '../config/idcard.config';
+import {
+  MEMBERSHIP_LEVEL_BY_ID,
+  resolveMembershipLevelFromStickers,
+} from '../services/membershipLevelService';
+import { mapCredentialsToEarnedStickerKeys } from '../services/courseStickerMapping';
 
 const LOGO_SRC = '/assets/aistudio/logo_b3db4c48.png';
 const USER_PHOTO_KEY = 'safe_era_user_photo';
@@ -24,6 +29,7 @@ export interface ResolveMembershipInput {
   overridePhotoUrl?: string | null;
   overrideTier?: MembershipTierId;
   overrideMemberId?: string;
+  overrideEarnedStickerCount?: number;
 }
 
 export interface MembershipTierMeta {
@@ -40,49 +46,37 @@ export interface MembershipTierMeta {
 
 export const MEMBERSHIP_TIER_META: Record<MembershipTierId, MembershipTierMeta> = {
   safety_learner: {
-    id: 'safety_learner',
-    levelNumber: 1,
-    label: 'Safety Learner',
-    badgeText: 'SAFETY LEARNER',
-    arabicTitle: 'المستوى الأول · متعلم سلامة (Safety Learner)',
-    description: 'Member of Safe Era Learning Community',
-    categoryLabel: 'Level 1 — Learning Community',
-    arabicRules: 'حساب مسجل ومُفعّل بالمنصة مع استكمال بيانات الهوية المهنية.',
-    privileges: [
-      'الوصول إلى الكورسات والحلقات الصوتية المجانية',
-      'الوصول إلى مركز المعرفة والتحليلات ومكتبة المواصفات العالمية',
-      'متابعة التحديثات التنظيمية الفورية وتنبيهات السلامة',
-    ],
+    id: MEMBERSHIP_LEVEL_BY_ID.safety_learner.tierId,
+    levelNumber: MEMBERSHIP_LEVEL_BY_ID.safety_learner.levelNumber,
+    label: MEMBERSHIP_LEVEL_BY_ID.safety_learner.title,
+    badgeText: MEMBERSHIP_LEVEL_BY_ID.safety_learner.badgeText,
+    arabicTitle: MEMBERSHIP_LEVEL_BY_ID.safety_learner.arabicTitle,
+    description: MEMBERSHIP_LEVEL_BY_ID.safety_learner.description,
+    categoryLabel: MEMBERSHIP_LEVEL_BY_ID.safety_learner.categoryLabel,
+    arabicRules: MEMBERSHIP_LEVEL_BY_ID.safety_learner.arabicRules,
+    privileges: MEMBERSHIP_LEVEL_BY_ID.safety_learner.privileges,
   },
   certified_professional: {
-    id: 'certified_professional',
-    levelNumber: 2,
-    label: 'Certified Professional',
-    badgeText: 'CERTIFIED PROFESSIONAL',
-    arabicTitle: 'المستوى الثاني · محترف معتمد (Certified Professional)',
-    description: 'Certified Professional Member',
-    categoryLabel: 'Level 2 — Certified Professional',
-    arabicRules: 'إتمام مسار تعليمي واحد على الأقل والحصول على شهادة معتمدة واحدة بعد اجتياز التقييم.',
-    privileges: [
-      'جميع امتيازات متعلم السلامة (Safety Learner)',
-      'شارة العضوية المهنية الذهبية المعتمدة وملف التحقق الرقمي للشهادات',
-      'أولوية الوصول للبرامج والتحديثات المهنية الجديدة والاعتراف بالمنصة',
-    ],
+    id: MEMBERSHIP_LEVEL_BY_ID.certified_professional.tierId,
+    levelNumber: MEMBERSHIP_LEVEL_BY_ID.certified_professional.levelNumber,
+    label: MEMBERSHIP_LEVEL_BY_ID.certified_professional.title,
+    badgeText: MEMBERSHIP_LEVEL_BY_ID.certified_professional.badgeText,
+    arabicTitle: MEMBERSHIP_LEVEL_BY_ID.certified_professional.arabicTitle,
+    description: MEMBERSHIP_LEVEL_BY_ID.certified_professional.description,
+    categoryLabel: MEMBERSHIP_LEVEL_BY_ID.certified_professional.categoryLabel,
+    arabicRules: MEMBERSHIP_LEVEL_BY_ID.certified_professional.arabicRules,
+    privileges: MEMBERSHIP_LEVEL_BY_ID.certified_professional.privileges,
   },
   safety_expert: {
-    id: 'safety_expert',
-    levelNumber: 3,
-    label: 'Safety Expert',
-    badgeText: 'SAFETY EXPERT',
-    arabicTitle: 'المستوى الثالث · خبير سلامة (Safety Expert)',
-    description: 'Advanced Professional Safety Member',
-    categoryLabel: 'Level 3 — Safety Expert',
-    arabicRules: 'إتمام ٣ مسارات تعليمية مختلفة والحصول على ٥ شهادات معتمدة على الأقل.',
-    privileges: [
-      'جميع امتيازات المحترف المعتمد (Certified Professional)',
-      'شارة خبير السلامة الحصرية باللونين الأسود والذهبي وحالة عضو مميز',
-      'وصول مبكر للمزايا المتقدمة والاعتراف المهني داخل مجتمع الخبراء',
-    ],
+    id: MEMBERSHIP_LEVEL_BY_ID.safety_expert.tierId,
+    levelNumber: MEMBERSHIP_LEVEL_BY_ID.safety_expert.levelNumber,
+    label: MEMBERSHIP_LEVEL_BY_ID.safety_expert.title,
+    badgeText: MEMBERSHIP_LEVEL_BY_ID.safety_expert.badgeText,
+    arabicTitle: MEMBERSHIP_LEVEL_BY_ID.safety_expert.arabicTitle,
+    description: MEMBERSHIP_LEVEL_BY_ID.safety_expert.description,
+    categoryLabel: MEMBERSHIP_LEVEL_BY_ID.safety_expert.categoryLabel,
+    arabicRules: MEMBERSHIP_LEVEL_BY_ID.safety_expert.arabicRules,
+    privileges: MEMBERSHIP_LEVEL_BY_ID.safety_expert.privileges,
   },
 };
 
@@ -122,29 +116,40 @@ function toMemberTitleCase(name: string): string {
 export function resolveMembershipTier(
   credentials: IssuedCredential[] = [],
   _attempts: QuizAttempt[] = [],
+  earnedStickerCountOverride?: number,
 ): {
   tierId: MembershipTierId;
   certificatesCount: number;
   pathwaysCount: number;
+  earnedStickersCount: number;
 } {
   const uniqueItemIds = new Set(credentials.map((c) => c.itemId || c.id));
   const certificatesCount = uniqueItemIds.size;
   const pathwaysCount = new Set(credentials.map((c) => c.category)).size;
+  const earnedStickersCount =
+    typeof earnedStickerCountOverride === 'number'
+      ? Math.max(0, Math.min(9, Math.floor(earnedStickerCountOverride)))
+      : mapCredentialsToEarnedStickerKeys(credentials).length;
 
-  if (certificatesCount >= 5 && pathwaysCount >= 3) {
-    return { tierId: 'safety_expert', certificatesCount, pathwaysCount };
-  }
-  if (certificatesCount >= 1) {
-    return { tierId: 'certified_professional', certificatesCount, pathwaysCount };
-  }
-  return { tierId: 'safety_learner', certificatesCount, pathwaysCount };
+  const unifiedLevel = resolveMembershipLevelFromStickers(earnedStickersCount);
+
+  return {
+    tierId: unifiedLevel.tierId,
+    certificatesCount,
+    pathwaysCount,
+    earnedStickersCount,
+  };
 }
 
 export function resolveMembershipCardData(input: ResolveMembershipInput): MembershipCardData {
   const credentials = input.credentials || [];
   const attempts = input.attempts || [];
 
-  const tierInfo = resolveMembershipTier(credentials, attempts);
+  const tierInfo = resolveMembershipTier(
+    credentials,
+    attempts,
+    input.overrideEarnedStickerCount,
+  );
   const tierId: MembershipTierId = input.overrideTier || tierInfo.tierId;
   const meta = MEMBERSHIP_TIER_META[tierId];
 
@@ -166,19 +171,23 @@ export function resolveMembershipCardData(input: ResolveMembershipInput): Member
       : transliterateArabicNameToEnglish(fallbackArabic),
   );
 
+  const storedStudentCode =
+    input.user && typeof localStorage !== 'undefined'
+      ? localStorage.getItem('safe_era_student_code') || ''
+      : '';
   const rawCode = (
     input.userProfile?.studentCode ||
     credentials[0]?.studentCode ||
-    (typeof localStorage !== 'undefined' ? localStorage.getItem('safe_era_student_code') : '') ||
+    storedStudentCode ||
     input.user?.uid?.slice(0, 3) ||
-    '821'
+    ''
   )
     .replace(/[^a-zA-Z0-9]/g, '')
     .toUpperCase()
     .slice(0, 6);
 
-  const paddedCode = rawCode.padStart(6, '0');
-  const memberId = input.overrideMemberId || `SE-${paddedCode}`;
+  const paddedCode = rawCode ? rawCode.padStart(6, '0') : '';
+  const memberId = input.overrideMemberId || (paddedCode ? `SE-${paddedCode}` : '');
 
   const earliestCredYear = credentials
     .map((c) => extractYearFromTimestamp(c.createdAt))
@@ -228,6 +237,7 @@ export function resolveMembershipCardData(input: ResolveMembershipInput): Member
     photoUrl,
     certificatesCount: tierInfo.certificatesCount,
     pathwaysCount: tierInfo.pathwaysCount,
+    earnedStickersCount: tierInfo.earnedStickersCount,
     memberBenefits: CARD_BACK_BENEFITS,
   };
 }

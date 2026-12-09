@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   BadgeCheck,
   CheckCircle2,
@@ -10,7 +10,8 @@ import {
   UserCog,
   X,
 } from 'lucide-react';
-import type { User } from '../lib/firebase';
+import { doc, onSnapshot } from 'firebase/firestore';
+import { db, type User } from '../lib/firebase';
 import type {
   IssuedCredential,
   MembershipTierId,
@@ -25,6 +26,8 @@ import {
   resolveMembershipCardData,
 } from '../utils/membershipCardRenderer';
 import { MembershipCardVisual } from './MembershipCardVisual';
+import { normalizeEarnedStickerKeys } from '../services/stickerAssetService';
+import { resolveUserMemberId } from '../utils/memberDirectory';
 
 interface MembershipCardModalProps {
   open: boolean;
@@ -55,6 +58,29 @@ export function MembershipCardModal({
 }: MembershipCardModalProps) {
   const [side, setSide] = useState<'front' | 'back'>('front');
   const [downloading, setDownloading] = useState<string | null>(null);
+  const [stickerKeys, setStickerKeys] = useState<string[] | null>(null);
+
+  const resolvedMemberId = resolveUserMemberId(user, userProfile, credentials);
+
+  useEffect(() => {
+    if (!open || !resolvedMemberId) {
+      setStickerKeys(null);
+      return;
+    }
+    const unsub = onSnapshot(
+      doc(db, 'stickers', resolvedMemberId),
+      (snap) => {
+        if (snap.exists()) {
+          const data = snap.data() as { earned?: unknown };
+          setStickerKeys(normalizeEarnedStickerKeys(data.earned));
+        } else {
+          setStickerKeys(null);
+        }
+      },
+      () => {},
+    );
+    return () => unsub();
+  }, [open, resolvedMemberId]);
 
   if (!open) return null;
 
@@ -63,6 +89,7 @@ export function MembershipCardModal({
     userProfile,
     credentials,
     attempts,
+    overrideEarnedStickerCount: stickerKeys !== null ? stickerKeys.length : undefined,
   });
 
   const activeTierMeta = MEMBERSHIP_TIER_META[membershipData.tierId];
@@ -186,7 +213,7 @@ export function MembershipCardModal({
               <span>{downloading === 'back_png' ? 'جارٍ التحميل...' : 'تحميل الوجه الخلفي PNG'}</span>
             </button>
 
-            {onNavigate && (
+            {onNavigate && membershipData.memberId && (
               <>
                 <button
                   type="button"
@@ -229,9 +256,8 @@ export function MembershipCardModal({
               </span>{' '}
               شهادة معتمدة ·{' '}
               <span className="font-mono-num font-bold text-[#0B5D4B]">
-                {membershipData.pathwaysCount}
-              </span>{' '}
-              مسار تعليمي
+                {activeTierMeta.label}
+              </span>
             </div>
           </div>
 
@@ -288,8 +314,8 @@ export function MembershipCardModal({
           </div>
 
           <div className="text-[11px] text-slate-500">
-            * الترقية بين المستويات تلقائية فور استيفاء الشهادات والمسارات، وتبقى بطاقة عضويتك
-            الوحيدة محدثة بنفس الرقم التعريفي <span className="font-mono-num font-bold ltr-inline">{membershipData.memberId}</span>{' '}
+            * الترقية بين المستويات موحدة وتعتمد على عدد استيكرات المهارات المعتمدة (0–2 Safety Learner · 3–6 Certified Professional · 7–9 Safety Expert)، وتبقى بطاقة عضويتك محدثة بنفس الرقم التعريفي{' '}
+            <span className="font-mono-num font-bold ltr-inline">{membershipData.memberId}</span>{' '}
             ({activeTierMeta.label}).
           </div>
         </div>

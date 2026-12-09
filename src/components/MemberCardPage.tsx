@@ -26,7 +26,9 @@ import {
   downloadCustomIdCardFrontAndBackPdf,
   downloadCustomIdCardFrontPng,
 } from '../utils/membershipCardRenderer';
-import { saveCustomMemberRecordToFirebase, sanitizeMemberId } from '../utils/memberDirectory';
+import { sanitizeMemberId } from '../utils/memberDirectory';
+import { resolveMembershipLevelFromStickers } from '../services/membershipLevelService';
+import { normalizeEarnedStickerKeys } from '../services/stickerAssetService';
 
 interface MemberCardPageProps {
   memberId: string;
@@ -43,6 +45,7 @@ export function MemberCardPage({
 }: MemberCardPageProps) {
   const cleanId = sanitizeMemberId(memberId);
   const [member, setMember] = useState<MemberRecord | null>(null);
+  const [stickerKeys, setStickerKeys] = useState<string[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [exporting, setExporting] = useState<'front_png' | 'back_png' | 'pdf' | null>(null);
@@ -51,9 +54,15 @@ export function MemberCardPage({
   const admin = isUserAdmin(user);
 
   useEffect(() => {
+    if (!cleanId) {
+      setMember(null);
+      setStickerKeys(null);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setErrorMsg(null);
-    const unsub = onSnapshot(
+    const unsubMember = onSnapshot(
       doc(db, 'members', cleanId),
       (snap) => {
         if (snap.exists()) {
@@ -68,8 +77,29 @@ export function MemberCardPage({
         setLoading(false);
       },
     );
-    return () => unsub();
+    const unsubStickers = onSnapshot(
+      doc(db, 'stickers', cleanId),
+      (snap) => {
+        if (snap.exists()) {
+          const data = snap.data() as { earned?: unknown };
+          setStickerKeys(normalizeEarnedStickerKeys(data.earned));
+        } else {
+          setStickerKeys(null);
+        }
+      },
+      () => {},
+    );
+    return () => {
+      unsubMember();
+      unsubStickers();
+    };
   }, [cleanId]);
+
+  const resolvedStickerKeys =
+    stickerKeys ?? normalizeEarnedStickerKeys(member?.earnedStickerIds ?? []);
+  const unifiedMembershipLevel = resolveMembershipLevelFromStickers(
+    resolvedStickerKeys.length,
+  ).title;
 
   async function handleDownload(kind: 'front_png' | 'back_png' | 'pdf') {
     if (!member) return;
@@ -78,13 +108,13 @@ export function MemberCardPage({
       member_name: member.memberName,
       member_id: member.memberId,
       member_since: member.memberSince,
-      membership_level: member.membershipLevel,
+      membership_level: unifiedMembershipLevel,
       status: member.status,
       photo_url: member.photoUrl ?? member.profilePhoto ?? null,
     };
     const backInput = {
       member_id: member.memberId,
-      membership_level: member.membershipLevel,
+      membership_level: unifiedMembershipLevel,
       issue_date: member.issueDate,
       status: member.status,
     };
@@ -122,29 +152,6 @@ export function MemberCardPage({
       });
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Unable to update status.');
-    } finally {
-      setUpdatingStatus(false);
-    }
-  }
-
-  async function handleAdminCreateSample() {
-    if (!user || !admin) return;
-    setUpdatingStatus(true);
-    setErrorMsg(null);
-    try {
-      await saveCustomMemberRecordToFirebase({
-        user,
-        memberId: cleanId,
-        memberName: 'Mohamed Ali Zain Alabedin',
-        membershipLevel: 'Certified Professional',
-        memberSince: '2026',
-        issueDate: '07 December 2026',
-        status: 'Active',
-        certificateCount: 12,
-        stickerCount: 8,
-      });
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to save member record.');
     } finally {
       setUpdatingStatus(false);
     }
@@ -208,16 +215,7 @@ export function MemberCardPage({
             </div>
 
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-              {admin ? (
-                <button
-                  type="button"
-                  disabled={updatingStatus}
-                  onClick={() => void handleAdminCreateSample()}
-                  className="px-4 py-2.5 rounded-lg bg-[#0B5D4B] text-white text-xs font-bold hover:bg-[#094a3c] disabled:opacity-50 cursor-pointer"
-                >
-                  {updatingStatus ? 'Creating Record...' : `Create ${cleanId} in Firebase`}
-                </button>
-              ) : !user ? (
+              {!user ? (
                 <button
                   type="button"
                   onClick={onSignInPrompt}
@@ -250,7 +248,7 @@ export function MemberCardPage({
                 <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
                   <span className="font-mono-num font-bold text-slate-900">{member.memberId}</span>
                   <span aria-hidden="true">·</span>
-                  <span className="font-semibold text-[#0B5D4B]">{member.membershipLevel}</span>
+                  <span className="font-semibold text-[#0B5D4B]">{unifiedMembershipLevel}</span>
                   <span aria-hidden="true">·</span>
                   <span
                     className={`font-bold inline-flex items-center gap-1 ${
@@ -357,7 +355,7 @@ export function MemberCardPage({
                         member_name: member.memberName,
                         member_id: member.memberId,
                         member_since: member.memberSince,
-                        membership_level: member.membershipLevel,
+                        membership_level: unifiedMembershipLevel,
                         status: member.status,
                         photo_url: member.photoUrl ?? member.profilePhoto ?? null,
                       }}
@@ -379,7 +377,7 @@ export function MemberCardPage({
                       fitContainer
                       data={{
                         member_id: member.memberId,
-                        membership_level: member.membershipLevel,
+                        membership_level: unifiedMembershipLevel,
                         issue_date: member.issueDate,
                         status: member.status,
                       }}
@@ -410,7 +408,7 @@ export function MemberCardPage({
               <div>
                 <div className="text-slate-500 font-medium">Skills Stickers Earned</div>
                 <div className="text-sm font-bold text-[#0B5D4B] font-mono-num mt-0.5">
-                  {member.stickerCount}
+                  {resolvedStickerKeys.length} / 9
                 </div>
               </div>
             </div>

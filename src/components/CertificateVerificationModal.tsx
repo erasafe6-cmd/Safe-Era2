@@ -20,8 +20,8 @@ export function CertificateVerificationModal({
     userId: 'sample',
     userName: 'م. أحمد خالد المنصوري',
     certEnglishName: 'Ahmed Khaled Elmansoury',
-    studentCode: '821',
-    compositeCode: 'WS-821',
+    studentCode: 'SAMPLE',
+    compositeCode: 'WS-SAMPLE',
     itemId: 'fp-3',
     itemTitle: 'لماذا السلامة؟ — العمل الآمن في المرتفعات',
     courseEnglishTitle: 'Working at Heights & Scaffolding Safety Inspection',
@@ -31,7 +31,7 @@ export function CertificateVerificationModal({
     category: 'advanced_course',
     credentialCode: 'WS',
     specialtyTitle: 'العمل الآمن في المرتفعات والحماية من السقوط (OSHA 1926)',
-    serialNumber: 'SE-2026-000158',
+    serialNumber: 'SE-2026-SAMPLE',
   };
 
   const certData = resolveCertificateData(sampleCred);

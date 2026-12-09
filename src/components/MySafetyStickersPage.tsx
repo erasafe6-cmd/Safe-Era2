@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Award,
   BadgeCheck,
@@ -15,13 +15,17 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
-import type { User } from '../lib/firebase';
+import { doc, onSnapshot } from 'firebase/firestore';
+import { db, type User } from '../lib/firebase';
 import type { IssuedCredential, QuizAttempt, UserProfile } from '../types/platform';
 import { SAFETY_SKILLS_REGISTRY, SafetySkillDefinition } from '../data/safetySkillsRegistry';
 import { normalizeEarnedStickerKeys } from '../services/stickerAssetService';
+import { mapCredentialsToEarnedStickerKeys } from '../services/courseStickerMapping';
+import { resolveMembershipLevelFromStickers } from '../services/membershipLevelService';
 import { SafetySkillStickerView } from './SafetySkillStickerView';
 import { HelmetMockupSection } from './HelmetMockupSection';
 import { MEMBERSHIP_TIER_META, resolveMembershipCardData } from '../utils/membershipCardRenderer';
+import { resolveUserMemberId, sanitizeMemberId } from '../utils/memberDirectory';
 
 interface MySafetyStickersPageProps {
   user: User | null;
@@ -45,28 +49,56 @@ export function MySafetyStickersPage({
   onOpenMembershipCard,
 }: MySafetyStickersPageProps) {
   const [selectedSkill, setSelectedSkill] = useState<SafetySkillDefinition | null>(null);
+  const [firestoreStickerKeys, setFirestoreStickerKeys] = useState<string[]>([]);
 
-  const membershipData = resolveMembershipCardData({
+  const baseMembership = resolveMembershipCardData({
     user,
     userProfile,
     credentials,
     attempts,
   });
+  const memberId = sanitizeMemberId(
+    baseMembership.memberId || resolveUserMemberId(user, userProfile, credentials),
+  );
 
-  const tierMeta = MEMBERSHIP_TIER_META[membershipData.tierId];
+  useEffect(() => {
+    if (!memberId) {
+      setFirestoreStickerKeys([]);
+      return;
+    }
+    const unsub = onSnapshot(
+      doc(db, 'stickers', memberId),
+      (snap) => {
+        if (snap.exists()) {
+          const data = snap.data() as { earned?: unknown };
+          setFirestoreStickerKeys(normalizeEarnedStickerKeys(data.earned));
+        } else {
+          setFirestoreStickerKeys([]);
+        }
+      },
+      () => {},
+    );
+    return () => unsub();
+  }, [memberId]);
 
-  // Map earned skills strictly to the 9 approved stickers
-  const earnedSkillIds =
-    credentials.length > 0
-      ? SAFETY_SKILLS_REGISTRY.slice(
-          0,
-          Math.min(SAFETY_SKILLS_REGISTRY.length, Math.max(3, credentials.length * 2)),
-        ).map((s) => s.id)
-      : normalizeEarnedStickerKeys(['general-safety', 'fire-safety', 'working-at-height']);
+  // Direct category mapping merged with verified Firestore stickers (never sequential)
+  const mappedCredKeys = mapCredentialsToEarnedStickerKeys(credentials);
+  const earnedSkillIds = normalizeEarnedStickerKeys([
+    ...firestoreStickerKeys,
+    ...mappedCredKeys,
+  ]);
 
   const earnedSkills = SAFETY_SKILLS_REGISTRY.filter((s) => earnedSkillIds.includes(s.id));
   const lockedSkills = SAFETY_SKILLS_REGISTRY.filter((s) => !earnedSkillIds.includes(s.id));
   const completionPercentage = Math.round((earnedSkills.length / SAFETY_SKILLS_REGISTRY.length) * 100);
+  const unifiedLevel = resolveMembershipLevelFromStickers(earnedSkills.length);
+  const membershipData = {
+    ...baseMembership,
+    tierId: unifiedLevel.tierId,
+    tierLabel: unifiedLevel.title,
+    tierBadgeText: unifiedLevel.badgeText,
+  };
+  const tierMeta = MEMBERSHIP_TIER_META[membershipData.tierId];
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
@@ -333,7 +365,7 @@ export function MySafetyStickersPage({
           <div className="text-xs text-slate-600">
             بطاقة العضوية الموحدة ورقم التحقق:{' '}
             <span className="font-mono-num font-bold text-[#0B5D4B] ltr-inline">
-              {membershipData.memberId}
+              {membershipData.memberId || '—'}
             </span>
           </div>
 

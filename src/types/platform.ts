@@ -21,11 +21,13 @@ export interface MembershipCardData {
   photoUrl: string | null;
   certificatesCount: number;
   pathwaysCount: number;
+  earnedStickersCount?: number;
   memberBenefits: string[];
 }
 
 export interface UserProfile {
   uid: string;
+  memberId?: string;
   displayName: string;
   englishName?: string;
   email: string;

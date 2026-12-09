@@ -15,6 +15,7 @@ import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { SAFETY_SKILLS_REGISTRY } from '../data/safetySkillsRegistry';
 import { normalizeEarnedStickerKeys } from '../services/stickerAssetService';
+import { resolveMembershipLevelFromStickers } from '../services/membershipLevelService';
 import type { MemberRecord } from '../types/platform';
 import { SafetySkillStickerView } from './SafetySkillStickerView';
 import { sanitizeMemberId } from '../utils/memberDirectory';
@@ -30,13 +31,20 @@ export function MemberVerificationPage({
 }: MemberVerificationPageProps) {
   const cleanId = sanitizeMemberId(memberId);
   const [member, setMember] = useState<MemberRecord | null>(null);
+  const [stickerKeys, setStickerKeys] = useState<string[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!cleanId) {
+      setMember(null);
+      setStickerKeys(null);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setErrorMsg(null);
-    const unsub = onSnapshot(
+    const unsubMember = onSnapshot(
       doc(db, 'members', cleanId),
       (snap) => {
         if (snap.exists()) {
@@ -51,17 +59,30 @@ export function MemberVerificationPage({
         setLoading(false);
       },
     );
-    return () => unsub();
+    const unsubStickers = onSnapshot(
+      doc(db, 'stickers', cleanId),
+      (snap) => {
+        if (snap.exists()) {
+          const data = snap.data() as { earned?: unknown };
+          setStickerKeys(normalizeEarnedStickerKeys(data.earned));
+        } else {
+          setStickerKeys(null);
+        }
+      },
+      () => {},
+    );
+    return () => {
+      unsubMember();
+      unsubStickers();
+    };
   }, [cleanId]);
 
   const earnedStickerIds: string[] = (() => {
-    if (!member) return [];
-    if (Array.isArray(member.earnedStickerIds) && member.earnedStickerIds.length > 0) {
-      const normalized = normalizeEarnedStickerKeys(member.earnedStickerIds);
-      if (normalized.length > 0) return normalized;
+    if (stickerKeys !== null) return stickerKeys;
+    if (member && Array.isArray(member.earnedStickerIds)) {
+      return normalizeEarnedStickerKeys(member.earnedStickerIds);
     }
-    const count = Math.min(SAFETY_SKILLS_REGISTRY.length, Math.max(0, member.stickerCount || 0));
-    return SAFETY_SKILLS_REGISTRY.slice(0, count).map((s) => s.id);
+    return [];
   })();
 
   const earnedSkills = SAFETY_SKILLS_REGISTRY.filter((s) => earnedStickerIds.includes(s.id));
@@ -69,6 +90,7 @@ export function MemberVerificationPage({
   const completionPct = Math.round(
     (earnedSkills.length / Math.max(1, SAFETY_SKILLS_REGISTRY.length)) * 100,
   );
+  const unifiedMembershipLevel = resolveMembershipLevelFromStickers(earnedSkills.length).title;
 
   const isVerifiedActive = member?.status === 'Active';
 
@@ -193,7 +215,7 @@ export function MemberVerificationPage({
                   </div>
                   <h1 className="text-2xl font-bold text-slate-900">{member.memberName}</h1>
                   <div className="text-xs text-slate-600 flex flex-wrap items-center gap-2">
-                    <span className="font-semibold text-[#0B5D4B]">{member.membershipLevel}</span>
+                    <span className="font-semibold text-[#0B5D4B]">{unifiedMembershipLevel}</span>
                     <span aria-hidden="true">·</span>
                     <span>Member Since {member.memberSince}</span>
                   </div>
@@ -214,7 +236,7 @@ export function MemberVerificationPage({
                 <div className="p-3.5 rounded-lg bg-[#F6F7F8] border border-slate-200">
                   <div className="text-slate-500 font-medium">Membership Level</div>
                   <div className="text-sm font-bold text-[#0B5D4B] mt-1">
-                    {member.membershipLevel}
+                    {unifiedMembershipLevel}
                   </div>
                 </div>
                 <div className="p-3.5 rounded-lg bg-[#F6F7F8] border border-slate-200">
@@ -250,7 +272,7 @@ export function MemberVerificationPage({
                 <div className="p-3.5 rounded-lg bg-[#F6F7F8] border border-slate-200">
                   <div className="text-slate-500 font-medium">Skills Stickers Earned</div>
                   <div className="text-sm font-bold text-[#0B5D4B] font-mono-num mt-1">
-                    {member.stickerCount}
+                    {earnedSkills.length} / 9
                   </div>
                 </div>
                 <div className="p-3.5 rounded-lg bg-[#F6F7F8] border border-slate-200">

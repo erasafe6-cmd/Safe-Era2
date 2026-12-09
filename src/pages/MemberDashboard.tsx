@@ -41,9 +41,13 @@ import { IdCardBackEngine } from '../components/IdCardBackEngine';
 import {
   computeEarnedSkillIdsFromCredentials,
   formatMemberIssueDate,
+  resolveCanonicalCertificateId,
+  resolveMemberIdFromFirestore,
+  resolveUserMemberId,
   sanitizeMemberId,
 } from '../utils/memberDirectory';
 import { resolveMembershipCardData } from '../utils/membershipCardRenderer';
+import { resolveMembershipLevelFromStickers } from '../services/membershipLevelService';
 import type {
   IssuedCredential,
   MemberCertificateEntry,
@@ -87,32 +91,6 @@ interface UnifiedCertificateRow {
   source: 'certificates' | 'credentials' | 'member';
 }
 
-function getStickerRecognitionLevel(earnedCount: number): {
-  title: MemberLevelTitle;
-  tierLabel: string;
-  rangeLabel: string;
-} {
-  if (earnedCount >= 7) {
-    return {
-      title: 'Safety Expert',
-      tierLabel: 'Tier III — Safety Expert',
-      rangeLabel: '7–9 Stickers',
-    };
-  }
-  if (earnedCount >= 3) {
-    return {
-      title: 'Certified Professional',
-      tierLabel: 'Tier II — Certified Professional',
-      rangeLabel: '3–6 Stickers',
-    };
-  }
-  return {
-    title: 'Safety Learner',
-    tierLabel: 'Tier I — Safety Learner',
-    rangeLabel: '0–2 Stickers',
-  };
-}
-
 export default function MemberDashboard({
   memberId: propMemberId,
   user,
@@ -141,10 +119,12 @@ export default function MemberDashboard({
       if (fromQuery) return sanitizeMemberId(fromQuery);
     }
     if (user) {
-      return sanitizeMemberId(defaultResolvedCard.memberId);
+      return sanitizeMemberId(
+        defaultResolvedCard.memberId || resolveUserMemberId(user, userProfile, credentials),
+      );
     }
-    return 'SE-000158';
-  }, [propMemberId, user, defaultResolvedCard.memberId]);
+    return '';
+  }, [propMemberId, user, userProfile, credentials, defaultResolvedCard.memberId]);
 
   const [activeMemberId, setActiveMemberId] = useState<string>(initialMemberId);
   const [lookupInput, setLookupInput] = useState<string>(initialMemberId);
@@ -156,7 +136,6 @@ export default function MemberDashboard({
   } | null>(null);
   const [stickersLoaded, setStickersLoaded] = useState<boolean>(false);
   const [firestoreCerts, setFirestoreCerts] = useState<FirestoreCertificateDoc[]>([]);
-  const [sampleCertDocs, setSampleCertDocs] = useState<FirestoreCertificateDoc[]>([]);
   const [cardSide, setCardSide] = useState<'front' | 'back'>('front');
   const [selectedHelmetSticker, setSelectedHelmetSticker] = useState<StickerMeta | null>(null);
   const [copiedId, setCopiedId] = useState<boolean>(false);
@@ -166,14 +145,37 @@ export default function MemberDashboard({
     setLookupInput(initialMemberId);
   }, [initialMemberId]);
 
+  // If authenticated and initialMemberId is empty, resolve from Firestore users/{uid} or members
+  useEffect(() => {
+    if (!user || initialMemberId) return;
+    let active = true;
+    resolveMemberIdFromFirestore(user, userProfile, credentials)
+      .then((resolved) => {
+        if (active && resolved) {
+          setActiveMemberId((prev) => prev || resolved);
+          setLookupInput((prev) => prev || resolved);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user, userProfile, credentials, initialMemberId]);
+
   const cleanMemberId = sanitizeMemberId(activeMemberId);
   const isViewingOwnAccount =
     Boolean(user) &&
+    Boolean(cleanMemberId) &&
     (sanitizeMemberId(defaultResolvedCard.memberId) === cleanMemberId ||
       memberRecord?.userId === user?.uid);
 
   // Real-time subscription: members/{memberId}
   useEffect(() => {
+    if (!cleanMemberId) {
+      setMemberRecord(null);
+      setMemberLoaded(true);
+      return;
+    }
     setMemberLoaded(false);
     const unsub = onSnapshot(
       doc(db, 'members', cleanMemberId),
@@ -196,6 +198,11 @@ export default function MemberDashboard({
 
   // Real-time subscription: stickers/{memberId}
   useEffect(() => {
+    if (!cleanMemberId) {
+      setStickerDocData(null);
+      setStickersLoaded(true);
+      return;
+    }
     setStickersLoaded(false);
     const unsub = onSnapshot(
       doc(db, 'stickers', cleanMemberId),
@@ -251,39 +258,7 @@ export default function MemberDashboard({
     return () => unsub();
   }, [user?.uid, user?.emailVerified]);
 
-  // Single-document get fallback for reference member SE-000158 certificates
-  useEffect(() => {
-    if (cleanMemberId !== 'SE-000158') {
-      setSampleCertDocs([]);
-      return;
-    }
-    const sampleIds = ['SE-2026-OSH-7742', 'SE-2026-FPWH-KQL9'];
-    const map = new Map<string, FirestoreCertificateDoc>();
-
-    const unsubs = sampleIds.map((certId) =>
-      onSnapshot(
-        doc(db, 'certificates', certId),
-        (snap) => {
-          if (snap.exists()) {
-            map.set(certId, {
-              certificateId: snap.id,
-              ...(snap.data() as FirestoreCertificateDoc),
-            });
-          } else {
-            map.delete(certId);
-          }
-          setSampleCertDocs(Array.from(map.values()));
-        },
-        () => {},
-      ),
-    );
-
-    return () => {
-      unsubs.forEach((u) => u());
-    };
-  }, [cleanMemberId]);
-
-  // Earned Stickers computation (strictly normalized to the 9 approved keys)
+  // Earned Stickers computation (strictly normalized to the 9 approved keys, never sequential)
   const earnedStickerKeys = useMemo(() => {
     if (stickerDocData && Array.isArray(stickerDocData.earned)) {
       return normalizeEarnedStickerKeys(stickerDocData.earned);
@@ -294,22 +269,13 @@ export default function MemberDashboard({
     if (isViewingOwnAccount && credentials.length > 0) {
       return normalizeEarnedStickerKeys(computeEarnedSkillIdsFromCredentials(credentials));
     }
-    if (memberRecord?.stickerCount && memberRecord.stickerCount > 0) {
-      return STICKER_CATALOG.slice(
-        0,
-        Math.min(STICKER_CATALOG.length, memberRecord.stickerCount),
-      ).map((s) => s.key);
-    }
-    if (cleanMemberId === 'SE-000158') {
-      return ['general-safety', 'fire-safety', 'working-at-height'];
-    }
     return [];
-  }, [stickerDocData, memberRecord, isViewingOwnAccount, credentials, cleanMemberId]);
+  }, [stickerDocData, memberRecord, isViewingOwnAccount, credentials]);
 
   const totalStickers = STICKER_CATALOG.length; // 9
   const earnedCount = earnedStickerKeys.length;
   const completionPct = Math.round((earnedCount / totalStickers) * 100);
-  const recognitionInfo = getStickerRecognitionLevel(earnedCount);
+  const recognitionInfo = resolveMembershipLevelFromStickers(earnedCount);
 
   // Unified Member Identity fields
   const memberName = useMemo(() => {
@@ -317,15 +283,11 @@ export default function MemberDashboard({
     if (isViewingOwnAccount && defaultResolvedCard.memberFullName) {
       return defaultResolvedCard.memberFullName;
     }
-    if (cleanMemberId === 'SE-000158') return 'Mohamed Ali Zain Alabedin';
     return 'Safe Era Member';
-  }, [memberRecord, isViewingOwnAccount, defaultResolvedCard.memberFullName, cleanMemberId]);
+  }, [memberRecord, isViewingOwnAccount, defaultResolvedCard.memberFullName]);
 
-  const membershipLevel: MemberLevelTitle = useMemo(() => {
-    if (memberRecord?.membershipLevel) return memberRecord.membershipLevel;
-    if (isViewingOwnAccount) return defaultResolvedCard.tierLabel;
-    return recognitionInfo.title;
-  }, [memberRecord, isViewingOwnAccount, defaultResolvedCard.tierLabel, recognitionInfo.title]);
+  // Single unified rule: 0-2 Safety Learner, 3-6 Certified Professional, 7-9 Safety Expert
+  const membershipLevel: MemberLevelTitle = recognitionInfo.title;
 
   const memberStatus = memberRecord?.status || 'Active';
   const memberSince =
@@ -345,13 +307,16 @@ export default function MemberDashboard({
   // Unified Recent Certificates list
   const unifiedCertificates = useMemo<UnifiedCertificateRow[]>(() => {
     const byId = new Map<string, UnifiedCertificateRow>();
+    if (!cleanMemberId) return [];
 
-    // 1. Live certificates collection docs (filtered for active member if memberId field is present)
+    // 1. Live certificates collection docs (filtered strictly for active cleanMemberId)
     for (const c of firestoreCerts) {
       const cid = String(c.certificateId || '').trim();
       if (!cid) continue;
-      if (c.memberId && sanitizeMemberId(c.memberId) !== cleanMemberId && !isViewingOwnAccount) {
-        continue;
+      if (isViewingOwnAccount) {
+        if (c.memberId && sanitizeMemberId(c.memberId) !== cleanMemberId) continue;
+      } else {
+        if (!c.memberId || sanitizeMemberId(c.memberId) !== cleanMemberId) continue;
       }
       const rawStatus = String(c.verificationStatus || 'Verified').trim();
       const verificationStatus: 'Verified' | 'Pending' | 'Expired' =
@@ -369,24 +334,7 @@ export default function MemberDashboard({
       });
     }
 
-    // 2. Sample single-doc fetches for SE-000158
-    for (const c of sampleCertDocs) {
-      const cid = String(c.certificateId || '').trim();
-      if (!cid || byId.has(cid)) continue;
-      byId.set(cid, {
-        id: cid,
-        courseName: c.courseName || 'Occupational Safety & Health Credential',
-        issueDate: c.completionDate || issueDate,
-        certificateNumber: cid,
-        verificationStatus: 'Verified',
-        level: c.certificateLevel,
-        score: c.assessmentScore,
-        hours: c.trainingHours,
-        source: 'certificates',
-      });
-    }
-
-    // 3. Member record certificates array
+    // 2. Member record certificates array
     if (Array.isArray(memberRecord?.certificates)) {
       for (const entry of memberRecord.certificates as MemberCertificateEntry[]) {
         const cid = (entry.certificateId || entry.certificateNumber || '').trim();
@@ -402,10 +350,10 @@ export default function MemberDashboard({
       }
     }
 
-    // 4. Signed-in user's issuedCredentials
+    // 3. Signed-in user's issuedCredentials
     if (isViewingOwnAccount) {
       for (const cred of credentials) {
-        const cid = (cred.compositeCode || cred.serialNumber || cred.id).trim();
+        const cid = resolveCanonicalCertificateId(cred) || cred.id;
         if (!cid || byId.has(cid)) continue;
         byId.set(cid, {
           id: cid,
@@ -424,7 +372,6 @@ export default function MemberDashboard({
     return Array.from(byId.values());
   }, [
     firestoreCerts,
-    sampleCertDocs,
     memberRecord,
     isViewingOwnAccount,
     credentials,
@@ -500,25 +447,39 @@ export default function MemberDashboard({
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
             <button
               type="button"
-              onClick={() => onNavigate('/my-stickers')}
+              onClick={() =>
+                onNavigate(
+                  cleanMemberId
+                    ? `/my-stickers/${encodeURIComponent(cleanMemberId)}`
+                    : '/my-stickers',
+                )
+              }
               className="px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-800/70 hover:bg-slate-800 text-xs font-semibold text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
             >
               My Safety Stickers
             </button>
             <button
               type="button"
-              onClick={() => onNavigate('/skill-passport')}
+              onClick={() =>
+                onNavigate(
+                  cleanMemberId
+                    ? `/skill-passport/${encodeURIComponent(cleanMemberId)}`
+                    : '/skill-passport',
+                )
+              }
               className="px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-xs font-semibold text-amber-300 whitespace-nowrap shrink-0 cursor-pointer"
             >
               Helmet Passport
             </button>
-            <button
-              type="button"
-              onClick={() => onNavigate(`/member-card/${encodeURIComponent(cleanMemberId)}`)}
-              className="px-3 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-xs font-semibold text-emerald-300 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              ID Card
-            </button>
+            {cleanMemberId && (
+              <button
+                type="button"
+                onClick={() => onNavigate(`/member-card/${encodeURIComponent(cleanMemberId)}`)}
+                className="px-3 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-xs font-semibold text-emerald-300 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                ID Card
+              </button>
+            )}
             <button
               type="button"
               onClick={() => onNavigate('/')}
@@ -569,7 +530,7 @@ export default function MemberDashboard({
                     Status: {memberStatus}
                   </span>
                   <span className="px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-xs font-mono text-slate-200">
-                    ID: {cleanMemberId}
+                    ID: {cleanMemberId || 'Sign In Required'}
                   </span>
                 </div>
 
@@ -580,7 +541,8 @@ export default function MemberDashboard({
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-300">
                   <span className="inline-flex items-center gap-1.5">
                     <UserIcon className="w-3.5 h-3.5 text-amber-400" />
-                    Member ID: <strong className="text-white">{cleanMemberId}</strong>
+                    Member ID:{' '}
+                    <strong className="text-white">{cleanMemberId || 'Sign In or Search'}</strong>
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <Calendar className="w-3.5 h-3.5 text-emerald-400" />
@@ -605,9 +567,9 @@ export default function MemberDashboard({
                   type="text"
                   value={lookupInput}
                   onChange={(e) => setLookupInput(e.target.value)}
-                  placeholder="Member ID (e.g. SE-000158)"
+                  placeholder="Enter Member ID (e.g. SE-XXXXXX)"
                   aria-label="Member ID Lookup"
-                  className="bg-transparent text-xs text-white placeholder-slate-500 focus:outline-none w-44 font-mono"
+                  className="bg-transparent text-xs text-white placeholder-slate-500 focus:outline-none w-48 font-mono"
                 />
               </div>
               <button
@@ -830,23 +792,25 @@ export default function MemberDashboard({
                   <ShieldCheck className="w-5 h-5 text-emerald-400" />
                   <span>Verification Status</span>
                 </h2>
-                <button
-                  type="button"
-                  onClick={handleCopyMemberUrl}
-                  className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-200 inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  {copiedId ? (
-                    <>
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>Copied</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3.5 h-3.5" />
-                      <span>Copy Verify Link</span>
-                    </>
-                  )}
-                </button>
+                {cleanMemberId && (
+                  <button
+                    type="button"
+                    onClick={handleCopyMemberUrl}
+                    className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-200 inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    {copiedId ? (
+                      <>
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Copy Verify Link</span>
+                      </>
+                    )}
+                  </button>
+                )}
               </div>
 
               <div
@@ -867,20 +831,24 @@ export default function MemberDashboard({
                 )}
                 <div className="space-y-1">
                   <div className="text-sm font-bold text-white">
-                    {!memberLoaded
-                      ? 'Checking Registry...'
-                      : isMemberVerified
-                        ? 'Active & Verified Safe Era Registry Member'
-                        : memberRecord
-                          ? `Registry Record Status: ${memberRecord.status}`
-                          : 'Pending Registry Synchronization'}
+                    {!cleanMemberId
+                      ? 'Sign In or Enter Member ID'
+                      : !memberLoaded
+                        ? 'Checking Registry...'
+                        : isMemberVerified
+                          ? 'Active & Verified Safe Era Registry Member'
+                          : memberRecord
+                            ? `Registry Record Status: ${memberRecord.status}`
+                            : 'Pending Registry Synchronization'}
                   </div>
                   <p className="text-xs text-slate-300 leading-relaxed">
-                    {isMemberVerified
-                      ? `Public credential verification is active at /member/${cleanMemberId}. QR codes on certificates and ID card resolve directly to this member record.`
-                      : memberRecord
-                        ? 'This member profile exists in Firestore with a non-active status flag.'
-                        : 'No synced member document found in Firestore for this ID yet. Sign in or issue a credential to register this ID.'}
+                    {!cleanMemberId
+                      ? 'Authenticate with your Safe Era account or enter a valid Member ID in the search bar above to load live member records.'
+                      : isMemberVerified
+                        ? `Public credential verification is active at /member/${cleanMemberId}. QR codes on certificates and ID card resolve directly to this member record.`
+                        : memberRecord
+                          ? 'This member profile exists in Firestore with a non-active status flag.'
+                          : 'No synced member document found in Firestore for this ID yet. Sign in or issue a credential to register this ID.'}
                   </p>
                 </div>
               </div>
@@ -889,7 +857,11 @@ export default function MemberDashboard({
                 <div className="flex items-center justify-between py-2 border-b border-slate-800/80">
                   <span className="text-slate-400">Membership Registry (members)</span>
                   <span className="font-bold text-emerald-300">
-                    {memberRecord ? `${memberRecord.status} (${cleanMemberId})` : 'Not Synced'}
+                    {!cleanMemberId
+                      ? 'No ID Selected'
+                      : memberRecord
+                        ? `${memberRecord.status} (${cleanMemberId})`
+                        : 'Not Synced'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between py-2 border-b border-slate-800/80">
@@ -906,24 +878,26 @@ export default function MemberDashboard({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5 pt-1">
-                <button
-                  type="button"
-                  onClick={() => onNavigate(`/member/${encodeURIComponent(cleanMemberId)}`)}
-                  className="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <QrCode className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Public Verify Page</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigate(`/member-card/${encodeURIComponent(cleanMemberId)}`)}
-                  className="px-3 py-2.5 rounded-xl bg-[#0B5D4B] hover:bg-[#094d3e] text-xs font-bold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>Card Print View</span>
-                </button>
-              </div>
+              {cleanMemberId && (
+                <div className="grid grid-cols-2 gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => onNavigate(`/member/${encodeURIComponent(cleanMemberId)}`)}
+                    className="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <QrCode className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>Public Verify Page</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate(`/member-card/${encodeURIComponent(cleanMemberId)}`)}
+                    className="px-3 py-2.5 rounded-xl bg-[#0B5D4B] hover:bg-[#094d3e] text-xs font-bold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    <span>Card Print View</span>
+                  </button>
+                </div>
+              )}
             </section>
 
             {/* Existing Membership Card Preview */}
@@ -998,7 +972,8 @@ export default function MemberDashboard({
                 <span>Recent Certificates</span>
               </h2>
               <p className="text-xs text-slate-400 mt-0.5">
-                Official accredited certificates linked to Member ID {cleanMemberId}.
+                Official accredited certificates linked to Member ID{' '}
+                {cleanMemberId || '(Sign In Required)'}.
               </p>
             </div>
             <span className="px-3 py-1 rounded-full bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200">

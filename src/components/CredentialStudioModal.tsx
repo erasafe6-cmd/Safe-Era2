@@ -73,11 +73,11 @@ export function CredentialStudioModal({
     userProfile?.studentCode ||
     credential.studentCode ||
     localStorage.getItem('safe_era_student_code') ||
-    '821'
+    (credential.userId ? credential.userId.slice(0, 3) : 'USR')
   )
     .replace(/[^a-zA-Z0-9]/g, '')
     .slice(0, 3)
-    .toUpperCase();
+    .toUpperCase() || 'USR';
 
   const courseShortCode = (credential.credentialCode || 'SE')
     .replace(/[^a-zA-Z0-9]/g, '')

@@ -19,7 +19,7 @@ export default function CertificateTemplate({
   const trainingHours = certificate?.trainingHours || certificate?.training_hours || '12 Hours';
   const assessmentScore = certificate?.assessmentScore || certificate?.assessment_score || '95%';
   const certificateLevel = certificate?.certificateLevel || certificate?.certificate_level || 'Professional';
-  const serialNumber = certificate?.serialNumber || certificate?.serial_number || `SE-2026-${certificate?.memberId?.replace(/[^0-9]/g, '') || '000158'}`;
+  const serialNumber = certificate?.serialNumber || certificate?.serial_number || `SE-2026-${certificate?.memberId?.replace(/[^0-9]/g, '') || 'SAMPLE'}`;
   const completionDate = certificate?.completionDate || certificate?.completion_date || certificate?.issueDate || '07 December 2026';
   const verificationStatus = certificate?.verificationStatus || certificate?.status || 'Verified';
 

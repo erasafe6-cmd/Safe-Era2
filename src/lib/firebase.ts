@@ -1,4 +1,4 @@
-import { initializeApp } from 'firebase/app';
+import { getApp, getApps, initializeApp } from 'firebase/app';
 import {
   browserLocalPersistence,
   getAuth,
@@ -24,9 +24,10 @@ export const OWNER_EMAIL = 'knightsacademy3@gmail.com';
 export const ADMIN_EMAILS = ['erasafe6@gmail.com', 'knightsacademy3@gmail.com'] as const;
 export const ADMIN_EMAIL = OWNER_EMAIL;
 
-const app = initializeApp(firebaseConfig);
+const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
+export { app };
 
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({

@@ -15,6 +15,7 @@ import {
   serverTimestamp,
   type User,
 } from '../lib/firebase';
+import { syncIssuedCredentialAcrossCollections } from '../utils/memberDirectory';
 
 interface QuizModalProps {
   item: CatalogItem;
@@ -103,14 +104,15 @@ export function QuizModal({
     const credId = `${user.uid}_${item.id}`;
     const rawSerial = `${item.id}`.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 4);
     const serialNumber = `SE-${new Date().getFullYear()}-${rawSerial}-${user.uid.slice(0, 4).toUpperCase()}`;
-    const rawStudent = (
-      userProfile?.studentCode ||
-      localStorage.getItem('safe_era_student_code') ||
-      user.uid.slice(0, 3)
-    )
-      .replace(/[^a-zA-Z0-9]/g, '')
-      .toUpperCase()
-      .slice(0, 3) || '821';
+    const rawStudent =
+      (
+        userProfile?.studentCode ||
+        localStorage.getItem('safe_era_student_code') ||
+        user.uid.slice(0, 3)
+      )
+        .replace(/[^a-zA-Z0-9]/g, '')
+        .toUpperCase()
+        .slice(0, 3) || user.uid.slice(0, 3).toUpperCase();
     const rawCourseCode =
       item.credentialCode.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 3) || 'SE';
     const compositeCode = `${rawCourseCode}-${rawStudent}`;
@@ -198,6 +200,17 @@ export function QuizModal({
         }
       } catch {
         // Non-blocking stats counter update
+      }
+
+      try {
+        await syncIssuedCredentialAcrossCollections({
+          credential: credPayload,
+          targetUser: user,
+          targetUserProfile: userProfile,
+          course: item,
+        });
+      } catch {
+        // Non-blocking full collection synchronization notice
       }
 
       onCredentialIssued(credPayload);
