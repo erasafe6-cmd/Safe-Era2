@@ -1390,182 +1390,19 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[#F6F7F8] text-[#111827]">
       {/* Top Bar Contract: 3 zones separated by gap-8 */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-xs border-b border-slate-200 no-print">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
-          {/* Zone 1: Brand Mark */}
-          <a
-            href="#top"
-            className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
-          >
-            <img
-              src="/assets/aistudio/logo_b3db4c48.png"
-              alt="Safe Era"
-              referrerPolicy="no-referrer"
-              className="w-8 h-8 rounded object-cover"
-            />
-            <span className="ltr-inline">Safe Era</span>
-          </a>
-
-          {/* Zone 2: Concise single-line nav links */}
-          <nav className="hidden md:flex items-center gap-4 text-sm font-medium text-slate-600">
-            <a
-              href="#catalog"
-              className="hover:text-[#064E3B] transition-colors whitespace-nowrap shrink-0"
-            >
-              البودكاست والكورسات
-            </a>
-            <a
-              href="#insights"
-              className="hover:text-[#064E3B] transition-colors whitespace-nowrap shrink-0 font-semibold text-[#064E3B]"
-            >
-              مركز المعرفة والتحليلات
-            </a>
-            <a
-              href="#standards"
-              className="hover:text-[#064E3B] transition-colors whitespace-nowrap shrink-0"
-            >
-              المواصفات العلمية
-            </a>
-            <a
-              href="#generators"
-              className="hover:text-[#064E3B] transition-colors whitespace-nowrap shrink-0"
-            >
-              المولدات الذكية
-            </a>
-            <a
-              href="#ai-meeting"
-              className="hover:text-[#064E3B] transition-colors whitespace-nowrap shrink-0"
-            >
-              المساعد الذكي
-            </a>
-            <a
-              href="#founder"
-              className="hover:text-[#064E3B] transition-colors whitespace-nowrap shrink-0"
-            >
-              المؤسس
-            </a>
-            <a
-              href="#wallet"
-              className="hover:text-[#064E3B] transition-colors whitespace-nowrap shrink-0"
-            >
-              شهاداتي
-            </a>
-            <button
-              type="button"
-              onClick={() => setStickersPageOpen(true)}
-              className="hover:text-[#064E3B] transition-colors whitespace-nowrap shrink-0 font-medium text-slate-600 bg-transparent border-0 cursor-pointer p-0"
-            >
-              استيكرات السلامة
-            </button>
-            <button
-              type="button"
-              onClick={() => navigateToPath('/dashboard')}
-              className="hover:text-[#064E3B] transition-colors whitespace-nowrap shrink-0 font-semibold text-[#0B5D4B] bg-transparent border-0 cursor-pointer p-0"
-            >
-              لوحة العضو
-            </button>
-            {adminMode && (
-              <a
-                href="#admin"
-                className="hover:text-[#064E3B] transition-colors whitespace-nowrap shrink-0 font-semibold text-[#064E3B]"
-              >
-                الإدارة
-              </a>
-            )}
-          </nav>
-
-          {/* Zone 3: Actions + Dark Mode Toggle + Student Code Badge */}
-          <div className="flex items-center gap-2.5 shrink-0">
-            {/* Dark Mode Toggle via Body CSS class */}
-            <button
-              type="button"
-              onClick={() => setDarkMode((prev) => !prev)}
-              aria-label={darkMode ? 'التحويل للوضع النهاري' : 'التحويل للوضع الليلي'}
-              title={darkMode ? 'التحويل للوضع النهاري' : 'التحويل للوضع الليلي لتقليل إجهاد العين'}
-              className="p-2 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-1.5"
-            >
-              {darkMode ? (
-                <>
-                  <Sun className="w-4 h-4 text-amber-400" />
-                  <span className="text-xs hidden lg:inline font-medium text-slate-200">الوضع النهاري</span>
-                </>
-              ) : (
-                <>
-                  <Moon className="w-4 h-4 text-slate-600" />
-                  <span className="text-xs hidden lg:inline font-medium text-slate-700">الوضع الليلي</span>
-                </>
-              )}
-            </button>
-
-            {/* Subscriber Unique Permanent Code Badge */}
-            <div
-              title="كود المشترك المعتمد الخاص بك (غير مكرر ويظهر على شهاداتك)"
-              className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#064E3B]/10 border border-[#064E3B]/20 text-xs font-semibold text-[#064E3B]"
-            >
-              <span className="text-[10px] text-slate-500">كود المشترك:</span>
-              <span className="font-mono-num font-bold ltr-inline">{studentCode}</span>
-            </div>
-
-            {user ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setProfileModalOpen(true)}
-                  aria-label="إدارة الملف الشخصي للشهادات"
-                  title="إدارة الاسم العربي والإنجليزي والصورة للشهادات"
-                  className="px-2.5 py-2 rounded-lg border border-[#064E3B]/30 bg-[#064E3B]/5 text-[#064E3B] text-xs font-semibold hover:bg-[#064E3B]/10 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
-                >
-                  {userProfile?.photoUrl ? (
-                    <img
-                      src={userProfile.photoUrl}
-                      alt={displayName}
-                      className="w-4 h-4 rounded-full object-cover border border-[#C59B38]"
-                    />
-                  ) : (
-                    <UserCog className="w-3.5 h-3.5" />
-                  )}
-                  <span className="hidden sm:inline">ملفي الشخصي</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setNotifOpen(true)}
-                  aria-label="عرض التنبيهات"
-                  className="relative p-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors"
-                >
-                  <Bell className="w-4 h-4" />
-                  {unreadCount > 0 && (
-                    <span className="absolute -top-1 -left-1 px-1.5 py-0.5 rounded bg-[#064E3B] text-white text-[10px] font-mono-num font-bold leading-none">
-                      {unreadCount}
-                    </span>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void signOutUser()}
-                  className="px-3.5 py-2 rounded-lg border border-slate-300 text-slate-800 text-xs font-semibold hover:bg-slate-50 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
-                >
-                  {adminMode && (
-                    <span className="px-1.5 py-0.5 rounded bg-[#0F172A] text-[#E5C158] text-[10px] font-bold">
-                      مالك المنصة
-                    </span>
-                  )}
-                  <span className="max-w-[110px] truncate">{displayName}</span>
-                  <LogOut className="w-3.5 h-3.5 text-slate-500" />
-                </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                onClick={handleSignIn}
-                className="px-4 py-2 rounded-lg bg-[#064E3B] text-white text-xs font-semibold hover:bg-[#047857] transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
-              >
-                <LogIn className="w-4 h-4" />
-                <span>دخول الأعضاء</span>
-              </button>
-            )}
-          </div>
-        </div>
-      </header>
+      <PlatformNavigation
+        currentPath={routePath}
+        onNavigate={navigateToPath}
+        isAuthenticated={Boolean(user && user.emailVerified)}
+        isAdmin={adminMode}
+        userName={displayName}
+        userPhoto={userProfile?.photoUrl || null}
+        studentCode={studentCode}
+        unreadCount={unreadCount}
+        onOpenNotifications={() => setNotifOpen(true)}
+        onSignOut={() => void signOutUser()}
+        onSignIn={handleSignIn}
+      />
 
       {/* Instant Toast Notification */}
       {toastMsg && (
