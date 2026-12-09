@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { doc, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase/firebase';
-import { STICKER_CATALOG, stickerAssets } from '../services/stickerAssetService';
+import { STICKER_CATALOG, stickerAssets, normalizeEarnedStickerKeys } from '../services/stickerAssetService';
 import '../styles/myStickers.css';
 
 const DEFAULT_STICKER_DOC = {
@@ -37,7 +37,7 @@ export default function MyStickers({ memberId = 'SE-000158', onNavigate = (path)
         if (snap.exists()) {
           const data = snap.data();
           if (Array.isArray(data.earned)) {
-            setEarnedKeys(data.earned);
+            setEarnedKeys(normalizeEarnedStickerKeys(data.earned));
           } else {
             setEarnedKeys(DEFAULT_STICKER_DOC.earned);
           }
@@ -58,12 +58,13 @@ export default function MyStickers({ memberId = 'SE-000158', onNavigate = (path)
   }, [cleanMemberId]);
 
   // Metrics calculation
-  const totalStickers = STICKER_CATALOG.length; // 10
-  const earnedCount = earnedKeys.length;
+  const normalizedEarnedKeys = normalizeEarnedStickerKeys(earnedKeys);
+  const totalStickers = STICKER_CATALOG.length; // 9
+  const earnedCount = normalizedEarnedKeys.length;
   const progressPercent = Math.round((earnedCount / totalStickers) * 100);
 
-  const earnedList = STICKER_CATALOG.filter((s) => earnedKeys.includes(s.key));
-  const lockedList = STICKER_CATALOG.filter((s) => !earnedKeys.includes(s.key));
+  const earnedList = STICKER_CATALOG.filter((s) => normalizedEarnedKeys.includes(s.key));
+  const lockedList = STICKER_CATALOG.filter((s) => !normalizedEarnedKeys.includes(s.key));
 
   const displayList =
     activeTab === 'earned'
@@ -276,7 +277,7 @@ export default function MyStickers({ memberId = 'SE-000158', onNavigate = (path)
         {/* Sticker Cards Grid */}
         <div className="stickers-grid">
           {displayList.map((stk) => {
-            const isEarned = earnedKeys.includes(stk.key);
+            const isEarned = normalizedEarnedKeys.includes(stk.key);
             const assetPath = stk.assetPath || stickerAssets[stk.key] || '/stickers/general-safety.png';
 
             return (

@@ -1,7 +1,10 @@
 import { useState } from 'react';
-import { Award, CheckCircle2, Shield, Sparkles, Wrench } from 'lucide-react';
+import { CheckCircle2, Shield, Sparkles } from 'lucide-react';
 import { SAFETY_SKILLS_REGISTRY, SafetySkillDefinition } from '../data/safetySkillsRegistry';
-import { SafetySkillStickerView } from './SafetySkillStickerView';
+import {
+  HELMET_STICKER_POSITIONS,
+  normalizeEarnedStickerKeys,
+} from '../services/stickerAssetService';
 
 interface HelmetMockupSectionProps {
   earnedSkillIds?: string[];
@@ -9,20 +12,22 @@ interface HelmetMockupSectionProps {
 }
 
 export function HelmetMockupSection({
-  earnedSkillIds = ['gs-2', 'fs-1', 'cs-1', 'es-2', 'cse-1', 'hro-1'],
+  earnedSkillIds = ['general-safety', 'fire-safety', 'working-at-height'],
   onSelectSkill,
 }: HelmetMockupSectionProps) {
   const [activeTab, setActiveTab] = useState<'all' | 'earned'>('all');
 
-  const earnedSkills = SAFETY_SKILLS_REGISTRY.filter((s) => earnedSkillIds.includes(s.id));
+  const normalizedEarnedIds = normalizeEarnedStickerKeys(earnedSkillIds);
+  const earnedSkills = SAFETY_SKILLS_REGISTRY.filter((s) =>
+    normalizedEarnedIds.includes(s.id),
+  );
   const displaySkills = activeTab === 'all' ? SAFETY_SKILLS_REGISTRY : earnedSkills;
 
   return (
-    <section className="bg-slate-900 border-y border-[#C89B3C]/40 py-16 px-4 sm:px-6 text-white relative overflow-hidden">
-      {/* Background industrial glow & grid */}
+    <section className="bg-slate-900 border-y border-[#C89B3C]/40 py-14 px-4 sm:px-6 text-white relative overflow-hidden">
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#0B5D4B]/30 via-slate-900 to-slate-950 pointer-events-none" />
 
-      <div className="max-w-6xl mx-auto relative z-10 space-y-12">
+      <div className="max-w-6xl mx-auto relative z-10 space-y-10">
         <div className="text-center space-y-3 max-w-3xl mx-auto">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0B5D4B]/50 border border-[#C89B3C]/50 text-xs font-bold text-[#F3DF99]">
             <Sparkles className="w-3.5 h-3.5" />
@@ -37,73 +42,72 @@ export function HelmetMockupSection({
           </p>
         </div>
 
-        {/* 3D Professional Hard Hat Presentation Grid */}
-        <div className="grid lg:grid-cols-12 gap-8 items-center bg-slate-950/70 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl">
-          {/* Left / Center: Professional White Helmet Visual Mockup with Applied Stickers */}
-          <div className="lg:col-span-6 flex flex-col items-center justify-center relative min-h-[380px] p-6 bg-gradient-to-b from-slate-900 to-slate-950 rounded-xl border border-slate-800/80">
-            <div className="absolute top-4 right-4 bg-[#0B5D4B]/80 text-[#F3DF99] px-3 py-1 rounded-lg text-xs font-bold border border-[#C89B3C]/40 flex items-center gap-1.5">
-              <Shield className="w-3.5 h-3.5" />
-              <span>خوذة السلامة الميدانية المعتمدة (White Hard Hat)</span>
+        {/* Helmet Preview & Official 9 Approved Stickers Grid */}
+        <div className="grid lg:grid-cols-12 gap-8 items-center bg-slate-950/70 border border-slate-800 rounded-2xl p-5 sm:p-8 shadow-2xl">
+          {/* Left: Official Uploaded Helmet Base + Earned Uploaded Stickers */}
+          <div className="lg:col-span-6 flex flex-col items-center justify-center relative p-4 sm:p-6 bg-gradient-to-b from-slate-900 to-slate-950 rounded-xl border border-slate-800/80 space-y-4">
+            <div className="w-full flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-[#F3DF99] flex items-center gap-1.5">
+                <Shield className="w-4 h-4 text-[#C89B3C]" />
+                <span>خوذة السلامة الميدانية المعتمدة</span>
+              </span>
+              <span className="px-2.5 py-1 rounded-full bg-[#0B5D4B]/80 text-[#F3DF99] text-[11px] font-bold border border-[#C89B3C]/40">
+                {earnedSkills.length} / {SAFETY_SKILLS_REGISTRY.length} Applied
+              </span>
             </div>
 
-            {/* SVG 3D-styled White Safety Helmet with Safe Era Logo & Applied Stickers */}
-            <div className="relative w-64 h-64 sm:w-72 sm:h-72 flex items-center justify-center my-6">
-              {/* Helmet Dome Silhouette */}
-              <div
-                className="absolute inset-0 rounded-t-full shadow-2xl border-4 border-slate-300 overflow-hidden flex flex-col items-center justify-start pt-8"
-                style={{
-                  background:
-                    'radial-gradient(circle at 45% 35%, #FFFFFF 0%, #E2E8F0 60%, #94A3B8 100%)',
-                }}
-              >
-                {/* Safe Era Hard Hat Center Front Branding */}
-                <div className="flex flex-col items-center bg-[#0B5D4B] text-white px-3 py-1.5 rounded-lg border border-[#C89B3C] shadow-md z-20">
-                  <img
-                    src="/assets/aistudio/logo_b3db4c48.png"
-                    alt="Safe Era"
-                    referrerPolicy="no-referrer"
-                    className="w-7 h-7 object-contain"
-                  />
-                  <span className="text-[9px] font-extrabold tracking-widest mt-0.5">SAFE ERA</span>
-                </div>
+            <div className="relative w-full max-w-[540px] aspect-[2720/1536] rounded-xl overflow-hidden shadow-xl">
+              <img
+                src="/helmet-base.png"
+                alt="Safe Era Field Safety Helmet"
+                className="w-full h-full object-cover block select-none pointer-events-none"
+              />
 
-                {/* Helmet Brim */}
-                <div className="absolute bottom-0 w-[118%] h-12 bg-gradient-to-r from-slate-300 via-white to-slate-300 rounded-full border-t-2 border-slate-400 shadow-lg" />
-              </div>
-
-              {/* Applied Stickers around the helmet */}
-              <div className="absolute -left-6 top-16 transform -rotate-12 scale-50 z-30 shadow-xl">
-                <SafetySkillStickerView skill={SAFETY_SKILLS_REGISTRY[1]} size="sm" />
-              </div>
-              <div className="absolute -right-6 top-20 transform rotate-12 scale-50 z-30 shadow-xl">
-                <SafetySkillStickerView skill={SAFETY_SKILLS_REGISTRY[3]} size="sm" />
-              </div>
-              <div className="absolute -left-2 bottom-10 transform -rotate-6 scale-50 z-30 shadow-xl">
-                <SafetySkillStickerView skill={SAFETY_SKILLS_REGISTRY[15]} size="sm" />
-              </div>
-              <div className="absolute -right-2 bottom-12 transform rotate-6 scale-50 z-30 shadow-xl">
-                <SafetySkillStickerView skill={SAFETY_SKILLS_REGISTRY[12]} size="sm" />
-              </div>
+              {earnedSkills.map((stk) => {
+                const pos = HELMET_STICKER_POSITIONS[stk.key] || {
+                  left: '50%',
+                  top: '50%',
+                  label: 'Center',
+                };
+                return (
+                  <button
+                    key={stk.id}
+                    type="button"
+                    onClick={() => onSelectSkill?.(stk)}
+                    style={{ left: pos.left, top: pos.top }}
+                    title={`${stk.skillName} (${stk.code}) — ${pos.label}`}
+                    className="absolute w-[9%] aspect-square rounded-full overflow-hidden -translate-x-1/2 -translate-y-1/2 cursor-pointer transition-transform duration-200 hover:scale-125 hover:z-30 z-20 shadow-md border border-white/30 p-0 bg-transparent"
+                  >
+                    <img
+                      src={stk.assetPath}
+                      alt={stk.skillName}
+                      className="w-full h-full object-cover object-center scale-[1.06] block"
+                    />
+                  </button>
+                );
+              })}
             </div>
 
-            <div className="text-center space-y-1 z-20">
+            <div className="text-center space-y-1">
               <div className="text-xs font-bold text-emerald-400 flex items-center justify-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4" />
-                <span>٦ استيكرات معتمدة مثبتة على خوذة العمل</span>
+                <span>
+                  {earnedSkills.length} استيكر معتمد مثبت على خوذة العمل
+                </span>
               </div>
               <p className="text-[11px] text-slate-400">
-                تتيح للمفتشين والعملاء التحقق الفوري من كفاءتك الميدانية عبر مسح رمز الـ QR.
+                تتيح للمفتشين والعملاء التحقق الفوري من كفاءتك الميدانية.
               </p>
             </div>
           </div>
 
-          {/* Right: Interactive Skills Showcase Grid & Filter */}
+          {/* Right: 9 Approved Stickers Showcase */}
           <div className="lg:col-span-6 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-xl font-bold text-white">معرض استيكرات السلامة المهنية</h3>
+                <h3 className="text-xl font-bold text-white">معرض استيكرات السلامة المعتمدة</h3>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  ٨ تصنيفات تخصصية معتمدة وفق معايير OSHA و NFPA و ISO.
+                  9 استيكرات تخصصية معتمدة من Safe Era.
                 </p>
               </div>
 
@@ -117,7 +121,7 @@ export function HelmetMockupSection({
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  جميع الاستيكرات ({SAFETY_SKILLS_REGISTRY.length})
+                  الكل ({SAFETY_SKILLS_REGISTRY.length})
                 </button>
                 <button
                   type="button"
@@ -128,26 +132,33 @@ export function HelmetMockupSection({
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  المجتازة ({earnedSkills.length})
+                  المكتسبة ({earnedSkills.length})
                 </button>
               </div>
             </div>
 
-            {/* Scrollable Mini Stickers Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5 max-h-[360px] overflow-y-auto pr-1">
+            <div className="grid grid-cols-3 gap-3">
               {displaySkills.map((sk) => {
-                const isEarned = earnedSkillIds.includes(sk.id);
+                const isEarned = normalizedEarnedIds.includes(sk.id);
                 return (
                   <div
                     key={sk.id}
                     onClick={() => onSelectSkill?.(sk)}
-                    className="bg-slate-900/90 border border-slate-800 rounded-xl p-3 flex flex-col items-center text-center gap-2 hover:border-[#C89B3C]/50 transition-all cursor-pointer group"
+                    className="bg-slate-900/90 border border-slate-800 rounded-xl p-3 flex flex-col items-center text-center gap-2 hover:border-[#C89B3C]/60 transition-all cursor-pointer group"
                   >
-                    <div className="scale-75 origin-top transform group-hover:scale-80 transition-transform">
-                      <SafetySkillStickerView skill={sk} size="sm" statusLabel={isEarned ? 'COMPLETED' : 'TRAINED'} />
+                    <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden shrink-0 group-hover:scale-105 transition-transform">
+                      <img
+                        src={sk.assetPath}
+                        alt={sk.skillName}
+                        className={`w-full h-full object-cover object-center scale-[1.06] block ${
+                          isEarned ? '' : 'grayscale opacity-50'
+                        }`}
+                      />
                     </div>
                     <div className="space-y-0.5 w-full">
-                      <div className="text-[11px] font-bold text-white truncate">{sk.skillName}</div>
+                      <div className="text-[11px] font-bold text-white leading-tight line-clamp-2">
+                        {sk.skillName}
+                      </div>
                       <div className="text-[9px] text-[#C89B3C] font-mono">{sk.code}</div>
                     </div>
                   </div>

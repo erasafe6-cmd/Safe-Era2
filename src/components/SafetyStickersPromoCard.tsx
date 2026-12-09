@@ -1,25 +1,21 @@
-import { Shield, Sparkles, Award } from 'lucide-react';
-import { SAFETY_SKILLS_REGISTRY } from '../data/safetySkillsRegistry';
-import { SafetySkillStickerView } from './SafetySkillStickerView';
+import { Award, Sparkles } from 'lucide-react';
+import { STICKER_CATALOG } from '../services/stickerAssetService';
 
 interface SafetyStickersPromoCardProps {
   onOpenStickersPage: () => void;
 }
 
 export function SafetyStickersPromoCard({ onOpenStickersPage }: SafetyStickersPromoCardProps) {
-  const previewStickers = SAFETY_SKILLS_REGISTRY.slice(0, 4);
-
   return (
     <section className="max-w-6xl mx-auto px-4 sm:px-6 my-12 no-print">
       <div className="bg-gradient-to-br from-[#0F172A] via-[#0B1120] to-[#0B5D4B] border border-[#C89B3C]/50 rounded-2xl p-6 sm:p-10 text-white shadow-xl relative overflow-hidden">
-        {/* Glow accent */}
         <div className="absolute top-0 right-0 w-96 h-96 bg-[#C89B3C]/10 rounded-full blur-3xl pointer-events-none" />
 
         <div className="grid lg:grid-cols-12 gap-8 items-center relative z-10">
-          <div className="lg:col-span-7 space-y-4">
+          <div className="lg:col-span-6 space-y-4">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-[#C89B3C]/50 text-xs font-bold text-[#F3DF99]">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>نظام الاعتماد الميداني واستيكرات الخوذة</span>
+              <span>نظام الاعتماد الميداني واستيكرات الخوذة (9 Official Stickers)</span>
             </div>
 
             <h3 className="text-2xl sm:text-3xl font-bold tracking-tight">
@@ -27,8 +23,9 @@ export function SafetyStickersPromoCard({ onOpenStickersPage }: SafetyStickersPr
             </h3>
 
             <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-              Complete training programs, collect verified Safety Skills Stickers, build your professional
-              profile, and showcase your achievements in the workplace with instant QR verification.
+              Complete training programs, collect the 9 official Safe Era Safety Skills Stickers,
+              build your helmet Skill Passport, and showcase verified competencies across industrial
+              workplaces.
             </p>
 
             <div className="pt-2 flex flex-wrap items-center gap-3">
@@ -43,16 +40,28 @@ export function SafetyStickersPromoCard({ onOpenStickersPage }: SafetyStickersPr
             </div>
           </div>
 
-          <div className="lg:col-span-5 flex flex-col items-center justify-center">
-            <div className="grid grid-cols-2 gap-3 p-4 bg-slate-950/60 border border-slate-800 rounded-xl shadow-inner">
-              {previewStickers.map((sk) => (
-                <div key={sk.id} className="transform scale-80 hover:scale-85 transition-transform">
-                  <SafetySkillStickerView skill={sk} size="sm" statusLabel="COMPLETED" />
-                </div>
+          <div className="lg:col-span-6">
+            <div className="grid grid-cols-3 gap-3 p-4 bg-slate-950/70 border border-slate-800 rounded-xl shadow-inner">
+              {STICKER_CATALOG.map((stk) => (
+                <button
+                  key={stk.id}
+                  type="button"
+                  onClick={onOpenStickersPage}
+                  className="flex flex-col items-center text-center gap-1.5 p-2 rounded-lg hover:bg-white/5 transition-colors cursor-pointer bg-transparent border-0"
+                  title={stk.name}
+                >
+                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden shadow-md">
+                    <img
+                      src={stk.assetPath}
+                      alt={stk.name}
+                      className="w-full h-full object-cover object-center scale-[1.06] block"
+                    />
+                  </div>
+                  <span className="text-[10px] sm:text-[11px] font-semibold text-slate-200 leading-tight line-clamp-2">
+                    {stk.name}
+                  </span>
+                </button>
               ))}
-            </div>
-            <div className="text-[11px] text-[#F3DF99] font-semibold mt-2">
-              + 12 استيكراً تخصصياً آخر متاحاً للاكتساب
             </div>
           </div>
         </div>

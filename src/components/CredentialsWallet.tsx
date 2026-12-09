@@ -47,6 +47,7 @@ import { MembershipCardVisual } from './MembershipCardVisual';
 import { CertificateEngine, type CertificateData } from './CertificateEngine';
 import { IdCardFrontEngine, type IdCardFrontData } from './IdCardFrontEngine';
 import { IdCardBackEngine } from './IdCardBackEngine';
+import { HELMET_STICKER_POSITIONS, STICKER_CATALOG } from '../services/stickerAssetService';
 
 interface CredentialsWalletProps {
   user: User | null;
@@ -123,7 +124,7 @@ export function CredentialsWallet({
     helmet_sticker?: string;
   }>({
     certificate: '/certificate-wallet-showcase.png',
-    helmet_sticker: '/helmet-stickers-showcase.svg',
+    helmet_sticker: '/helmet-base.png',
   });
 
   const [engineStudentName, setEngineStudentName] = useState('MOHAMED ALI ZAIN ALABEDIN');
@@ -324,7 +325,7 @@ export function CredentialsWallet({
           certificate: '/certificate-wallet-showcase.png',
           membership_front: memFront,
           membership_back: memBack,
-          helmet_sticker: '/helmet-stickers-showcase.svg',
+          helmet_sticker: '/helmet-base.png',
         });
       })
       .catch(() => {});
@@ -589,15 +590,54 @@ export function CredentialsWallet({
                   }}
                 />
               </div>
+            ) : showcaseTab === 'helmet_sticker' ? (
+              <div className="w-full space-y-4">
+                <div className="relative w-full max-w-[440px] mx-auto aspect-[2720/1536] rounded-xl overflow-hidden shadow-xl">
+                  <img
+                    src="/helmet-base.png"
+                    alt="Safe Era Field Safety Helmet"
+                    className="w-full h-full object-cover block"
+                  />
+                  {STICKER_CATALOG.map((stk) => {
+                    const pos = HELMET_STICKER_POSITIONS[stk.key];
+                    if (!pos) return null;
+                    return (
+                      <div
+                        key={stk.id}
+                        style={{ left: pos.left, top: pos.top }}
+                        title={stk.name}
+                        className="absolute w-[9%] aspect-square rounded-full overflow-hidden -translate-x-1/2 -translate-y-1/2 shadow-md border border-white/30"
+                      >
+                        <img
+                          src={stk.assetPath}
+                          alt={stk.name}
+                          className="w-full h-full object-cover object-center scale-[1.06] block"
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  {STICKER_CATALOG.map((stk) => (
+                    <div
+                      key={stk.id}
+                      className="w-9 h-9 rounded-full overflow-hidden border border-slate-700"
+                      title={stk.name}
+                    >
+                      <img
+                        src={stk.assetPath}
+                        alt={stk.name}
+                        className="w-full h-full object-cover object-center scale-[1.06] block"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
             ) : showcasePreviews[showcaseTab] ? (
               <img
                 src={showcasePreviews[showcaseTab]}
                 alt="نموذج استعراضي حي لوثيقة Safe Era"
-                className={
-                  showcaseTab === 'helmet_sticker'
-                    ? 'max-h-[300px] w-full max-w-[540px] object-contain rounded-xl shadow-xl bg-white p-1.5'
-                    : 'max-h-[280px] w-auto object-contain rounded-lg shadow-xl'
-                }
+                className="max-h-[280px] w-auto object-contain rounded-lg shadow-xl"
               />
             ) : (
               <div className="text-xs text-slate-400">جارٍ تجهيز المعاينة الحية...</div>

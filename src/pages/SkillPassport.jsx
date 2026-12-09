@@ -1,21 +1,22 @@
 import React, { useEffect, useState } from 'react';
 import { doc, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase/firebase';
-import { STICKER_CATALOG, stickerAssets } from '../services/stickerAssetService';
+import { STICKER_CATALOG, stickerAssets, normalizeEarnedStickerKeys } from '../services/stickerAssetService';
 import '../styles/skillPassport.css';
 
-// Fixed physical coordinate mapping onto helmet-base.png according to exact requested anchor positions
+// Fixed physical coordinate mapping onto helmet-base.png (2720x1536, 16:9)
+// Anchored symmetrically on the white helmet dome with zero overlap across resolutions
 export const HELMET_STICKER_POSITIONS = {
-  'general-safety': { left: '50%', top: '36%', label: 'Top Center' },
-  'fire-safety': { left: '68%', top: '45%', label: 'Top Right' },
-  'lifting-operations': { left: '32%', top: '45%', label: 'Top Left' },
-  'working-at-height': { left: '74%', top: '58%', label: 'Middle Right' },
-  'electrical-safety': { left: '26%', top: '58%', label: 'Middle Left' },
-  'risk-assessment': { left: '62%', top: '72%', label: 'Bottom Right' },
-  'confined-space': { left: '38%', top: '72%', label: 'Bottom Left' },
-  'chemical-safety': { left: '50%', top: '80%', label: 'Lower Center' },
-  'iso-45001-internal-auditor': { left: '50%', top: '20%', label: 'Upper Center' },
-  'iso-45001': { left: '50%', top: '20%', label: 'Upper Center' },
+  'iso-45001-internal-auditor': { left: '50%', top: '18.5%', label: 'Upper Center' },
+  'iso-45001': { left: '50%', top: '18.5%', label: 'Upper Center' },
+  'general-safety': { left: '50%', top: '37.5%', label: 'Top Center' },
+  'chemical-safety': { left: '50%', top: '57%', label: 'Lower Center' },
+  'lifting-operations': { left: '38%', top: '29%', label: 'Top Left' },
+  'fire-safety': { left: '62%', top: '29%', label: 'Top Right' },
+  'electrical-safety': { left: '34.5%', top: '47%', label: 'Middle Left' },
+  'working-at-height': { left: '65.5%', top: '47%', label: 'Middle Right' },
+  'confined-space': { left: '38%', top: '64.5%', label: 'Bottom Left' },
+  'risk-assessment': { left: '62%', top: '64.5%', label: 'Bottom Right' },
 };
 
 const CAREER_LEVELS = [
@@ -55,7 +56,7 @@ export default function SkillPassport({ memberId = 'SE-000158', onNavigate = (pa
         if (snap.exists()) {
           const data = snap.data();
           if (Array.isArray(data.earned)) {
-            setEarnedKeys(data.earned);
+            setEarnedKeys(normalizeEarnedStickerKeys(data.earned));
           }
         }
         setLoading(false);
@@ -69,8 +70,9 @@ export default function SkillPassport({ memberId = 'SE-000158', onNavigate = (pa
     return () => unsubscribe();
   }, [cleanMemberId]);
 
-  const totalAvailable = STICKER_CATALOG.length; // 10
-  const earnedCount = earnedKeys.length;
+  const normalizedEarnedKeys = normalizeEarnedStickerKeys(earnedKeys);
+  const totalAvailable = STICKER_CATALOG.length; // 9
+  const earnedCount = normalizedEarnedKeys.length;
   const progressPercent = Math.round((earnedCount / totalAvailable) * 100);
 
   // Determine current Career Recognition Level
@@ -101,11 +103,11 @@ export default function SkillPassport({ memberId = 'SE-000158', onNavigate = (pa
   // Toggle course completion / sticker award simulation with celebration animation
   const handleToggleSticker = (key) => {
     let next;
-    const isAdding = !earnedKeys.includes(key);
+    const isAdding = !normalizedEarnedKeys.includes(key);
     if (!isAdding) {
-      next = earnedKeys.filter((k) => k !== key);
+      next = normalizedEarnedKeys.filter((k) => k !== key);
     } else {
-      next = [...earnedKeys, key];
+      next = [...normalizedEarnedKeys, key];
       setJustEarnedKey(key);
       const meta = STICKER_CATALOG.find((s) => s.key === key);
       setCelebrationMessage(meta ? `🎉 New Skill Earned: ${meta.name}!` : '🎉 New Safety Sticker Applied!');
@@ -234,7 +236,7 @@ export default function SkillPassport({ memberId = 'SE-000158', onNavigate = (pa
               className="btn-cert-gold"
               style={{ fontSize: '0.75rem' }}
             >
-              Master Expert (All 10 Applied)
+              Safety Expert (All 9 Applied)
             </button>
           </div>
         </div>
@@ -269,10 +271,10 @@ export default function SkillPassport({ memberId = 'SE-000158', onNavigate = (pa
               )}
 
               {STICKER_CATALOG.map((stk) => {
-                const isEarned = earnedKeys.includes(stk.key);
+                const isEarned = normalizedEarnedKeys.includes(stk.key);
                 if (!isEarned) return null;
 
-                const pos = HELMET_STICKER_POSITIONS[stk.key] || { left: '50%', top: '50%' };
+                const pos = HELMET_STICKER_POSITIONS[stk.key] || { left: '50%', top: '50%', label: 'Center' };
                 const asset = stk.assetPath || stickerAssets[stk.key];
                 const isJustEarned = stk.key === justEarnedKey;
 
@@ -281,8 +283,8 @@ export default function SkillPassport({ memberId = 'SE-000158', onNavigate = (pa
                     key={stk.id}
                     className={`helmet-applied-sticker ${isJustEarned ? 'just-earned' : ''}`}
                     style={{ left: pos.left, top: pos.top }}
-                    onClick={() => setSelectedSticker(stk)}
-                    title={`${stk.name} (${stk.code}) — Applied`}
+                    onClick={() => setSelectedSticker({ ...stk, anchorLabel: pos.label })}
+                    title={`${stk.name} (${stk.code}) — ${pos.label}`}
                   >
                     <img src={asset} alt={stk.name} />
                   </div>
@@ -317,14 +319,14 @@ export default function SkillPassport({ memberId = 'SE-000158', onNavigate = (pa
                   <img
                     src={selectedSticker.assetPath}
                     alt={selectedSticker.name}
-                    style={{ width: '2.5rem', height: '2.5rem', objectFit: 'contain' }}
+                    style={{ width: '2.5rem', height: '2.5rem', objectFit: 'cover', borderRadius: '50%' }}
                   />
                   <div>
                     <div style={{ fontSize: '0.875rem', fontWeight: 800, color: '#FFFFFF' }}>
                       {selectedSticker.name}
                     </div>
                     <div style={{ fontSize: '0.75rem', color: '#94A3B8' }}>
-                      {selectedSticker.arabicName} • Code: {selectedSticker.code}
+                      {selectedSticker.arabicName} • {selectedSticker.anchorLabel || HELMET_STICKER_POSITIONS[selectedSticker.key]?.label} • Code: {selectedSticker.code}
                     </div>
                   </div>
                 </div>
@@ -409,7 +411,7 @@ export default function SkillPassport({ memberId = 'SE-000158', onNavigate = (pa
 
               <div className="passport-sim-chips">
                 {STICKER_CATALOG.map((stk) => {
-                  const isEarned = earnedKeys.includes(stk.key);
+                  const isEarned = normalizedEarnedKeys.includes(stk.key);
                   return (
                     <button
                       key={stk.key}

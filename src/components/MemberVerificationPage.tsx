@@ -14,6 +14,7 @@ import {
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { SAFETY_SKILLS_REGISTRY } from '../data/safetySkillsRegistry';
+import { normalizeEarnedStickerKeys } from '../services/stickerAssetService';
 import type { MemberRecord } from '../types/platform';
 import { SafetySkillStickerView } from './SafetySkillStickerView';
 import { sanitizeMemberId } from '../utils/memberDirectory';
@@ -56,7 +57,8 @@ export function MemberVerificationPage({
   const earnedStickerIds: string[] = (() => {
     if (!member) return [];
     if (Array.isArray(member.earnedStickerIds) && member.earnedStickerIds.length > 0) {
-      return member.earnedStickerIds;
+      const normalized = normalizeEarnedStickerKeys(member.earnedStickerIds);
+      if (normalized.length > 0) return normalized;
     }
     const count = Math.min(SAFETY_SKILLS_REGISTRY.length, Math.max(0, member.stickerCount || 0));
     return SAFETY_SKILLS_REGISTRY.slice(0, count).map((s) => s.id);
@@ -381,12 +383,10 @@ export function MemberVerificationPage({
                         key={sk.id}
                         className="p-3.5 rounded-xl border border-slate-200 bg-slate-100/80 flex flex-col items-center text-center gap-2 opacity-80 relative"
                       >
-                        <span className="absolute top-2.5 right-2.5 text-slate-600">
+                        <span className="absolute top-2.5 right-2.5 text-slate-600 z-10">
                           <Lock className="w-3.5 h-3.5" />
                         </span>
-                        <div className="grayscale opacity-60">
-                          <SafetySkillStickerView skill={sk} size="sm" statusLabel="TRAINED" />
-                        </div>
+                        <SafetySkillStickerView skill={sk} size="sm" statusLabel="TRAINED" locked />
                         <div className="text-[11px] font-semibold text-slate-700 truncate w-full">
                           {sk.skillName}
                         </div>

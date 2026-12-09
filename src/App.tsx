@@ -92,7 +92,9 @@ import CertificateVerification from './pages/CertificateVerification.jsx';
 import CertificateGenerator from './pages/CertificateGenerator.jsx';
 import MyStickers from './pages/MyStickers.jsx';
 import SkillPassport from './pages/SkillPassport.jsx';
+import MemberDashboard from './pages/MemberDashboard';
 import { syncUserMemberRecord } from './utils/memberDirectory';
+import { STICKER_CATALOG } from './services/stickerAssetService';
 
 const PENDING_DRAFT_KEY = 'safe_era_pending_profile_draft';
 
@@ -1245,6 +1247,20 @@ export default function App() {
   const certGenRouteMatch = routePath.match(/^\/certificate-generator\/([a-zA-Z0-9_\-]+)\/?$/);
   const myStickersRouteMatch = routePath.match(/^\/my-stickers\/?$/);
   const skillPassportRouteMatch = routePath.match(/^\/skill-passport\/?$/);
+  const dashboardRouteMatch = routePath.match(/^\/dashboard(?:\/([a-zA-Z0-9_\-]+))?\/?$/);
+
+  if (dashboardRouteMatch) {
+    return (
+      <MemberDashboard
+        memberId={dashboardRouteMatch[1] || undefined}
+        user={user}
+        userProfile={userProfile}
+        credentials={credentials}
+        attempts={attempts}
+        onNavigate={navigateToPath}
+      />
+    );
+  }
 
   if (certGenRouteMatch) {
     return (
@@ -1381,6 +1397,13 @@ export default function App() {
               className="hover:text-[#064E3B] transition-colors whitespace-nowrap shrink-0 font-medium text-slate-600 bg-transparent border-0 cursor-pointer p-0"
             >
               استيكرات السلامة
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateToPath('/dashboard')}
+              className="hover:text-[#064E3B] transition-colors whitespace-nowrap shrink-0 font-semibold text-[#0B5D4B] bg-transparent border-0 cursor-pointer p-0"
+            >
+              لوحة العضو
             </button>
             {adminMode && (
               <a
@@ -1546,6 +1569,37 @@ export default function App() {
                 >
                   جرب مساعد السلامة الذكي
                 </a>
+              </div>
+
+              {/* Hero Accredited Safety Stickers Strip (Uploaded Assets Only) */}
+              <div className="pt-3 space-y-2">
+                <div className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-700">
+                  <span>استيكرات الكفاءة المعتمدة على الخوذة (9 Official Safety Stickers)</span>
+                  <button
+                    type="button"
+                    onClick={() => navigateToPath('/skill-passport')}
+                    className="text-[#064E3B] hover:underline font-bold bg-transparent border-0 cursor-pointer p-0 text-xs"
+                  >
+                    استعرض خوذة المهارات ←
+                  </button>
+                </div>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {STICKER_CATALOG.map((stk) => (
+                    <button
+                      key={stk.id}
+                      type="button"
+                      onClick={() => setStickersPageOpen(true)}
+                      title={stk.name}
+                      className="w-11 h-11 sm:w-12 sm:h-12 rounded-full overflow-hidden border border-slate-200 shadow-xs hover:scale-110 transition-transform bg-white p-0 cursor-pointer shrink-0"
+                    >
+                      <img
+                        src={stk.assetPath}
+                        alt={stk.name}
+                        className="w-full h-full object-cover object-center scale-[1.06] block"
+                      />
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 

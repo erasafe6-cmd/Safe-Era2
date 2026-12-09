@@ -12,8 +12,8 @@ export const stickerAssets: Record<string, string> = {
   "risk-assessment": "/stickers/risk-assessment.png",
   "confined-space": "/stickers/confined-space.png",
   "chemical-safety": "/stickers/chemical-safety.png",
-  "iso-45001-internal-auditor": "/stickers/iso-45001.png",
-  "iso-45001": "/stickers/iso-45001.png"
+  "iso-45001-internal-auditor": "/stickers/iso-45001-internal-auditor.png",
+  "iso-45001": "/stickers/iso-45001-internal-auditor.png"
 };
 
 export interface StickerMeta {
@@ -120,6 +120,23 @@ export const STICKER_CATALOG: StickerMeta[] = [
   },
 ];
 
+const APPROVED_KEY_SET = new Set(STICKER_CATALOG.map((s) => s.key));
+
+/**
+ * Normalize an array of earned sticker keys to the 9 approved keys only
+ */
+export function normalizeEarnedStickerKeys(keys: unknown): string[] {
+  if (!Array.isArray(keys)) return [];
+  const normalized: string[] = [];
+  for (const raw of keys) {
+    const key = raw === "iso-45001" ? "iso-45001-internal-auditor" : String(raw || "").trim();
+    if (APPROVED_KEY_SET.has(key) && !normalized.includes(key)) {
+      normalized.push(key);
+    }
+  }
+  return normalized;
+}
+
 /**
  * Get path to sticker asset by key
  */
@@ -135,14 +152,15 @@ export function getStickerAsset(key: string): string {
  * Get all available sticker keys
  */
 export function getAllStickerKeys(): string[] {
-  return Object.keys(stickerAssets).filter(k => k !== "iso-45001"); // exclude duplicate alias
+  return STICKER_CATALOG.map((s) => s.key);
 }
 
 /**
  * Get sticker metadata by key
  */
 export function getStickerMeta(key: string): StickerMeta | undefined {
-  return STICKER_CATALOG.find((s) => s.key === key || s.id === key);
+  const normalized = key === "iso-45001" ? "iso-45001-internal-auditor" : key;
+  return STICKER_CATALOG.find((s) => s.key === normalized || s.id === normalized);
 }
 
 /**
@@ -152,9 +170,27 @@ export function isValidStickerKey(key: string): boolean {
   return Boolean(stickerAssets[key]);
 }
 
+export const HELMET_STICKER_POSITIONS: Record<
+  string,
+  { left: string; top: string; label: string }
+> = {
+  "iso-45001-internal-auditor": { left: "50%", top: "18.5%", label: "Upper Center" },
+  "iso-45001": { left: "50%", top: "18.5%", label: "Upper Center" },
+  "general-safety": { left: "50%", top: "37.5%", label: "Top Center" },
+  "chemical-safety": { left: "50%", top: "57%", label: "Lower Center" },
+  "lifting-operations": { left: "38%", top: "29%", label: "Top Left" },
+  "fire-safety": { left: "62%", top: "29%", label: "Top Right" },
+  "electrical-safety": { left: "34.5%", top: "47%", label: "Middle Left" },
+  "working-at-height": { left: "65.5%", top: "47%", label: "Middle Right" },
+  "confined-space": { left: "38%", top: "64.5%", label: "Bottom Left" },
+  "risk-assessment": { left: "62%", top: "64.5%", label: "Bottom Right" },
+};
+
 export default {
   stickerAssets,
   STICKER_CATALOG,
+  HELMET_STICKER_POSITIONS,
+  normalizeEarnedStickerKeys,
   getStickerAsset,
   getAllStickerKeys,
   getStickerMeta,

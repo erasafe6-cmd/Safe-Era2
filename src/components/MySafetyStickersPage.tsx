@@ -18,6 +18,7 @@ import {
 import type { User } from '../lib/firebase';
 import type { IssuedCredential, QuizAttempt, UserProfile } from '../types/platform';
 import { SAFETY_SKILLS_REGISTRY, SafetySkillDefinition } from '../data/safetySkillsRegistry';
+import { normalizeEarnedStickerKeys } from '../services/stickerAssetService';
 import { SafetySkillStickerView } from './SafetySkillStickerView';
 import { HelmetMockupSection } from './HelmetMockupSection';
 import { MEMBERSHIP_TIER_META, resolveMembershipCardData } from '../utils/membershipCardRenderer';
@@ -54,11 +55,14 @@ export function MySafetyStickersPage({
 
   const tierMeta = MEMBERSHIP_TIER_META[membershipData.tierId];
 
-  // Map earned skills from issued credentials or default sample set if new
+  // Map earned skills strictly to the 9 approved stickers
   const earnedSkillIds =
     credentials.length > 0
-      ? SAFETY_SKILLS_REGISTRY.slice(0, Math.min(SAFETY_SKILLS_REGISTRY.length, Math.max(3, credentials.length * 2))).map((s) => s.id)
-      : ['gs-1', 'gs-2', 'fs-1', 'cs-1', 'es-2', 'cse-1', 'hro-1'];
+      ? SAFETY_SKILLS_REGISTRY.slice(
+          0,
+          Math.min(SAFETY_SKILLS_REGISTRY.length, Math.max(3, credentials.length * 2)),
+        ).map((s) => s.id)
+      : normalizeEarnedStickerKeys(['general-safety', 'fire-safety', 'working-at-height']);
 
   const earnedSkills = SAFETY_SKILLS_REGISTRY.filter((s) => earnedSkillIds.includes(s.id));
   const lockedSkills = SAFETY_SKILLS_REGISTRY.filter((s) => !earnedSkillIds.includes(s.id));
@@ -216,13 +220,11 @@ export function MySafetyStickersPage({
                   key={sk.id}
                   className="bg-slate-100 border border-slate-300 rounded-xl p-4 flex flex-col items-center text-center gap-3 relative overflow-hidden opacity-85 hover:opacity-100 transition-opacity"
                 >
-                  <div className="absolute top-3 left-3 bg-slate-900 text-white p-1 rounded-md text-[10px] font-bold flex items-center gap-1">
+                  <div className="absolute top-3 left-3 bg-slate-900 text-white p-1 rounded-md text-[10px] font-bold flex items-center gap-1 z-10">
                     <Lock className="w-3 h-3 text-[#C89B3C]" />
                     <span>مغلق</span>
                   </div>
-                  <div className="grayscale opacity-60">
-                    <SafetySkillStickerView skill={sk} size="sm" statusLabel="TRAINED" />
-                  </div>
+                  <SafetySkillStickerView skill={sk} size="sm" statusLabel="TRAINED" locked />
                   <div className="space-y-1 w-full">
                     <div className="text-xs font-bold text-slate-800 truncate">{sk.skillName}</div>
                     <div className="text-[11px] text-slate-600">{sk.courseTitleArabic}</div>
