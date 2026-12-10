@@ -458,33 +458,44 @@ export default function MemberDashboard({
             >
               My Safety Stickers
             </button>
-            <button
-              type="button"
-              onClick={() =>
+            <a
+              href={
+                cleanMemberId
+                  ? `/skill-passport/${encodeURIComponent(cleanMemberId)}`
+                  : '/skill-passport'
+              }
+              onClick={(e) => {
+                e.preventDefault();
                 onNavigate(
                   cleanMemberId
                     ? `/skill-passport/${encodeURIComponent(cleanMemberId)}`
                     : '/skill-passport',
-                )
-              }
+                );
+              }}
               className="px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-xs font-semibold text-amber-300 whitespace-nowrap shrink-0 cursor-pointer"
             >
               Helmet Passport
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('/dashboard/progress')}
+            </a>
+            <a
+              href="/dashboard/progress"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/dashboard/progress');
+              }}
               className="px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-xs font-semibold text-amber-300 whitespace-nowrap shrink-0 cursor-pointer"
             >
               Learning Progress
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('/dashboard/certificates')}
+            </a>
+            <a
+              href="/dashboard/certificates"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/dashboard/certificates');
+              }}
               className="px-3 py-1.5 rounded-lg border border-sky-500/40 bg-sky-500/10 hover:bg-sky-500/20 text-xs font-semibold text-sky-300 whitespace-nowrap shrink-0 cursor-pointer"
             >
               Certificate Vault
-            </button>
+            </a>
             {cleanMemberId && (
               <button
                 type="button"
@@ -568,12 +579,13 @@ export default function MemberDashboard({
                     <strong className="text-white">{cleanMemberId || 'Sign In or Search'}</strong>
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <Calendar className="w-3.5 h-3.5 text-emerald-400" />
-                    Member Since: <strong className="text-white">{memberSince}</strong>
+                    <ShieldCheck className="w-3.5 h-3.5 text-sky-400" />
+                    Membership Level:{' '}
+                    <strong className="text-amber-300">{membershipLevel}</strong>
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <ShieldCheck className="w-3.5 h-3.5 text-sky-400" />
-                    Recognition Tier: <strong className="text-amber-300">{recognitionInfo.title}</strong>
+                    <Calendar className="w-3.5 h-3.5 text-emerald-400" />
+                    Member Since: <strong className="text-white">{memberSince}</strong>
                   </span>
                 </div>
               </div>
@@ -648,12 +660,12 @@ export default function MemberDashboard({
 
           <div className="rounded-xl bg-[#111C2E] border border-slate-800 p-5 flex flex-col justify-between gap-2">
             <div className="flex items-center justify-between text-slate-400 text-xs font-semibold uppercase tracking-wider">
-              <span>Member Since</span>
-              <Calendar className="w-4 h-4 text-amber-300" />
+              <span>Recognition Level</span>
+              <ShieldCheck className="w-4 h-4 text-amber-300" />
             </div>
-            <div className="text-3xl font-extrabold text-white">{memberSince}</div>
+            <div className="text-2xl font-extrabold text-white truncate">{recognitionInfo.title}</div>
             <div className="text-xs text-slate-400">
-              Last issued: {issueDate}
+              Since {memberSince} • Issued: {issueDate}
             </div>
           </div>
         </section>
@@ -855,7 +867,7 @@ export default function MemberDashboard({
                 <div className="space-y-1">
                   <div className="text-sm font-bold text-white">
                     {!cleanMemberId
-                      ? 'Sign In or Enter Member ID'
+                      ? 'Sign In or Enter Account Code'
                       : !memberLoaded
                         ? 'Checking Registry...'
                         : isMemberVerified
@@ -866,7 +878,7 @@ export default function MemberDashboard({
                   </div>
                   <p className="text-xs text-slate-300 leading-relaxed">
                     {!cleanMemberId
-                      ? 'Authenticate with your Safe Era account or enter a valid Member ID in the search bar above to load live member records.'
+                      ? 'Authenticate with your Safe Era account or enter a valid account code in the search bar above to load live member records.'
                       : isMemberVerified
                         ? `Public credential verification is active at /member/${cleanMemberId}. QR codes on certificates and ID card resolve directly to this member record.`
                         : memberRecord
@@ -995,7 +1007,7 @@ export default function MemberDashboard({
                 <span>Recent Certificates</span>
               </h2>
               <p className="text-xs text-slate-400 mt-0.5">
-                Official accredited certificates linked to Member ID{' '}
+                Official accredited certificates linked to account{' '}
                 {cleanMemberId || '(Sign In Required)'}.
               </p>
             </div>

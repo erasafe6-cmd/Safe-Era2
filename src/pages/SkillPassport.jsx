@@ -270,7 +270,7 @@ export default function SkillPassport({
             </div>
 
             {/* Helmet Stage */}
-            <div className="helmet-container-box">
+            <div className="helmet-container-box" data-testid="helmet-passport">
               {/* Base Helmet Image */}
               <img
                 src="/helmet-base.png"

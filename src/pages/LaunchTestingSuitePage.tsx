@@ -22,6 +22,43 @@ interface LaunchTestingSuiteProps {
 
 const TEST_MEMBERS_SEED = [
   {
+    memberId: 'SE-000001',
+    uid: 'test_uid_verified_0',
+    memberName: 'زين العابدين محمد (Zain Al-Abidin Mohamed)',
+    membershipLevel: 'Safety Expert',
+    memberSince: '2026',
+    issueDate: '09 December 2026',
+    status: 'Active',
+    profilePhoto: null,
+    certificateCount: 2,
+    stickerCount: 7,
+    earnedStickerIds: [
+      'general-safety',
+      'fire-safety',
+      'working-at-height',
+      'lifting-operations',
+      'electrical-safety',
+      'confined-space',
+      'risk-assessment',
+    ],
+    certificates: [
+      {
+        courseName: 'Industrial Fire Prevention & Emergency Response',
+        issueDate: '05 December 2026',
+        certificateNumber: 'SE-TEST-001',
+        certificateId: 'TEST-CERT-001',
+        category: 'advanced_course',
+      },
+      {
+        courseName: 'Occupational Safety & Health Leadership (OSHA 1926)',
+        issueDate: '09 December 2026',
+        certificateNumber: 'SE-2026-0001',
+        certificateId: 'SE-CERT-000001',
+        category: 'advanced_course',
+      },
+    ],
+  },
+  {
     memberId: 'SE-100001',
     uid: 'test_uid_learner_1',
     memberName: 'أحمد سعيد الغامدي (Ahmed Al-Ghamdi)',

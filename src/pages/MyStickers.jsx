@@ -363,6 +363,7 @@ export default function MyStickers({
             return (
               <div
                 key={stk.id}
+                data-testid="sticker-card"
                 className={`sticker-card ${isEarned ? 'earned' : 'locked'}`}
               >
                 <div className="sticker-img-frame">
