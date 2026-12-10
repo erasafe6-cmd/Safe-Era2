@@ -318,7 +318,10 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'memberId', 'userId', 'memberName', 'membershipLevel', 'memberSince',
           'issueDate', 'status', 'profilePhoto', 'certificateCount', 'stickerCount',
-          'certificates', 'earnedStickerIds', 'createdAt', 'updatedAt'
+          'certificates', 'earnedStickerIds',
+          'jobTitle', 'professionalSummary', 'linkedinUrl', 'email', 'phone', 'country',
+          'workExperience', 'education', 'skills',
+          'createdAt', 'updatedAt'
         ])
         && data.memberId is string && data.memberId.size() >= 3 && data.memberId.size() <= 40 && data.memberId.matches('^[a-zA-Z0-9_\\-]+$')
         && (!('userId' in data) || data.userId == null || (data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 && data.userId.matches('^[a-zA-Z0-9_\\-]+$')))
@@ -332,6 +335,21 @@ service cloud.firestore {
         && data.stickerCount is int && data.stickerCount >= 0 && data.stickerCount <= 200
         && (!('certificates' in data) || (data.certificates is list && data.certificates.size() <= 50 && (data.certificates.size() == 0 || data.certificates[0] is map)))
         && (!('earnedStickerIds' in data) || (data.earnedStickerIds is list && data.earnedStickerIds.size() <= 40 && (data.earnedStickerIds.size() == 0 || data.earnedStickerIds[0] is string)))
+        && (!('jobTitle' in data) || data.jobTitle == null || (data.jobTitle is string && data.jobTitle.size() <= 120))
+        && (!('professionalSummary' in data) || data.professionalSummary == null || (data.professionalSummary is string && data.professionalSummary.size() <= 2000))
+        && (!('linkedinUrl' in data) || data.linkedinUrl == null || (data.linkedinUrl is string && data.linkedinUrl.size() <= 250))
+        && (!('email' in data) || data.email == null || (data.email is string && data.email.size() <= 160))
+        && (!('phone' in data) || data.phone == null || (data.phone is string && data.phone.size() <= 40))
+        && (!('country' in data) || data.country == null || (data.country is string && data.country.size() <= 80))
+        && (!('workExperience' in data) || (data.workExperience is list && data.workExperience.size() <= 25 && (data.workExperience.size() == 0 || data.workExperience[0] is map)))
+        && (!('education' in data) || (data.education is list && data.education.size() <= 15 && (data.education.size() == 0 || data.education[0] is map)))
+        && (!('skills' in data) || data.skills == null || (
+          data.skills is map
+          && data.skills.keys().hasOnly(['technical', 'software', 'languages'])
+          && (!('technical' in data.skills) || (data.skills.technical is list && data.skills.technical.size() <= 40 && (data.skills.technical.size() == 0 || data.skills.technical[0] is string)))
+          && (!('software' in data.skills) || (data.skills.software is list && data.skills.software.size() <= 40 && (data.skills.software.size() == 0 || data.skills.software[0] is string)))
+          && (!('languages' in data.skills) || (data.skills.languages is list && data.skills.languages.size() <= 20 && (data.skills.languages.size() == 0 || data.skills.languages[0] is string)))
+        ))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -710,7 +728,9 @@ service cloud.firestore {
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'memberName', 'membershipLevel', 'memberSince', 'issueDate',
               'profilePhoto', 'certificateCount', 'stickerCount',
-              'certificates', 'earnedStickerIds', 'updatedAt'
+              'certificates', 'earnedStickerIds',
+              'jobTitle', 'professionalSummary', 'linkedinUrl', 'email', 'phone', 'country',
+              'workExperience', 'education', 'skills', 'updatedAt'
             ])
           )
         );

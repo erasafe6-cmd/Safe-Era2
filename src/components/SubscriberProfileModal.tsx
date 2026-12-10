@@ -36,6 +36,7 @@ import {
 import type { IssuedCredential, UserProfile } from '../types/platform';
 import { mapCredentialsToEarnedStickerKeys } from '../services/courseStickerMapping';
 import { resolveMembershipLevelFromStickers } from '../services/membershipLevelService';
+import { resolveUserMemberId, syncUserMemberRecord } from '../utils/memberDirectory';
 
 interface SubscriberProfileModalProps {
   open: boolean;
@@ -169,11 +170,14 @@ export function SubscriberProfileModal({
 
     setSaving(true);
     try {
+      const resolvedMemberId =
+        profile?.memberId || resolveUserMemberId(user, profile, credentials);
       const userRef = doc(db, 'users', user.uid);
       const existingSnap = await getDoc(userRef);
 
       if (existingSnap.exists()) {
-        await updateDoc(userRef, {
+        const existingData = existingSnap.data() as Partial<UserProfile>;
+        const userUpdatePayload: Record<string, unknown> = {
           displayName: cleanArabic,
           englishName: cleanEnglish || null,
           jobTitle: cleanJobTitle || null,
@@ -181,10 +185,15 @@ export function SubscriberProfileModal({
           photoUrl: cleanPhoto || null,
           studentCode: cleanStudentCode,
           updatedAt: serverTimestamp(),
-        });
+        };
+        if (!existingData.memberId && resolvedMemberId) {
+          userUpdatePayload.memberId = resolvedMemberId;
+        }
+        await updateDoc(userRef, userUpdatePayload);
       } else {
         await setDoc(userRef, {
           uid: user.uid,
+          memberId: resolvedMemberId || undefined,
           displayName: cleanArabic,
           englishName: cleanEnglish || null,
           email: (user.email || '').slice(0, 160),
@@ -240,6 +249,7 @@ export function SubscriberProfileModal({
 
       const updatedProfile: UserProfile = {
         uid: user.uid,
+        memberId: resolvedMemberId || profile?.memberId,
         displayName: cleanArabic,
         englishName: cleanEnglish || undefined,
         email: user.email || profile?.email || '',
@@ -249,6 +259,18 @@ export function SubscriberProfileModal({
         photoUrl: cleanPhoto || undefined,
         studentCode: cleanStudentCode,
       };
+
+      // Directly synchronize members/{memberId}.profilePhoto & memberName
+      try {
+        await syncUserMemberRecord({
+          user,
+          userProfile: updatedProfile,
+          credentials,
+          memberIdOverride: resolvedMemberId || undefined,
+        });
+      } catch (memberSyncErr) {
+        console.warn('Direct member photo sync notice:', memberSyncErr);
+      }
 
       onSaved(updatedProfile, syncedCount);
     } catch (err) {

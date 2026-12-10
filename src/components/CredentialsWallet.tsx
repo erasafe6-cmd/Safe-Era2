@@ -19,15 +19,17 @@ import {
   X,
 } from 'lucide-react';
 import type { CatalogItem } from '../data/seedCatalog';
+import { doc, onSnapshot } from 'firebase/firestore';
 import type {
   IssuedCredential,
   MemberLevelTitle,
+  MemberRecord,
   MemberStatus,
   QuizAttempt,
   SafetyDocument,
   UserProfile,
 } from '../types/platform';
-import { isUserAdmin, type User } from '../lib/firebase';
+import { db, isUserAdmin, type User } from '../lib/firebase';
 import { CourseStudyPackPanel } from './CourseStudyPackPanel';
 import {
   downloadCustomCertificatePdf,
@@ -187,37 +189,109 @@ export function CredentialsWallet({
   }
 
   const resolvedMemberId = resolveUserMemberId(user, userProfile, credentials);
+  const [liveMemberRecord, setLiveMemberRecord] = useState<MemberRecord | null>(null);
+
+  useEffect(() => {
+    if (!user || !resolvedMemberId) {
+      setLiveMemberRecord(null);
+      return;
+    }
+    const unsubMember = onSnapshot(
+      doc(db, 'members', resolvedMemberId),
+      (snap) => {
+        if (snap.exists()) {
+          setLiveMemberRecord(snap.data() as MemberRecord);
+        } else {
+          setLiveMemberRecord(null);
+        }
+      },
+      () => {},
+    );
+    return () => unsubMember();
+  }, [user, resolvedMemberId]);
+
+  const resolvedUserPhoto = (() => {
+    let storedPhoto: string | null = null;
+    try {
+      storedPhoto = localStorage.getItem('safe_era_user_photo');
+    } catch {
+      storedPhoto = null;
+    }
+    return (
+      liveMemberRecord?.profilePhoto ||
+      liveMemberRecord?.photoUrl ||
+      userProfile?.photoUrl ||
+      credentials.find((c) => Boolean(c.userPhotoUrl))?.userPhotoUrl ||
+      storedPhoto ||
+      user?.photoURL ||
+      null
+    );
+  })();
 
   const [idMemberName, setIdMemberName] = useState(
     userProfile?.englishName || userProfile?.displayName || 'Mohamed Ali Zain Alabedin',
   );
-  const [idMemberId, setIdMemberId] = useState(resolvedMemberId);
+  const [idMemberId, setIdMemberId] = useState(resolvedMemberId || 'SE-SAMPLE');
   const [idMemberSince, setIdMemberSince] = useState('2026');
   const [idIssueDate, setIdIssueDate] = useState('07 December 2026');
   const [idMembershipLevel, setIdMembershipLevel] = useState<MemberLevelTitle>(
     'Certified Professional',
   );
   const [idStatus, setIdStatus] = useState<MemberStatus>('Active');
-  const [idPhotoUrl, setIdPhotoUrl] = useState<string | null>(null);
+  const [idPhotoUrl, setIdPhotoUrl] = useState<string | null>(resolvedUserPhoto);
   const [idExporting, setIdExporting] = useState<'front_png' | 'back_png' | 'pdf' | null>(null);
   const [idSidePreview, setIdSidePreview] = useState<'both' | 'front' | 'back'>('both');
   const [idSavingFirebase, setIdSavingFirebase] = useState(false);
   const [idFirebaseNotice, setIdFirebaseNotice] = useState<string | null>(null);
   const [idCardData, setIdCardData] = useState<IdCardFrontData & { issue_date: string }>({
     member_name: userProfile?.englishName || userProfile?.displayName || 'Mohamed Ali Zain Alabedin',
-    member_id: resolvedMemberId,
+    member_id: resolvedMemberId || 'SE-SAMPLE',
     member_since: '2026',
     membership_level: 'Certified Professional',
     status: 'Active',
-    photo_url: null,
+    photo_url: resolvedUserPhoto,
     issue_date: '07 December 2026',
   });
 
   useEffect(() => {
     if (!resolvedMemberId) return;
-    setIdMemberId((prev) => prev || resolvedMemberId);
-    setIdCardData((prev) => (prev.member_id ? prev : { ...prev, member_id: resolvedMemberId }));
+    setIdMemberId((prev) => (!prev || prev === 'SE-SAMPLE' ? resolvedMemberId : prev));
+    setIdCardData((prev) =>
+      !prev.member_id || prev.member_id === 'SE-SAMPLE'
+        ? { ...prev, member_id: resolvedMemberId }
+        : prev,
+    );
   }, [resolvedMemberId]);
+
+  useEffect(() => {
+    if (!user) return;
+    const syncedName =
+      userProfile?.englishName || liveMemberRecord?.memberName || userProfile?.displayName;
+    if (syncedName) {
+      setIdMemberName(syncedName);
+    }
+    if (liveMemberRecord?.status) {
+      setIdStatus(liveMemberRecord.status);
+    }
+    if (resolvedUserPhoto) {
+      setIdPhotoUrl(resolvedUserPhoto);
+    }
+    setIdCardData((prev) => ({
+      ...prev,
+      member_name: syncedName || prev.member_name,
+      member_id: resolvedMemberId || prev.member_id,
+      status: liveMemberRecord?.status || prev.status,
+      photo_url: resolvedUserPhoto || prev.photo_url,
+    }));
+  }, [
+    user,
+    userProfile?.englishName,
+    userProfile?.displayName,
+    liveMemberRecord?.memberName,
+    liveMemberRecord?.status,
+    resolvedMemberId,
+    resolvedUserPhoto,
+  ]);
 
   function handleGenerateIdCardFront() {
     setIdCardData({
@@ -367,8 +441,10 @@ export function CredentialsWallet({
     ? resolveMembershipCardData({
         user,
         userProfile,
+        memberRecord: liveMemberRecord,
         credentials,
         attempts,
+        overrideMemberId: resolvedMemberId || undefined,
       })
     : null;
 

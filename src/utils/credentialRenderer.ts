@@ -329,367 +329,6 @@ function wrapTextLines(
   return lines;
 }
 
-function drawEngineeringLineArt(ctx: CanvasRenderingContext2D, w: number, h: number) {
-  ctx.save();
-  ctx.strokeStyle = 'rgba(11, 93, 75, 0.042)';
-  ctx.lineWidth = 2.4;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-
-  // Left subtle tower crane & steel framework blueprint outline
-  const lx = 240;
-  const baseY = h - 380;
-  // Crane mast vertical lattice
-  ctx.strokeRect(lx, 560, 68, baseY - 560);
-  for (let y = 580; y < baseY - 30; y += 70) {
-    ctx.beginPath();
-    ctx.moveTo(lx, y);
-    ctx.lineTo(lx + 68, y + 70);
-    ctx.moveTo(lx + 68, y);
-    ctx.lineTo(lx, y + 70);
-    ctx.stroke();
-  }
-  // Crane jib + counter-jib + cable
-  ctx.beginPath();
-  ctx.moveTo(lx - 130, 560);
-  ctx.lineTo(lx + 540, 560);
-  ctx.lineTo(lx + 540, 518);
-  ctx.lineTo(lx + 34, 480);
-  ctx.lineTo(lx - 130, 560);
-  // Tower apex
-  ctx.moveTo(lx + 34, 410);
-  ctx.lineTo(lx - 110, 560);
-  ctx.moveTo(lx + 34, 410);
-  ctx.lineTo(lx + 420, 548);
-  // Hook cable
-  ctx.moveTo(lx + 430, 560);
-  ctx.lineTo(lx + 430, 810);
-  ctx.arc(lx + 430, 828, 18, -Math.PI / 2, Math.PI, false);
-  ctx.stroke();
-
-  // Right subtle industrial structural frame & safety helmet line art
-  ctx.strokeStyle = 'rgba(200, 155, 60, 0.05)';
-  const rx = w - 640;
-  // Structural steel building bays
-  for (let col = 0; col <= 3; col++) {
-    ctx.beginPath();
-    ctx.moveTo(rx + col * 115, 620);
-    ctx.lineTo(rx + col * 115, h - 380);
-    ctx.stroke();
-  }
-  for (let row = 0; row <= 5; row++) {
-    ctx.beginPath();
-    ctx.moveTo(rx, 620 + row * 180);
-    ctx.lineTo(rx + 345, 620 + row * 180);
-    ctx.stroke();
-  }
-
-  // Subtle safety hard-hat outline top-right architectural corner
-  ctx.strokeStyle = 'rgba(11, 93, 75, 0.042)';
-  ctx.beginPath();
-  ctx.arc(w - 420, 480, 118, Math.PI, 0, false);
-  ctx.moveTo(w - 558, 480);
-  ctx.lineTo(w - 262, 480);
-  ctx.ellipse(w - 410, 488, 148, 22, 0, 0, Math.PI * 2);
-  ctx.stroke();
-
-  // Subtle industrial pressure vessel & piping outline lower-left
-  ctx.beginPath();
-  ctx.roundRect(lx + 120, baseY - 290, 110, 290, 55);
-  ctx.moveTo(lx + 230, baseY - 210);
-  ctx.lineTo(lx + 310, baseY - 210);
-  ctx.lineTo(lx + 310, baseY - 90);
-  ctx.stroke();
-
-  ctx.restore();
-}
-
-function drawCornerOrnaments(ctx: CanvasRenderingContext2D, w: number, h: number) {
-  ctx.save();
-  const inset = 152;
-  const len = 72;
-  const innerLen = 42;
-  const corners: Array<[number, number, number, number]> = [
-    [inset, inset, 1, 1],
-    [w - inset, inset, -1, 1],
-    [inset, h - inset, 1, -1],
-    [w - inset, h - inset, -1, -1],
-  ];
-
-  for (const [cx, cy, sx, sy] of corners) {
-    ctx.strokeStyle = '#0B5D4B';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(cx, cy + sy * len);
-    ctx.lineTo(cx, cy);
-    ctx.lineTo(cx + sx * len, cy);
-    ctx.stroke();
-
-    ctx.strokeStyle = '#C89B3C';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(cx + sx * 14, cy + sy * (innerLen + 14));
-    ctx.lineTo(cx + sx * 14, cy + sy * 14);
-    ctx.lineTo(cx + sx * (innerLen + 14), cy + sy * 14);
-    ctx.stroke();
-
-    // Small diamond accent
-    ctx.fillStyle = '#C89B3C';
-    ctx.beginPath();
-    ctx.moveTo(cx + sx * 14, cy + sy * 5);
-    ctx.lineTo(cx + sx * 21, cy + sy * 14);
-    ctx.lineTo(cx + sx * 14, cy + sy * 23);
-    ctx.lineTo(cx + sx * 7, cy + sy * 14);
-    ctx.closePath();
-    ctx.fill();
-  }
-  ctx.restore();
-}
-
-function drawCertificateMarginalTexts(ctx: CanvasRenderingContext2D, w: number, h: number) {
-  ctx.save();
-  ctx.fillStyle = '#0B5D4B';
-  ctx.font = '600 15px "Plus Jakarta Sans", sans-serif';
-
-  // Top-Left
-  ctx.textAlign = 'left';
-  let y = 280;
-  ['LEARN', 'DEVELOP', 'LEAD', 'STAY SAFE'].forEach((t) => {
-    ctx.fillText(t, 185, y);
-    y += 24;
-  });
-
-  // Top-Right
-  ctx.textAlign = 'right';
-  y = 280;
-  ['PEOPLE', 'PROCESSES', 'SAFER', 'TOMORROWS'].forEach((t) => {
-    ctx.fillText(t, w - 185, y);
-    y += 24;
-  });
-
-  // Middle-Left
-  ctx.textAlign = 'left';
-  y = h / 2 - 30;
-  ['SAFETY', 'BUILDS', 'BETTER', 'FUTURES'].forEach((t) => {
-    ctx.fillText(t, 185, y);
-    y += 24;
-  });
-
-  // Middle-Right
-  ctx.textAlign = 'right';
-  y = h / 2 - 30;
-  ['KNOWLEDGE', 'CREATES', 'SAFER', 'WORKPLACES'].forEach((t) => {
-    ctx.fillText(t, w - 185, y);
-    y += 24;
-  });
-
-  // Bottom-Right
-  ctx.textAlign = 'right';
-  y = h - 340;
-  ['A SAFER', 'TOMORROW', 'TOGETHER'].forEach((t) => {
-    ctx.fillText(t, w - 185, y);
-    y += 24;
-  });
-
-  ctx.restore();
-}
-
-function drawMetricIcon(
-  ctx: CanvasRenderingContext2D,
-  kind: 'hours' | 'score' | 'level',
-  cx: number,
-  cy: number,
-) {
-  ctx.save();
-  ctx.strokeStyle = '#0B5D4B';
-  ctx.fillStyle = '#C89B3C';
-  ctx.lineWidth = 3.2;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-
-  if (kind === 'hours') {
-    ctx.beginPath();
-    ctx.arc(cx, cy, 20, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(cx, cy - 11);
-    ctx.lineTo(cx, cy);
-    ctx.lineTo(cx + 9, cy + 5);
-    ctx.stroke();
-  } else if (kind === 'score') {
-    ctx.beginPath();
-    ctx.arc(cx, cy, 20, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(cx - 8, cy + 1);
-    ctx.lineTo(cx - 2, cy + 8);
-    ctx.lineTo(cx + 10, cy - 7);
-    ctx.stroke();
-  } else {
-    // Shield emblem for Certificate Level
-    ctx.beginPath();
-    ctx.moveTo(cx, cy - 21);
-    ctx.lineTo(cx + 17, cy - 14);
-    ctx.lineTo(cx + 17, cy + 2);
-    ctx.quadraticCurveTo(cx + 17, cy + 16, cx, cy + 22);
-    ctx.quadraticCurveTo(cx - 17, cy + 16, cx - 17, cy + 2);
-    ctx.lineTo(cx - 17, cy - 14);
-    ctx.closePath();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(cx, cy, 5, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.restore();
-}
-
-function drawEmbossedGoldSeal(ctx: CanvasRenderingContext2D, cx: number, cy: number, radius: number) {
-  ctx.save();
-
-  // Soft shadow underneath embossed seal
-  ctx.shadowColor = 'rgba(17, 24, 39, 0.18)';
-  ctx.shadowBlur = 22;
-  ctx.shadowOffsetY = 8;
-
-  // Scalloped metallic gold rosette edge
-  const points = 36;
-  ctx.beginPath();
-  for (let i = 0; i < points * 2; i++) {
-    const angle = (i * Math.PI) / points;
-    const r = i % 2 === 0 ? radius : radius * 0.91;
-    const x = cx + Math.cos(angle) * r;
-    const y = cy + Math.sin(angle) * r;
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  }
-  ctx.closePath();
-
-  const goldGrad = ctx.createLinearGradient(cx - radius, cy - radius, cx + radius, cy + radius);
-  goldGrad.addColorStop(0, '#E8CA74');
-  goldGrad.addColorStop(0.28, '#C89B3C');
-  goldGrad.addColorStop(0.55, '#F3DF99');
-  goldGrad.addColorStop(0.8, '#B88928');
-  goldGrad.addColorStop(1, '#8C661A');
-  ctx.fillStyle = goldGrad;
-  ctx.fill();
-
-  ctx.shadowColor = 'transparent';
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = '#8C661A';
-  ctx.stroke();
-
-  // Inner recessed dark green ring
-  ctx.beginPath();
-  ctx.arc(cx, cy, radius * 0.78, 0, Math.PI * 2);
-  ctx.fillStyle = '#0B5D4B';
-  ctx.fill();
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = '#F3DF99';
-  ctx.stroke();
-
-  // Inner embossed gold medallion face
-  ctx.beginPath();
-  ctx.arc(cx, cy, radius * 0.6, 0, Math.PI * 2);
-  const innerGrad = ctx.createRadialGradient(
-    cx - radius * 0.18,
-    cy - radius * 0.18,
-    radius * 0.08,
-    cx,
-    cy,
-    radius * 0.62,
-  );
-  innerGrad.addColorStop(0, '#F7E7A9');
-  innerGrad.addColorStop(0.55, '#C89B3C');
-  innerGrad.addColorStop(1, '#9E7521');
-  ctx.fillStyle = innerGrad;
-  ctx.fill();
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = '#FCFBF7';
-  ctx.stroke();
-
-  // Tiny laurel leaf arcs along inner gold ring
-  ctx.fillStyle = '#F7E7A9';
-  for (let side of [-1, 1]) {
-    for (let i = -3; i <= 3; i++) {
-      const a = Math.PI / 2 + side * (0.52 + i * 0.16);
-      const lx = cx + Math.cos(a) * (radius * 0.69);
-      const ly = cy + Math.sin(a) * (radius * 0.69);
-      ctx.save();
-      ctx.translate(lx, ly);
-      ctx.rotate(a + side * 0.4);
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 7, 3.2, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-  }
-
-  // Seal Typography
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = '700 17px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('OFFICIAL ACADEMY SEAL', cx, cy - radius * 0.69);
-
-  ctx.fillStyle = '#0B5D4B';
-  ctx.font = '700 28px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('SAFE ERA', cx, cy - 16);
-
-  ctx.fillStyle = '#111827';
-  ctx.font = '700 22px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('CERTIFIED', cx, cy + 16);
-
-  ctx.fillStyle = '#0B5D4B';
-  ctx.font = '700 14px "IBM Plex Mono", monospace';
-  ctx.fillText('★ HSE ★', cx, cy + 44);
-
-  ctx.restore();
-}
-
-function drawDefaultCalligraphicSignature(
-  ctx: CanvasRenderingContext2D,
-  centerX: number,
-  baselineY: number,
-) {
-  ctx.save();
-  ctx.strokeStyle = '#0F172A';
-  ctx.lineWidth = 4.2;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-
-  const x0 = centerX - 150;
-  const y0 = baselineY - 35;
-
-  // Sweeping M + Zain calligraphic strokes
-  ctx.beginPath();
-  ctx.moveTo(x0, y0 + 20);
-  ctx.bezierCurveTo(x0 + 18, y0 - 52, x0 + 38, y0 - 44, x0 + 48, y0 + 14);
-  ctx.bezierCurveTo(x0 + 62, y0 - 38, x0 + 86, y0 - 38, x0 + 96, y0 + 14);
-  ctx.bezierCurveTo(x0 + 112, y0 - 22, x0 + 135, y0 + 26, x0 + 158, y0 + 4);
-  ctx.bezierCurveTo(x0 + 178, y0 - 16, x0 + 198, y0 - 26, x0 + 216, y0 + 10);
-  ctx.bezierCurveTo(x0 + 232, y0 + 22, x0 + 262, y0 - 14, x0 + 295, y0 - 6);
-  ctx.stroke();
-
-  // Signature flourish underline
-  ctx.lineWidth = 2.6;
-  ctx.strokeStyle = '#0B5D4B';
-  ctx.beginPath();
-  ctx.moveTo(x0 + 26, y0 + 32);
-  ctx.quadraticCurveTo(centerX + 10, y0 + 14, x0 + 275, y0 + 26);
-  ctx.stroke();
-
-  ctx.restore();
-}
-
-function parseMm(val: string): number {
-  return parseFloat(val.replace('mm', '').trim()) || 0;
-}
-
-function parsePtTo300DpiPx(val: string): number {
-  const pt = parseFloat(val.replace('pt', '').trim()) || 12;
-  return pt * (300 / 72);
-}
-
 export interface DirectCertificateInput {
   student_name: string;
   course_name: string;
@@ -711,10 +350,11 @@ async function generateCanvasFromDirectData(
     } catch {}
   }
 
-  const fullW = 3508;
-  const fullH = 2480;
-  const mmX = (mm: number) => (mm / 297) * fullW;
-  const mmY = (mm: number) => (mm / 210) * fullH;
+  const fullW = CERTIFICATE_CONFIG.size.pixelWidth; // 2720
+  const fullH = CERTIFICATE_CONFIG.size.pixelHeight; // 1536
+  const scaleFrom1120 = fullW / 1120;
+  const pctX = (pct: number) => (pct / 100) * fullW;
+  const pctY = (pct: number) => (pct / 100) * fullH;
 
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(fullW * scale);
@@ -724,7 +364,7 @@ async function generateCanvasFromDirectData(
 
   ctx.scale(scale, scale);
 
-  const verifyUrl = `https://verify.safe-era.com/${encodeURIComponent(input.certificate_id)}`;
+  const verifyUrl = `https://safe-era.com/certificate/${encodeURIComponent(input.certificate_id)}`;
   const [bgImg, qrDataUrl] = await Promise.all([
     loadImage(CERTIFICATE_CONFIG.background),
     QRCode.toDataURL(verifyUrl, {
@@ -752,243 +392,161 @@ async function generateCanvasFromDirectData(
 
   const drawCenteredField = (
     text: string,
-    leftMm: string,
-    topMm: string,
-    widthMm: string,
+    leftPct: number,
+    topPct: number,
+    widthPct: number,
     fontFamily: string,
     fontPx: number,
     weight: number,
     color: string,
   ) => {
-    const cx = mmX(parseMm(leftMm) + parseMm(widthMm) / 2);
-    const y = mmY(parseMm(topMm));
+    const cx = pctX(leftPct + widthPct / 2);
+    const y = pctY(topPct);
     ctx.textAlign = 'center';
     ctx.fillStyle = color;
     ctx.font = `${weight} ${fontPx}px ${fontFamily}`;
     ctx.fillText(text, cx, y);
   };
 
-  // 1. Title: CERTIFICATE OF COMPLETION
-  drawCenteredField(
-    f.title.text,
-    f.title.left,
-    f.title.top,
-    f.title.width,
-    '"Playfair Display", Georgia, serif',
-    parsePtTo300DpiPx(f.title.size),
-    f.title.weight,
-    f.title.color,
-  );
-
-  // 2. Subtitle: PROUDLY PRESENTED TO
-  drawCenteredField(
-    f.subtitle.text,
-    f.subtitle.left,
-    f.subtitle.top,
-    f.subtitle.width,
-    '"Inter", sans-serif',
-    parsePtTo300DpiPx(f.subtitle.size),
-    f.subtitle.weight,
-    f.subtitle.color,
-  );
-
-  // 3. Student Name (Auto-shrink to fit 171mm)
+  // 1. Student Name (Auto-shrink to fit 68% width)
   const studentDisplay = input.student_name.trim().toUpperCase();
-  const studentMaxW = mmX(parseMm(f.student_name.width));
-  let studentPx = parsePtTo300DpiPx(f.student_name.size);
+  const studentMaxW = pctX(f.student_name.widthPct);
+  let studentPx = f.student_name.sizePxAt1120 * scaleFrom1120;
   ctx.font = `${f.student_name.weight} ${studentPx}px "Playfair Display", Georgia, serif`;
-  while (ctx.measureText(studentDisplay).width > studentMaxW && studentPx > 46) {
-    studentPx -= 3;
+  while (ctx.measureText(studentDisplay).width > studentMaxW && studentPx > 36) {
+    studentPx -= 2;
     ctx.font = `${f.student_name.weight} ${studentPx}px "Playfair Display", Georgia, serif`;
   }
   ctx.textAlign = 'center';
   ctx.fillStyle = f.student_name.color;
   ctx.fillText(
     studentDisplay,
-    mmX(parseMm(f.student_name.left) + parseMm(f.student_name.width) / 2),
-    mmY(parseMm(f.student_name.top)),
+    pctX(f.student_name.leftPct + f.student_name.widthPct / 2),
+    pctY(f.student_name.topPct),
   );
 
-  // 4. Line 1: FOR SUCCESSFULLY COMPLETING
-  drawCenteredField(
-    f.line1.text,
-    f.line1.left,
-    f.line1.top,
-    f.line1.width,
-    '"Inter", sans-serif',
-    parsePtTo300DpiPx(f.line1.size),
-    f.line1.weight,
-    f.line1.color,
-  );
-
-  // 5. Course Name (Wrapped neatly up to 2 lines within 157mm)
-  const courseMaxW = mmX(parseMm(f.course_name.width));
-  let coursePx = parsePtTo300DpiPx(f.course_name.size);
+  // 2. Course Name (Wrapped neatly up to 2 lines within 66% width)
+  const courseMaxW = pctX(f.course_name.widthPct);
+  let coursePx = f.course_name.sizePxAt1120 * scaleFrom1120;
   ctx.font = `${f.course_name.weight} ${coursePx}px "Playfair Display", Georgia, serif`;
   let courseLines = wrapTextLines(ctx, input.course_name.trim(), courseMaxW, 2);
-  while (courseLines.length > 2 && coursePx > 36) {
+  while (courseLines.length > 2 && coursePx > 26) {
     coursePx -= 2;
     ctx.font = `${f.course_name.weight} ${coursePx}px "Playfair Display", Georgia, serif`;
     courseLines = wrapTextLines(ctx, input.course_name.trim(), courseMaxW, 2);
   }
-  const courseCx = mmX(parseMm(f.course_name.left) + parseMm(f.course_name.width) / 2);
-  const courseTopY = mmY(parseMm(f.course_name.top));
+  const courseCx = pctX(f.course_name.leftPct + f.course_name.widthPct / 2);
+  const courseTopY = pctY(f.course_name.topPct);
   ctx.textAlign = 'center';
   ctx.fillStyle = f.course_name.color;
   courseLines.forEach((line, idx) => {
-    ctx.fillText(line, courseCx, courseTopY + idx * (coursePx * 1.25));
+    ctx.fillText(line, courseCx, courseTopY + idx * (coursePx * 1.2));
   });
 
-  // 6. Line 2 (Wrapped within 157mm)
-  const line2MaxW = mmX(parseMm(f.line2.width));
-  const line2Px = parsePtTo300DpiPx(f.line2.size);
-  ctx.font = `${f.line2.weight} ${line2Px}px "Inter", sans-serif`;
-  const line2Lines = wrapTextLines(ctx, f.line2.text, line2MaxW, 2);
-  const line2Cx = mmX(parseMm(f.line2.left) + parseMm(f.line2.width) / 2);
-  const line2TopY = mmY(parseMm(f.line2.top));
-  ctx.fillStyle = f.line2.color;
-  line2Lines.forEach((line, idx) => {
-    ctx.fillText(line, line2Cx, line2TopY + idx * (line2Px * 1.35));
-  });
-
-  // 7. Training Hours Value & Label
+  // 3. Training Hours (Dynamic value only)
+  const rawHours = String(input.training_hours).trim();
+  const hoursDisplay = /^\d+(\.\d+)?$/.test(rawHours)
+    ? `${rawHours} ${Number(rawHours) === 1 ? 'Hour' : 'Hours'}`
+    : rawHours;
   drawCenteredField(
-    String(input.training_hours).trim().toUpperCase(),
-    f.training_hours_value.left,
-    f.training_hours_value.top,
-    f.training_hours_value.width,
+    hoursDisplay,
+    f.training_hours.leftPct,
+    f.training_hours.topPct,
+    f.training_hours.widthPct,
     '"Inter", sans-serif',
-    parsePtTo300DpiPx(f.training_hours_value.size),
-    f.training_hours_value.weight,
-    f.training_hours_value.color,
-  );
-  drawCenteredField(
-    f.training_hours_label.text,
-    f.training_hours_label.left,
-    f.training_hours_label.top,
-    f.training_hours_label.width,
-    '"Inter", sans-serif',
-    parsePtTo300DpiPx(f.training_hours_label.size),
-    f.training_hours_label.weight,
-    f.training_hours_label.color,
+    f.training_hours.sizePxAt1120 * scaleFrom1120,
+    f.training_hours.weight,
+    f.training_hours.color,
   );
 
-  // 8. Assessment Score Value & Label
+  // 4. Assessment Score (Dynamic value only)
   drawCenteredField(
     String(input.assessment_score).trim(),
-    f.assessment_score_value.left,
-    f.assessment_score_value.top,
-    f.assessment_score_value.width,
+    f.assessment_score.leftPct,
+    f.assessment_score.topPct,
+    f.assessment_score.widthPct,
     '"Inter", sans-serif',
-    parsePtTo300DpiPx(f.assessment_score_value.size),
-    f.assessment_score_value.weight,
-    f.assessment_score_value.color,
-  );
-  drawCenteredField(
-    f.assessment_score_label.text,
-    f.assessment_score_label.left,
-    f.assessment_score_label.top,
-    f.assessment_score_label.width,
-    '"Inter", sans-serif',
-    parsePtTo300DpiPx(f.assessment_score_label.size),
-    f.assessment_score_label.weight,
-    f.assessment_score_label.color,
+    f.assessment_score.sizePxAt1120 * scaleFrom1120,
+    f.assessment_score.weight,
+    f.assessment_score.color,
   );
 
-  // 9. Certificate Level Value & Label
+  // 5. Certificate Level (Dynamic value only)
   drawCenteredField(
     input.certificate_level.trim(),
-    f.certificate_level_value.left,
-    f.certificate_level_value.top,
-    f.certificate_level_value.width,
+    f.certificate_level.leftPct,
+    f.certificate_level.topPct,
+    f.certificate_level.widthPct,
     '"Inter", sans-serif',
-    parsePtTo300DpiPx(f.certificate_level_value.size),
-    f.certificate_level_value.weight,
-    f.certificate_level_value.color,
-  );
-  drawCenteredField(
-    f.certificate_level_label.text,
-    f.certificate_level_label.left,
-    f.certificate_level_label.top,
-    f.certificate_level_label.width,
-    '"Inter", sans-serif',
-    parsePtTo300DpiPx(f.certificate_level_label.size),
-    f.certificate_level_label.weight,
-    f.certificate_level_label.color,
+    f.certificate_level.sizePxAt1120 * scaleFrom1120,
+    f.certificate_level.weight,
+    f.certificate_level.color,
   );
 
-  // 10. Verification Rows (left-aligned)
+  // 6-8. Verification Values Only (Labels are baked on template)
   const drawLeftField = (
     text: string,
-    leftMm: string,
-    topMm: string,
+    leftPct: number,
+    topPct: number,
+    widthPct: number,
+    fontFamily: string,
     fontPx: number,
     weight: number,
     color: string,
   ) => {
     ctx.textAlign = 'left';
     ctx.fillStyle = color;
-    ctx.font = `${weight} ${fontPx}px "Inter", sans-serif`;
-    ctx.fillText(text, mmX(parseMm(leftMm)), mmY(parseMm(topMm)));
+    let size = fontPx;
+    const maxW = pctX(widthPct);
+    ctx.font = `${weight} ${size}px ${fontFamily}`;
+    while (ctx.measureText(text).width > maxW && size > 16) {
+      size -= 1;
+      ctx.font = `${weight} ${size}px ${fontFamily}`;
+    }
+    ctx.fillText(text, pctX(leftPct), pctY(topPct));
   };
 
   drawLeftField(
-    f.certificate_id_label.text,
-    f.certificate_id_label.left,
-    f.certificate_id_label.top,
-    parsePtTo300DpiPx(f.certificate_id_label.size),
-    f.certificate_id_label.weight,
-    f.certificate_id_label.color,
-  );
-  drawLeftField(
     input.certificate_id,
-    f.certificate_id_value.left,
-    f.certificate_id_value.top,
-    parsePtTo300DpiPx(f.certificate_id_value.size),
-    f.certificate_id_value.weight,
-    f.certificate_id_value.color,
+    f.certificate_id.leftPct,
+    f.certificate_id.topPct,
+    f.certificate_id.widthPct,
+    '"JetBrains Mono", monospace',
+    f.certificate_id.sizePxAt1120 * scaleFrom1120,
+    f.certificate_id.weight,
+    f.certificate_id.color,
   );
 
-  drawLeftField(
-    f.serial_label.text,
-    f.serial_label.left,
-    f.serial_label.top,
-    parsePtTo300DpiPx(f.serial_label.size),
-    f.serial_label.weight,
-    f.serial_label.color,
-  );
   drawLeftField(
     input.serial_number,
-    f.serial_value.left,
-    f.serial_value.top,
-    parsePtTo300DpiPx(f.serial_value.size),
-    f.serial_value.weight,
-    f.serial_value.color,
+    f.serial_number.leftPct,
+    f.serial_number.topPct,
+    f.serial_number.widthPct,
+    '"JetBrains Mono", monospace',
+    f.serial_number.sizePxAt1120 * scaleFrom1120,
+    f.serial_number.weight,
+    f.serial_number.color,
   );
 
-  drawLeftField(
-    f.issue_date_label.text,
-    f.issue_date_label.left,
-    f.issue_date_label.top,
-    parsePtTo300DpiPx(f.issue_date_label.size),
-    f.issue_date_label.weight,
-    f.issue_date_label.color,
-  );
   drawLeftField(
     input.issue_date,
-    f.issue_date_value.left,
-    f.issue_date_value.top,
-    parsePtTo300DpiPx(f.issue_date_value.size),
-    f.issue_date_value.weight,
-    f.issue_date_value.color,
+    f.issue_date.leftPct,
+    f.issue_date.topPct,
+    f.issue_date.widthPct,
+    '"Inter", sans-serif',
+    f.issue_date.sizePxAt1120 * scaleFrom1120,
+    f.issue_date.weight,
+    f.issue_date.color,
   );
 
-  // 11. QR Code
+  // 9. QR Code inside template's gold frame
   if (qrImg) {
-    const qrX = mmX(parseMm(f.qr.left));
-    const qrY = mmY(parseMm(f.qr.top));
-    const qrW = mmX(parseMm(f.qr.width));
-    const qrH = mmY(parseMm(f.qr.height));
+    const qrX = pctX(f.qr.leftPct);
+    const qrY = pctY(f.qr.topPct);
+    const qrW = pctX(f.qr.widthPct);
+    const qrH = pctY(f.qr.heightPct);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(qrX, qrY, qrW, qrH);
     ctx.drawImage(qrImg, qrX, qrY, qrW, qrH);
   }
 
@@ -1055,10 +613,10 @@ export async function downloadCertificatePdf(
   const pdf = new jsPDF({
     orientation: 'landscape',
     unit: 'mm',
-    format: 'a4',
+    format: [297, 167.72],
     compress: true,
   });
-  pdf.addImage(imgData, 'JPEG', 0, 0, 297, 210, undefined, 'FAST');
+  pdf.addImage(imgData, 'JPEG', 0, 0, 297, 167.72, undefined, 'FAST');
   pdf.save(`SafeEra-Certificate-${resolved.compositeCode}.pdf`);
 }
 
@@ -1077,10 +635,10 @@ export async function downloadCustomCertificatePdf(input: DirectCertificateInput
   const pdf = new jsPDF({
     orientation: 'landscape',
     unit: 'mm',
-    format: 'a4',
+    format: [297, 167.72],
     compress: true,
   });
-  pdf.addImage(imgData, 'JPEG', 0, 0, 297, 210, undefined, 'FAST');
+  pdf.addImage(imgData, 'JPEG', 0, 0, 297, 167.72, undefined, 'FAST');
   pdf.save(`SafeEra-Certificate-${input.certificate_id}.pdf`);
 }
 

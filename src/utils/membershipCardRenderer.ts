@@ -4,6 +4,8 @@ import { stripNonLatinText } from '../data/seedCatalog';
 import type { User } from '../lib/firebase';
 import type {
   IssuedCredential,
+  MemberRecord,
+  MemberStatus,
   MembershipCardData,
   MembershipTierId,
   QuizAttempt,
@@ -23,6 +25,7 @@ const USER_PHOTO_KEY = 'safe_era_user_photo';
 export interface ResolveMembershipInput {
   user?: User | null;
   userProfile?: UserProfile | null;
+  memberRecord?: Partial<MemberRecord> | null;
   credentials?: IssuedCredential[];
   attempts?: QuizAttempt[];
   overrideEnglishName?: string;
@@ -171,6 +174,19 @@ export function resolveMembershipCardData(input: ResolveMembershipInput): Member
       : transliterateArabicNameToEnglish(fallbackArabic),
   );
 
+  const deterministicFromUid = input.user?.uid
+    ? (() => {
+        const cleanUid = String(input.user.uid).trim().replace(/[^a-zA-Z0-9]/g, '');
+        if (!cleanUid) return '';
+        let hash = 0;
+        for (let i = 0; i < cleanUid.length; i++) {
+          hash = (hash << 5) - hash + cleanUid.charCodeAt(i);
+          hash |= 0;
+        }
+        return `SE-${String(100000 + (Math.abs(hash) % 900000))}`;
+      })()
+    : '';
+
   const storedStudentCode =
     input.user && typeof localStorage !== 'undefined'
       ? localStorage.getItem('safe_era_student_code') || ''
@@ -187,7 +203,12 @@ export function resolveMembershipCardData(input: ResolveMembershipInput): Member
     .slice(0, 6);
 
   const paddedCode = rawCode ? rawCode.padStart(6, '0') : '';
-  const memberId = input.overrideMemberId || (paddedCode ? `SE-${paddedCode}` : '');
+  const memberId =
+    input.overrideMemberId ||
+    input.memberRecord?.memberId ||
+    input.userProfile?.memberId ||
+    deterministicFromUid ||
+    (paddedCode ? `SE-${paddedCode}` : '');
 
   const earliestCredYear = credentials
     .map((c) => extractYearFromTimestamp(c.createdAt))
@@ -212,21 +233,38 @@ export function resolveMembershipCardData(input: ResolveMembershipInput): Member
 
   const storedPhoto =
     typeof localStorage !== 'undefined' ? localStorage.getItem(USER_PHOTO_KEY) : null;
-  const photoUrl =
+  const credPhoto = credentials.find((c) => Boolean(c.userPhotoUrl))?.userPhotoUrl || null;
+  const resolvedPhotoCandidate =
     input.overridePhotoUrl !== undefined
       ? input.overridePhotoUrl
-      : input.userProfile?.photoUrl || storedPhoto || null;
+      : input.memberRecord?.profilePhoto ||
+        input.memberRecord?.photoUrl ||
+        input.userProfile?.photoUrl ||
+        credPhoto ||
+        storedPhoto ||
+        input.user?.photoURL ||
+        null;
+  const photoUrl = resolvedPhotoCandidate ? String(resolvedPhotoCandidate).trim() || null : null;
+
+  const status: MemberStatus = input.memberRecord?.status || 'Active';
+  const verificationStatus =
+    status === 'Suspended'
+      ? 'Suspended / Restricted'
+      : status === 'Inactive'
+        ? 'Inactive'
+        : 'Active / Verified';
 
   const verifyUrl = `https://verify.safe-era.com/member/${encodeURIComponent(memberId)}`;
-  const serialNumber = `SN-${memberSinceYear}-${paddedCode}`;
+  const serialCodePart = memberId.replace(/^SE-/i, '') || paddedCode || '000000';
+  const serialNumber = `SN-${memberSinceYear}-${serialCodePart}`;
 
   return {
     memberFullName,
     memberId,
     memberSinceYear,
     issueDateEnglish,
-    status: 'Active',
-    verificationStatus: 'Active / Verified',
+    status,
+    verificationStatus,
     tierId,
     tierLabel: meta.label,
     tierBadgeText: meta.badgeText,

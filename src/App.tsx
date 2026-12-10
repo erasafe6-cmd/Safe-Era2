@@ -1,9 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { motion } from 'motion/react';
 import {
   Award,
+  BookOpen,
+  Clock,
   Headphones,
   MessageSquareText,
   ShieldCheck,
+  Users,
   Wrench,
 } from 'lucide-react';
 import {
@@ -58,6 +62,7 @@ import type {
   WatchInterest,
 } from './types/platform';
 import { HeroPromoPlayer } from './components/HeroPromoPlayer';
+import { AnimatedCounter } from './components/AnimatedCounter';
 import { WhyChooseSection } from './components/WhyChooseSection';
 import { PlatformStatsSection } from './components/PlatformStatsSection';
 import { MeetFounderSection } from './components/MeetFounderSection';
@@ -93,10 +98,16 @@ import LearningProgressPage from './pages/LearningProgressPage';
 import EmployerVerificationPortal from './pages/EmployerVerificationPortal';
 import SoftLaunchMonitorPage from './pages/SoftLaunchMonitorPage';
 import LaunchTestingSuitePage from './pages/LaunchTestingSuitePage';
+import CvBuilderPage from './pages/CvBuilderPage';
 import { PlatformNavigation } from './components/PlatformNavigation';
 import type { ActiveSectionView, AppLang } from './i18n/types';
 import { UI_STRINGS } from './i18n/ui';
-import { resolveUserMemberId, syncUserMemberRecord } from './utils/memberDirectory';
+import {
+  deriveDeterministicMemberId,
+  ensureMemberProvisionedOnAuth,
+  resolveUserMemberId,
+  syncUserMemberRecord,
+} from './utils/memberDirectory';
 import { STICKER_CATALOG } from './services/stickerAssetService';
 
 const PENDING_DRAFT_KEY = 'safe_era_pending_profile_draft';
@@ -747,10 +758,13 @@ export default function App() {
         const statsRef = doc(db, 'platformStats', 'public');
         const statsSnap = await getDoc(statsRef);
 
+        const deterministicMemberId = deriveDeterministicMemberId(fbUser.uid);
+
         if (!snap.exists()) {
           const resolvedCode = studentCode || fbUser.uid.slice(0, 3).toUpperCase();
           const newUserPayload = {
             uid: fbUser.uid,
+            memberId: deterministicMemberId,
             displayName: fallbackName.slice(0, 120),
             email: (fbUser.email || '').slice(0, 160),
             role: adminFlag ? 'admin' : 'member',
@@ -770,16 +784,25 @@ export default function App() {
           } else {
             await setDoc(userRef, newUserPayload);
           }
-          setUserProfile({
+          const createdProfile: UserProfile = {
             uid: fbUser.uid,
+            memberId: deterministicMemberId,
             displayName: newUserPayload.displayName,
             email: newUserPayload.email,
             role: adminFlag ? 'admin' : 'member',
             specialty: newUserPayload.specialty,
             studentCode: resolvedCode,
+          };
+          setUserProfile(createdProfile);
+
+          // Automatic Membership Workflow: User Registration -> Create member record -> Activate automatically
+          void ensureMemberProvisionedOnAuth({
+            user: fbUser,
+            userProfile: createdProfile,
           });
         } else {
           const data = snap.data() as {
+            memberId?: string;
             displayName?: string;
             englishName?: string | null;
             role?: 'member' | 'admin';
@@ -789,6 +812,7 @@ export default function App() {
             studentCode?: string;
             createdAt?: unknown;
           };
+          const resolvedMemberId = data.memberId || deterministicMemberId;
           const resolvedDisplay = customName || data.displayName || fallbackName;
           const resolvedSpecialty = customSpecialty || data.specialty || 'السلامة والصحة المهنية';
           const resolvedCode = data.studentCode || studentCode;
@@ -816,8 +840,9 @@ export default function App() {
             // Ignore storage errors
           }
 
-          setUserProfile({
+          const existingProfileState: UserProfile = {
             uid: fbUser.uid,
+            memberId: resolvedMemberId,
             displayName: resolvedDisplay,
             englishName: data.englishName || undefined,
             email: fbUser.email || '',
@@ -827,9 +852,13 @@ export default function App() {
             photoUrl: data.photoUrl || undefined,
             studentCode: resolvedCode,
             createdAt: data.createdAt,
-          });
+          };
+          setUserProfile(existingProfileState);
 
           const updates: Record<string, unknown> = {};
+          if (!data.memberId && resolvedMemberId) {
+            updates.memberId = resolvedMemberId;
+          }
           if (!data.studentCode && studentCode) {
             updates.studentCode = studentCode;
           }
@@ -846,6 +875,12 @@ export default function App() {
             updates.updatedAt = serverTimestamp();
             await updateDoc(userRef, updates);
           }
+
+          // Ensure existing verified accounts have an Active member record & sticker wallet automatically
+          void ensureMemberProvisionedOnAuth({
+            user: fbUser,
+            userProfile: existingProfileState,
+          });
         }
 
         if (adminFlag && !statsSnap.exists()) {
@@ -1343,6 +1378,7 @@ export default function App() {
   const verifyRouteMatch = routePath.match(/^\/verify\/?$/);
   const monitorRouteMatch = routePath.match(/^\/admin\/launch-monitor\/?$/);
   const testDataRouteMatch = routePath.match(/^\/admin\/test-data\/?$/);
+  const cvBuilderRouteMatch = routePath.match(/^\/dashboard\/cv-builder(?:\/([a-zA-Z0-9_\-]+))?\/?$/);
   const dashboardRouteMatch = routePath.match(/^\/dashboard(?:\/([a-zA-Z0-9_\-]+))?\/?$/);
   const authenticatedMemberId = resolveUserMemberId(user, userProfile, credentials);
 
@@ -1365,6 +1401,18 @@ export default function App() {
         userProfile={userProfile}
         credentials={credentials}
         attempts={attempts}
+        onNavigate={navigateToPath}
+      />
+    );
+  }
+
+  if (cvBuilderRouteMatch) {
+    return (
+      <CvBuilderPage
+        memberId={cvBuilderRouteMatch[1] || undefined}
+        user={user}
+        userProfile={userProfile}
+        credentials={credentials}
         onNavigate={navigateToPath}
       />
     );
@@ -1525,19 +1573,39 @@ export default function App() {
         {activeView === 'home' && (
           <>
             {/* Hero Section */}
-            <section id="top" className="border-b border-slate-200 bg-white no-print">
+            <section id="top" className="border-b border-slate-200 bg-white no-print overflow-hidden">
               <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 lg:py-16 space-y-10">
                 <div className="grid lg:grid-cols-12 gap-8 items-stretch">
-                  <div className="lg:col-span-7 flex flex-col justify-center space-y-5">
-                    <div className="text-xs sm:text-sm font-semibold text-[#064E3B] leading-relaxed">
+                  <motion.div
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                    className="lg:col-span-7 flex flex-col justify-center space-y-5"
+                  >
+                    <motion.div
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.45, delay: 0.05 }}
+                      className="text-xs sm:text-sm font-semibold text-[#064E3B] leading-relaxed"
+                    >
                       {heroT.kicker}
-                    </div>
+                    </motion.div>
 
-                    <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-slate-900 leading-[1.2]">
+                    <motion.h1
+                      initial={{ opacity: 0, y: 14 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.5, delay: 0.1 }}
+                      className="text-3xl sm:text-4xl lg:text-5xl font-bold text-slate-900 leading-[1.2]"
+                    >
                       {heroT.title}
-                    </h1>
+                    </motion.h1>
 
-                    <div className="flex items-center flex-wrap lg:flex-nowrap gap-x-4 gap-y-1.5 text-xs sm:text-sm font-semibold text-slate-800 whitespace-nowrap overflow-x-auto pb-1">
+                    <motion.div
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.45, delay: 0.15 }}
+                      className="flex items-center flex-wrap lg:flex-nowrap gap-x-4 gap-y-1.5 text-xs sm:text-sm font-semibold text-slate-800 whitespace-nowrap overflow-x-auto pb-1"
+                    >
                       {heroT.badges.map((badge, idx) => (
                         <span
                           key={idx}
@@ -1548,13 +1616,23 @@ export default function App() {
                           {badge}
                         </span>
                       ))}
-                    </div>
+                    </motion.div>
 
-                    <p className="text-base text-slate-600 leading-relaxed max-w-2xl">
+                    <motion.p
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.45, delay: 0.2 }}
+                      className="text-base text-slate-600 leading-relaxed max-w-2xl"
+                    >
                       {heroT.subtitle}
-                    </p>
+                    </motion.p>
 
-                    <div className="flex flex-wrap items-center gap-3 pt-1">
+                    <motion.div
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.45, delay: 0.25 }}
+                      className="flex flex-wrap items-center gap-3 pt-1"
+                    >
                       <button
                         type="button"
                         onClick={() => switchView('courses')}
@@ -1569,10 +1647,79 @@ export default function App() {
                       >
                         {heroT.ctaSecondary}
                       </button>
+                    </motion.div>
+
+                    {/* Hero Live Platform Statistics Counters */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2">
+                      {[
+                        {
+                          id: 'hero-subscribers',
+                          label: (UI_STRINGS[lang]?.stats || UI_STRINGS.ar.stats).items[0].label,
+                          value: platformStats?.subscribersCount ?? 0,
+                          icon: Users,
+                          accent: 'text-[#064E3B]',
+                        },
+                        {
+                          id: 'hero-courses',
+                          label: (UI_STRINGS[lang]?.stats || UI_STRINGS.ar.stats).items[1].label,
+                          value: catalogItems.length,
+                          icon: BookOpen,
+                          accent: 'text-emerald-600',
+                        },
+                        {
+                          id: 'hero-hours',
+                          label: (UI_STRINGS[lang]?.stats || UI_STRINGS.ar.stats).items[2].label,
+                          value: totalTrainingHours,
+                          icon: Clock,
+                          accent: 'text-[#B58927]',
+                        },
+                        {
+                          id: 'hero-certificates',
+                          label: (UI_STRINGS[lang]?.stats || UI_STRINGS.ar.stats).items[3].label,
+                          value: platformStats?.certificatesCount ?? 0,
+                          icon: Award,
+                          accent: 'text-[#064E3B]',
+                        },
+                      ].map((stat, idx) => {
+                        const StatIcon = stat.icon;
+                        return (
+                          <motion.div
+                            key={stat.id}
+                            initial={{ opacity: 0, y: 14, scale: 0.96 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            transition={{
+                              duration: 0.45,
+                              delay: 0.3 + idx * 0.07,
+                              ease: [0.22, 1, 0.36, 1],
+                            }}
+                            className="rounded-xl bg-[#F6F7F8] border border-slate-200 px-3 py-2.5 flex flex-col justify-between gap-1 hover:border-[#064E3B]/40 transition-colors"
+                          >
+                            <div className="flex items-center justify-between gap-1.5">
+                              <span className="text-[11px] font-semibold text-slate-600 truncate">
+                                {stat.label}
+                              </span>
+                              <StatIcon className={`w-3.5 h-3.5 shrink-0 ${stat.accent}`} />
+                            </div>
+                            <div className="text-lg sm:text-xl font-extrabold font-mono-num text-slate-900">
+                              <AnimatedCounter
+                                value={stat.value}
+                                loading={statsLoading}
+                                triggerOnView={false}
+                                durationMs={1250}
+                              />
+                            </div>
+                          </motion.div>
+                        );
+                      })}
                     </div>
 
                     {/* Hero Accredited Safety Stickers Strip (Uploaded Assets Only) */}
-                    <div className="pt-3 space-y-2">
+                    <motion.div
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.45, delay: 0.45 }}
+                      className="pt-3 space-y-2"
+                    >
                       <div className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-700">
                         <span>{heroT.stickersTitle}</span>
                         <button
@@ -1600,64 +1747,68 @@ export default function App() {
                           </button>
                         ))}
                       </div>
-                    </div>
-                  </div>
+                    </motion.div>
+                  </motion.div>
 
                   {/* 60-Second Cinematic Promotional Video Player */}
-                  <div className="lg:col-span-5">
+                  <motion.div
+                    initial={{ opacity: 0, y: 20, scale: 0.97 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    transition={{ duration: 0.6, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                    className="lg:col-span-5"
+                  >
                     <HeroPromoPlayer user={user} onSignInPrompt={() => void handleSignIn()} />
-                  </div>
+                  </motion.div>
                 </div>
 
                 {/* 4-Column Pillar Strip */}
                 <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-slate-200">
-                  <button
-                    type="button"
-                    onClick={() => switchView('courses')}
-                    className={`${isRtl ? 'text-right' : 'text-left'} p-4 rounded-xl bg-[#F6F7F8] border border-slate-200 hover:border-[#064E3B]/40 transition-colors space-y-1.5 cursor-pointer`}
-                  >
-                    <div className="flex items-center gap-2 text-[#064E3B] font-bold text-sm">
-                      <Headphones className="w-4 h-4" />
-                      <span>{heroT.pillars[0]?.title}</span>
-                    </div>
-                    <p className="text-xs text-slate-600">{heroT.pillars[0]?.desc}</p>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => switchView('insights')}
-                    className={`${isRtl ? 'text-right' : 'text-left'} p-4 rounded-xl bg-[#F6F7F8] border border-slate-200 hover:border-[#064E3B]/40 transition-colors space-y-1.5 cursor-pointer`}
-                  >
-                    <div className="flex items-center gap-2 text-[#064E3B] font-bold text-sm">
-                      <ShieldCheck className="w-4 h-4" />
-                      <span>{heroT.pillars[1]?.title}</span>
-                    </div>
-                    <p className="text-xs text-slate-600">{heroT.pillars[1]?.desc}</p>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => switchView('ai_hub', 'generators')}
-                    className={`${isRtl ? 'text-right' : 'text-left'} p-4 rounded-xl bg-[#F6F7F8] border border-slate-200 hover:border-[#064E3B]/40 transition-colors space-y-1.5 cursor-pointer`}
-                  >
-                    <div className="flex items-center gap-2 text-[#064E3B] font-bold text-sm">
-                      <Wrench className="w-4 h-4" />
-                      <span>{heroT.pillars[2]?.title}</span>
-                    </div>
-                    <p className="text-xs text-slate-600">{heroT.pillars[2]?.desc}</p>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => switchView('ai_hub', 'ai-meeting')}
-                    className={`${isRtl ? 'text-right' : 'text-left'} p-4 rounded-xl bg-[#F6F7F8] border border-slate-200 hover:border-[#064E3B]/40 transition-colors space-y-1.5 cursor-pointer`}
-                  >
-                    <div className="flex items-center gap-2 text-[#064E3B] font-bold text-sm">
-                      <Award className="w-4 h-4" />
-                      <span>{heroT.pillars[3]?.title}</span>
-                    </div>
-                    <p className="text-xs text-slate-600">{heroT.pillars[3]?.desc}</p>
-                  </button>
+                  {[
+                    {
+                      onClick: () => switchView('courses'),
+                      icon: Headphones,
+                      pillar: heroT.pillars[0],
+                    },
+                    {
+                      onClick: () => switchView('insights'),
+                      icon: ShieldCheck,
+                      pillar: heroT.pillars[1],
+                    },
+                    {
+                      onClick: () => switchView('ai_hub', 'generators'),
+                      icon: Wrench,
+                      pillar: heroT.pillars[2],
+                    },
+                    {
+                      onClick: () => switchView('ai_hub', 'ai-meeting'),
+                      icon: Award,
+                      pillar: heroT.pillars[3],
+                    },
+                  ].map((item, idx) => {
+                    const PillarIcon = item.icon;
+                    return (
+                      <motion.button
+                        key={idx}
+                        type="button"
+                        onClick={item.onClick}
+                        initial={{ opacity: 0, y: 16 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true, amount: 0.2 }}
+                        transition={{
+                          duration: 0.45,
+                          delay: idx * 0.08,
+                          ease: [0.22, 1, 0.36, 1],
+                        }}
+                        className={`${isRtl ? 'text-right' : 'text-left'} p-4 rounded-xl bg-[#F6F7F8] border border-slate-200 hover:border-[#064E3B]/40 transition-colors space-y-1.5 cursor-pointer`}
+                      >
+                        <div className="flex items-center gap-2 text-[#064E3B] font-bold text-sm">
+                          <PillarIcon className="w-4 h-4" />
+                          <span>{item.pillar?.title}</span>
+                        </div>
+                        <p className="text-xs text-slate-600">{item.pillar?.desc}</p>
+                      </motion.button>
+                    );
+                  })}
                 </div>
               </div>
             </section>

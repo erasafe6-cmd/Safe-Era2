@@ -1,4 +1,5 @@
 import {
+  addDoc,
   collection,
   doc,
   getDoc,
@@ -25,6 +26,9 @@ import {
 import { resolveMembershipLevelFromStickers } from '../services/membershipLevelService';
 import { normalizeEarnedStickerKeys } from '../services/stickerAssetService';
 import type {
+  CvEducationItem,
+  CvSkillsSet,
+  CvWorkExperienceItem,
   IssuedCredential,
   MemberCertificateEntry,
   MemberLevelTitle,
@@ -598,6 +602,86 @@ export async function syncUserMemberRecord(input: SyncMemberInput): Promise<Memb
 }
 
 /**
+ * Automatic Membership Provisioning Workflow:
+ * User Registration -> Create member record -> Activate membership automatically (Status: Active).
+ * No manual approval is required for standard member registrations.
+ */
+export async function ensureMemberProvisionedOnAuth(input: {
+  user: Pick<User, 'uid' | 'email' | 'displayName' | 'photoURL' | 'metadata'>;
+  userProfile?: Partial<UserProfile> | null;
+  credentials?: IssuedCredential[];
+}): Promise<{ memberId: string; newlyActivated: boolean }> {
+  const { user, userProfile, credentials = [] } = input;
+  if (!user?.uid) return { memberId: '', newlyActivated: false };
+
+  const memberId = sanitizeMemberId(
+    userProfile?.memberId || deriveDeterministicMemberId(user.uid),
+  );
+  if (!memberId) return { memberId: '', newlyActivated: false };
+
+  // Ensure users/{uid}.memberId is persisted once
+  if (!userProfile?.memberId) {
+    try {
+      await updateDoc(doc(db, 'users', user.uid), {
+        memberId,
+        updatedAt: serverTimestamp(),
+      });
+    } catch {
+      // Non-blocking if already set or rules unchanged
+    }
+  }
+
+  let newlyActivated = false;
+  const memberRef = doc(db, 'members', memberId);
+  try {
+    const memberSnap = await getDoc(memberRef);
+    if (!memberSnap.exists()) {
+      await syncUserMemberRecord({
+        user,
+        userProfile: { ...(userProfile || {}), memberId },
+        credentials,
+        memberIdOverride: memberId,
+      });
+      newlyActivated = true;
+
+      // Initialize stickers/{memberId} document automatically so Helmet Passport & My Stickers are ready
+      try {
+        const stickerRef = doc(db, 'stickers', memberId);
+        const stickerSnap = await getDoc(stickerRef);
+        if (!stickerSnap.exists()) {
+          await setDoc(stickerRef, {
+            memberId,
+            userId: user.uid,
+            earned: [],
+            updatedAt: serverTimestamp(),
+          });
+        }
+      } catch {
+        // Non-blocking sticker record init
+      }
+
+      // Send automatic membership activation notification
+      try {
+        await addDoc(collection(db, 'notifications'), {
+          userId: user.uid,
+          title: 'تم تفعيل عضويتك المهنية تلقائياً',
+          body: `مرحباً بك في Safe Era! تم إنشاء وتفعيل بطاقة عضويتك الرسمية (${memberId}) بحالة Active تلقائياً دون الحاجة لموافقة يدوية.`,
+          type: 'system',
+          read: false,
+          createdAt: serverTimestamp(),
+        });
+      } catch {
+        // Non-blocking welcome notification
+      }
+    }
+  } catch (err) {
+    console.warn('Automatic member provisioning notice:', err);
+  }
+
+  return { memberId, newlyActivated };
+}
+
+/**
  * Synchronizes certificates/{certificateId}, stickers/{memberId}, and members/{memberId}
  * atomically/consistently whenever a credential is issued via Quiz Completion,
  * Admin Approval, or Manual Credential Issue.
@@ -747,5 +831,122 @@ export async function saveCustomMemberRecordToFirebase(input: {
     };
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `members/${memberId}`);
+  }
+}
+
+export interface SaveMemberCvInput {
+  user: User;
+  memberId: string;
+  jobTitle?: string;
+  professionalSummary?: string;
+  linkedinUrl?: string;
+  email?: string;
+  phone?: string;
+  country?: string;
+  workExperience: CvWorkExperienceItem[];
+  education: CvEducationItem[];
+  skills: CvSkillsSet;
+  userProfile?: Partial<UserProfile> | null;
+}
+
+/**
+ * Persists member CV data (Section 1 editable info, Work Experience, Education, Skills)
+ * directly inside members/{memberId} respecting Firestore blueprint size boundaries.
+ */
+export async function saveMemberCvProfileToFirebase(
+  input: SaveMemberCvInput,
+): Promise<MemberRecord | null> {
+  const cleanId = sanitizeMemberId(input.memberId);
+  if (!cleanId || !input.user?.uid) {
+    throw new Error('Valid Member ID and signed-in user are required to save CV profile.');
+  }
+
+  const boundedExperience: CvWorkExperienceItem[] = (input.workExperience || [])
+    .slice(0, 25)
+    .map((exp, idx) => ({
+      id: String(exp.id || `exp_${idx + 1}`).slice(0, 64),
+      companyName: String(exp.companyName || '').trim().slice(0, 140),
+      position: String(exp.position || '').trim().slice(0, 140),
+      country: String(exp.country || '').trim().slice(0, 80),
+      startDate: String(exp.startDate || '').trim().slice(0, 40),
+      endDate: String(exp.endDate || '').trim().slice(0, 40),
+      responsibilities: String(exp.responsibilities || '').trim().slice(0, 1200),
+    }));
+
+  const boundedEducation: CvEducationItem[] = (input.education || [])
+    .slice(0, 15)
+    .map((edu, idx) => ({
+      id: String(edu.id || `edu_${idx + 1}`).slice(0, 64),
+      degree: String(edu.degree || '').trim().slice(0, 160),
+      institution: String(edu.institution || '').trim().slice(0, 160),
+      graduationYear: String(edu.graduationYear || '').trim().slice(0, 20),
+    }));
+
+  const boundedSkills: CvSkillsSet = {
+    technical: (input.skills?.technical || [])
+      .map((s) => String(s || '').trim().slice(0, 60))
+      .filter(Boolean)
+      .slice(0, 40),
+    software: (input.skills?.software || [])
+      .map((s) => String(s || '').trim().slice(0, 60))
+      .filter(Boolean)
+      .slice(0, 40),
+    languages: (input.skills?.languages || [])
+      .map((s) => String(s || '').trim().slice(0, 60))
+      .filter(Boolean)
+      .slice(0, 20),
+  };
+
+  const cleanJobTitle = String(input.jobTitle || '').trim().slice(0, 120) || null;
+  const cleanSummary = String(input.professionalSummary || '').trim().slice(0, 2000) || null;
+  const cleanLinkedin = String(input.linkedinUrl || '').trim().slice(0, 250) || null;
+  const cleanEmail = String(input.email || '').trim().slice(0, 160) || null;
+  const cleanPhone = String(input.phone || '').trim().slice(0, 40) || null;
+  const cleanCountry = String(input.country || '').trim().slice(0, 80) || null;
+
+  const memberRef = doc(db, 'members', cleanId);
+
+  try {
+    let existingSnap = await getDoc(memberRef);
+    if (!existingSnap.exists()) {
+      await syncUserMemberRecord({
+        user: input.user,
+        userProfile: input.userProfile,
+        memberIdOverride: cleanId,
+      });
+      existingSnap = await getDoc(memberRef);
+    }
+
+    const cvUpdatePayload = {
+      jobTitle: cleanJobTitle,
+      professionalSummary: cleanSummary,
+      linkedinUrl: cleanLinkedin,
+      email: cleanEmail,
+      phone: cleanPhone,
+      country: cleanCountry,
+      workExperience: boundedExperience,
+      education: boundedEducation,
+      skills: boundedSkills,
+      updatedAt: serverTimestamp(),
+    };
+
+    await updateDoc(memberRef, cvUpdatePayload);
+
+    // Keep users/{uid}.jobTitle synchronized cleanly
+    if (cleanJobTitle !== undefined) {
+      try {
+        await updateDoc(doc(db, 'users', input.user.uid), {
+          jobTitle: cleanJobTitle,
+          updatedAt: serverTimestamp(),
+        });
+      } catch {
+        // Non-blocking sync to users/{uid}
+      }
+    }
+
+    const refreshed = await getDoc(memberRef);
+    return refreshed.exists() ? (refreshed.data() as MemberRecord) : null;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `members/${cleanId}`);
   }
 }

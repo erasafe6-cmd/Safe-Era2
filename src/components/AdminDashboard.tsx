@@ -2,6 +2,7 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   AlertTriangle,
   Award,
+  Ban,
   BarChart3,
   Check,
   CheckCircle2,
@@ -13,6 +14,8 @@ import {
   RefreshCw,
   RotateCcw,
   Send,
+  ShieldAlert,
+  ShieldCheck,
   Star,
   Trash2,
   Upload,
@@ -49,6 +52,8 @@ import type {
   CourseReview,
   IssuedCredential,
   KnowledgeInsight,
+  MemberRecord,
+  MemberStatus,
   PaymentRequest,
   PlatformStats,
   UserProfile,
@@ -57,6 +62,8 @@ import { AdminInsightsManager } from './AdminInsightsManager';
 import { FOUNDER_SIGNATURE_STORAGE_KEY } from '../utils/credentialRenderer';
 import {
   resolveUserMemberId,
+  sanitizeCertificateId,
+  sanitizeMemberId,
   syncIssuedCredentialAcrossCollections,
 } from '../utils/memberDirectory';
 import {
@@ -151,6 +158,25 @@ export function AdminDashboard({
   const [manualScore, setManualScore] = useState('95');
   const [issuingManualCred, setIssuingManualCred] = useState(false);
 
+  // Admin Governance & Exception Controls: Suspension, Revocation, Fraud Review, Manual Corrections
+  const [govMemberIdInput, setGovMemberIdInput] = useState('');
+  const [govMemberRecord, setGovMemberRecord] = useState<MemberRecord | null>(null);
+  const [govMemberBusy, setGovMemberBusy] = useState(false);
+  const [govCertIdInput, setGovCertIdInput] = useState('');
+  const [govCertRecord, setGovCertRecord] = useState<{
+    certificateId: string;
+    memberId: string;
+    studentName: string;
+    courseName: string;
+    trainingHours: string;
+    assessmentScore: string;
+    certificateLevel: string;
+    completionDate: string;
+    verificationStatus: 'Verified' | 'Revoked' | 'Pending' | 'Active';
+  } | null>(null);
+  const [govCertBusy, setGovCertBusy] = useState(false);
+  const [fraudNotesByReqId, setFraudNotesByReqId] = useState<Record<string, string>>({});
+
   async function loadDirectoryUsers() {
     setLoadingDirectoryUsers(true);
     try {
@@ -162,6 +188,10 @@ export function AdminDashboard({
       if (!manualUserId && loaded.length > 0) {
         setManualUserId(loaded[0].uid);
       }
+      if (!govMemberIdInput && loaded.length > 0) {
+        const firstMid = resolveUserMemberId({ uid: loaded[0].uid } as User, loaded[0]);
+        if (firstMid) setGovMemberIdInput(firstMid);
+      }
     } catch (err) {
       console.warn('Directory users load notice:', err);
     } finally {
@@ -172,6 +202,136 @@ export function AdminDashboard({
   useEffect(() => {
     void loadDirectoryUsers();
   }, []);
+
+  async function handleLookupGovMember(targetIdRaw?: string) {
+    const cleanId = sanitizeMemberId(targetIdRaw ?? govMemberIdInput);
+    if (!cleanId) {
+      setStatusFeedback('يرجى إدخال رقم عضوية صالح (مثل SE-123456).');
+      return;
+    }
+    setGovMemberBusy(true);
+    setStatusFeedback(null);
+    try {
+      const snap = await getDoc(doc(db, 'members', cleanId));
+      if (!snap.exists()) {
+        setGovMemberRecord(null);
+        setStatusFeedback(`لم يتم العثور على سجل عضوية للرقم ${cleanId}.`);
+      } else {
+        setGovMemberRecord(snap.data() as MemberRecord);
+        setGovMemberIdInput(cleanId);
+      }
+    } catch (err) {
+      setStatusFeedback(err instanceof Error ? err.message : 'تعذر تحميل سجل العضوية.');
+    } finally {
+      setGovMemberBusy(false);
+    }
+  }
+
+  async function handleGovMemberStatusUpdate(nextStatus: MemberStatus) {
+    if (!govMemberRecord) return;
+    setGovMemberBusy(true);
+    setStatusFeedback(null);
+    try {
+      await updateDoc(doc(db, 'members', govMemberRecord.memberId), {
+        status: nextStatus,
+        updatedAt: serverTimestamp(),
+      });
+      setGovMemberRecord({ ...govMemberRecord, status: nextStatus });
+      setStatusFeedback(
+        `تم تحديث حالة العضو ${govMemberRecord.memberId} إلى "${nextStatus}" بنجاح ✅`,
+      );
+    } catch (err) {
+      setStatusFeedback(err instanceof Error ? err.message : 'تعذر تحديث حالة العضو.');
+    } finally {
+      setGovMemberBusy(false);
+    }
+  }
+
+  async function handleLookupGovCert(targetCertRaw?: string) {
+    const cleanCertId = sanitizeCertificateId(targetCertRaw ?? govCertIdInput);
+    if (!cleanCertId) {
+      setStatusFeedback('يرجى إدخال رقم شهادة صالح (Certificate ID).');
+      return;
+    }
+    setGovCertBusy(true);
+    setStatusFeedback(null);
+    try {
+      const snap = await getDoc(doc(db, 'certificates', cleanCertId));
+      if (!snap.exists()) {
+        setGovCertRecord(null);
+        setStatusFeedback(`لم يتم العثور على شهادة برقم ${cleanCertId} في سجل التحقق العام.`);
+      } else {
+        const d = snap.data() as Record<string, unknown>;
+        setGovCertRecord({
+          certificateId: String(d.certificateId || cleanCertId),
+          memberId: String(d.memberId || ''),
+          studentName: String(d.studentName || ''),
+          courseName: String(d.courseName || ''),
+          trainingHours: String(d.trainingHours || ''),
+          assessmentScore: String(d.assessmentScore || ''),
+          certificateLevel: String(d.certificateLevel || ''),
+          completionDate: String(d.completionDate || ''),
+          verificationStatus:
+            d.verificationStatus === 'Revoked'
+              ? 'Revoked'
+              : d.verificationStatus === 'Pending'
+                ? 'Pending'
+                : 'Verified',
+        });
+        setGovCertIdInput(cleanCertId);
+      }
+    } catch (err) {
+      setStatusFeedback(err instanceof Error ? err.message : 'تعذر تحميل بيانات الشهادة.');
+    } finally {
+      setGovCertBusy(false);
+    }
+  }
+
+  async function handleGovCertRevokeToggle(nextStatus: 'Verified' | 'Revoked') {
+    if (!govCertRecord) return;
+    setGovCertBusy(true);
+    setStatusFeedback(null);
+    try {
+      await updateDoc(doc(db, 'certificates', govCertRecord.certificateId), {
+        verificationStatus: nextStatus,
+        updatedAt: serverTimestamp(),
+      });
+      setGovCertRecord({ ...govCertRecord, verificationStatus: nextStatus });
+      setStatusFeedback(
+        nextStatus === 'Revoked'
+          ? `تم سحب وإلغاء اعتماد الشهادة ${govCertRecord.certificateId} (Revoked) ✅`
+          : `تمت استعادة اعتماد الشهادة ${govCertRecord.certificateId} (Verified) ✅`,
+      );
+    } catch (err) {
+      setStatusFeedback(err instanceof Error ? err.message : 'تعذر تحديث حالة الشهادة.');
+    } finally {
+      setGovCertBusy(false);
+    }
+  }
+
+  async function handleGovCertCorrectionSave(e: FormEvent) {
+    e.preventDefault();
+    if (!govCertRecord) return;
+    setGovCertBusy(true);
+    setStatusFeedback(null);
+    try {
+      await updateDoc(doc(db, 'certificates', govCertRecord.certificateId), {
+        studentName: govCertRecord.studentName.trim().slice(0, 140),
+        courseName: govCertRecord.courseName.trim().slice(0, 200),
+        trainingHours: govCertRecord.trainingHours.trim().slice(0, 60),
+        assessmentScore: govCertRecord.assessmentScore.trim().slice(0, 60),
+        certificateLevel: govCertRecord.certificateLevel.trim().slice(0, 60),
+        updatedAt: serverTimestamp(),
+      });
+      setStatusFeedback(
+        `تم حفظ التصحيح اليدوي لبيانات الشهادة ${govCertRecord.certificateId} بنجاح ✅`,
+      );
+    } catch (err) {
+      setStatusFeedback(err instanceof Error ? err.message : 'تعذر حفظ التصحيح اليدوي للشهادة.');
+    } finally {
+      setGovCertBusy(false);
+    }
+  }
 
   useEffect(() => {
     if (!manualItemId && items.length > 0) {
@@ -283,9 +443,11 @@ export function AdminDashboard({
     setStatusFeedback(null);
     try {
       const batch = writeBatch(db);
+      const fraudNote = (fraudNotesByReqId[reqItem.id] || '').trim().slice(0, 320);
       batch.update(doc(db, 'paymentRequests', reqItem.id), {
         status: decision,
         reviewedBy: user.email || 'knightsacademy3@gmail.com',
+        ...(fraudNote ? { notes: fraudNote } : {}),
         updatedAt: serverTimestamp(),
       });
 
@@ -1420,15 +1582,25 @@ export function AdminDashboard({
         )}
       </div>
 
-      {/* Payment Verification Queue */}
+      {/* Paid Payment & Fraud Review Queue */}
       <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-        <h3 className="text-lg font-bold text-slate-900">
-          طلبات الدفع وحجوزات التدريب المباشر —{' '}
-          <span className="font-mono-num">
-            {paymentRequests.filter((p) => p.status === 'pending').length}
-          </span>{' '}
-          قيد المراجعة
-        </h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <ShieldAlert className="w-5 h-5 text-amber-600" />
+              <span>
+                مراجعة مكافحة الاحتيال والتحويلات المدفوعة (Fraud Review) —{' '}
+                <span className="font-mono-num">
+                  {paymentRequests.filter((p) => p.status === 'pending').length}
+                </span>{' '}
+                قيد الفحص
+              </span>
+            </h3>
+            <p className="text-xs text-slate-600 mt-0.5">
+              تفعيل العضوية عند التسجيل وإصدار شهادات الكورسات المجانية يعملان تلقائياً بالكامل بدون مراجعة. يقتصر هذا القسم على التحقق من تحويلات الكورسات المدفوعة ومراجعة حالات الاشتباه المالي فقط.
+            </p>
+          </div>
+        </div>
 
         {paymentRequests.length === 0 ? (
           <p className="text-sm text-slate-500">لا توجد طلبات دفع مسجلة حتى الآن.</p>
@@ -1442,7 +1614,7 @@ export function AdminDashboard({
                   <th className="p-3 font-semibold">القناة والمحول</th>
                   <th className="p-3 font-semibold">المرجع</th>
                   <th className="p-3 font-semibold">المبلغ</th>
-                  <th className="p-3 font-semibold">الحالة / الإجراء</th>
+                  <th className="p-3 font-semibold">قرار التحقق / مكافحة الاحتيال</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
@@ -1474,36 +1646,55 @@ export function AdminDashboard({
                     <td className="p-3 font-mono-num font-bold text-[#064E3B]">
                       {reqItem.amountEgp} ج.م
                     </td>
-                    <td className="p-3">
+                    <td className="p-3 space-y-2">
                       {reqItem.status === 'pending' ? (
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            disabled={busyPaymentId === reqItem.id}
-                            onClick={() => void handlePaymentDecision(reqItem, 'approved')}
-                            className="px-3 py-1.5 rounded bg-[#064E3B] text-white font-semibold hover:bg-[#047857] flex items-center gap-1"
-                          >
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>اعتماد</span>
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busyPaymentId === reqItem.id}
-                            onClick={() => void handlePaymentDecision(reqItem, 'rejected')}
-                            className="px-3 py-1.5 rounded border border-red-300 text-red-700 font-semibold hover:bg-red-50 flex items-center gap-1"
-                          >
-                            <XCircle className="w-3.5 h-3.5" />
-                            <span>رفض</span>
-                          </button>
-                        </div>
+                        <>
+                          <input
+                            type="text"
+                            value={fraudNotesByReqId[reqItem.id] || ''}
+                            onChange={(e) =>
+                              setFraudNotesByReqId((prev) => ({
+                                ...prev,
+                                [reqItem.id]: e.target.value,
+                              }))
+                            }
+                            placeholder="ملاحظة فحص الاحتيال (اختياري)..."
+                            className="w-full px-2.5 py-1 rounded border border-slate-300 text-[11px] bg-white"
+                          />
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              disabled={busyPaymentId === reqItem.id}
+                              onClick={() => void handlePaymentDecision(reqItem, 'approved')}
+                              className="px-3 py-1.5 rounded bg-[#064E3B] text-white font-semibold hover:bg-[#047857] flex items-center gap-1"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <span>تحقق وتفعيل</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busyPaymentId === reqItem.id}
+                              onClick={() => void handlePaymentDecision(reqItem, 'rejected')}
+                              className="px-3 py-1.5 rounded border border-red-300 text-red-700 font-semibold hover:bg-red-50 flex items-center gap-1"
+                            >
+                              <XCircle className="w-3.5 h-3.5" />
+                              <span>رفض / اشتباه احتيال</span>
+                            </button>
+                          </div>
+                        </>
                       ) : (
-                        <span
-                          className={`font-semibold ${
-                            reqItem.status === 'approved' ? 'text-[#047857]' : 'text-red-700'
-                          }`}
-                        >
-                          {reqItem.status === 'approved' ? 'معتمد ومفعّل' : 'مرفوض'}
-                        </span>
+                        <div className="space-y-0.5">
+                          <span
+                            className={`font-semibold ${
+                              reqItem.status === 'approved' ? 'text-[#047857]' : 'text-red-700'
+                            }`}
+                          >
+                            {reqItem.status === 'approved' ? 'تحويل موثق ومفعّل' : 'مرفوض (مراجعة احتيال)'}
+                          </span>
+                          {reqItem.notes && (
+                            <div className="text-[11px] text-slate-500">{reqItem.notes}</div>
+                          )}
+                        </div>
                       )}
                     </td>
                   </tr>
@@ -1512,6 +1703,273 @@ export function AdminDashboard({
             </table>
           </div>
         )}
+      </div>
+
+      {/* Admin Governance & Exception Controls (Revocation, Suspension, Manual Corrections) */}
+      <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-6">
+        <div>
+          <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+            <ShieldCheck className="w-5 h-5 text-[#064E3B]" />
+            <span>حوكمة الإدارة والتدخلات الاستثنائية (Revocation · Suspension · Manual Corrections)</span>
+          </h3>
+          <p className="text-xs text-slate-600 mt-0.5">
+            تفعيل العضويات عند التسجيل وإصدار شهادات الكورسات المجانية وتحديث الاستيكرات والخوذة تعمل تلقائياً بالكامل. يقتصر التدخل الإداري هنا على: إيقاف العضوية (Suspension)، سحب الشهادات (Revocation)، مراجعة الاحتيال، والتصحيحات اليدوية.
+          </p>
+        </div>
+
+        <div className="grid lg:grid-cols-2 gap-5">
+          {/* 1. Member Suspension Control */}
+          <div className="p-4 rounded-xl bg-[#F6F7F8] border border-slate-200 space-y-3">
+            <div className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+              <Ban className="w-4 h-4 text-amber-700" />
+              <span>التحكم في تعليق / إيقاف العضوية (Member Suspension)</span>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <select
+                value={govMemberIdInput}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setGovMemberIdInput(val);
+                  if (val) void handleLookupGovMember(val);
+                }}
+                className="flex-1 min-w-[180px] px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs"
+              >
+                <option value="">اختر عضو من القائمة...</option>
+                {directoryUsers.map((u) => {
+                  const mid = resolveUserMemberId({ uid: u.uid } as User, u);
+                  return (
+                    <option key={u.uid} value={mid}>
+                      {u.displayName || u.email} ({mid})
+                    </option>
+                  );
+                })}
+              </select>
+              <input
+                type="text"
+                dir="ltr"
+                value={govMemberIdInput}
+                onChange={(e) => setGovMemberIdInput(e.target.value)}
+                placeholder="SE-123456"
+                className="w-36 px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-mono-num"
+              />
+              <button
+                type="button"
+                disabled={govMemberBusy}
+                onClick={() => void handleLookupGovMember()}
+                className="px-3.5 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-slate-800 disabled:opacity-50"
+              >
+                {govMemberBusy ? 'جارٍ البحث...' : 'تحميل العضو'}
+              </button>
+            </div>
+
+            {govMemberRecord && (
+              <div className="p-3.5 rounded-lg bg-white border border-slate-200 space-y-3 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="font-bold text-slate-900">{govMemberRecord.memberName}</div>
+                    <div className="text-slate-500 font-mono-num ltr-inline">
+                      {govMemberRecord.memberId} · {govMemberRecord.membershipLevel}
+                    </div>
+                  </div>
+                  <span
+                    className={`px-2.5 py-1 rounded font-bold ${
+                      govMemberRecord.status === 'Active'
+                        ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                        : govMemberRecord.status === 'Suspended'
+                          ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                          : 'bg-red-50 text-red-800 border border-red-200'
+                    }`}
+                  >
+                    {govMemberRecord.status}
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={govMemberBusy || govMemberRecord.status === 'Active'}
+                    onClick={() => void handleGovMemberStatusUpdate('Active')}
+                    className="px-3 py-1.5 rounded-lg bg-[#064E3B] text-white font-semibold disabled:opacity-40"
+                  >
+                    تفعيل (Active)
+                  </button>
+                  <button
+                    type="button"
+                    disabled={govMemberBusy || govMemberRecord.status === 'Suspended'}
+                    onClick={() => void handleGovMemberStatusUpdate('Suspended')}
+                    className="px-3 py-1.5 rounded-lg bg-amber-600 text-white font-semibold disabled:opacity-40"
+                  >
+                    تعليق مؤقت (Suspended)
+                  </button>
+                  <button
+                    type="button"
+                    disabled={govMemberBusy || govMemberRecord.status === 'Inactive'}
+                    onClick={() => void handleGovMemberStatusUpdate('Inactive')}
+                    className="px-3 py-1.5 rounded-lg bg-red-700 text-white font-semibold disabled:opacity-40"
+                  >
+                    إيقاف (Inactive)
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* 2. Certificate Revocation & Manual Corrections */}
+          <div className="p-4 rounded-xl bg-[#F6F7F8] border border-slate-200 space-y-3">
+            <div className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+              <Edit3 className="w-4 h-4 text-[#064E3B]" />
+              <span>سحب الشهادات والتصحيح اليدوي (Revocation &amp; Manual Corrections)</span>
+            </div>
+
+            <div className="flex gap-2">
+              <input
+                type="text"
+                dir="ltr"
+                value={govCertIdInput}
+                onChange={(e) => setGovCertIdInput(e.target.value)}
+                placeholder="SE-2026-FP1-..."
+                className="flex-1 px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-mono-num"
+              />
+              <button
+                type="button"
+                disabled={govCertBusy}
+                onClick={() => void handleLookupGovCert()}
+                className="px-3.5 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-slate-800 disabled:opacity-50"
+              >
+                {govCertBusy ? 'جارٍ التحميل...' : 'فتح سجل الشهادة'}
+              </button>
+            </div>
+
+            {govCertRecord && (
+              <form
+                onSubmit={handleGovCertCorrectionSave}
+                className="p-3.5 rounded-lg bg-white border border-slate-200 space-y-3 text-xs"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
+                  <div className="font-mono-num font-bold text-slate-900 ltr-inline">
+                    {govCertRecord.certificateId} · Member: {govCertRecord.memberId}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`px-2 py-0.5 rounded font-bold ${
+                        govCertRecord.verificationStatus === 'Revoked'
+                          ? 'bg-red-50 text-red-700 border border-red-200'
+                          : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                      }`}
+                    >
+                      {govCertRecord.verificationStatus}
+                    </span>
+                    {govCertRecord.verificationStatus === 'Revoked' ? (
+                      <button
+                        type="button"
+                        disabled={govCertBusy}
+                        onClick={() => void handleGovCertRevokeToggle('Verified')}
+                        className="px-2.5 py-1 rounded bg-[#064E3B] text-white font-semibold"
+                      >
+                        استعادة الاعتماد
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={govCertBusy}
+                        onClick={() => void handleGovCertRevokeToggle('Revoked')}
+                        className="px-2.5 py-1 rounded bg-red-700 text-white font-semibold"
+                      >
+                        سحب الشهادة (Revoke)
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid sm:grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-0.5">
+                      اسم المتدرب (تصحيح يدوي)
+                    </label>
+                    <input
+                      type="text"
+                      dir="ltr"
+                      value={govCertRecord.studentName}
+                      onChange={(e) =>
+                        setGovCertRecord({ ...govCertRecord, studentName: e.target.value })
+                      }
+                      className="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-0.5">
+                      اسم البرنامج التدريبي
+                    </label>
+                    <input
+                      type="text"
+                      dir="ltr"
+                      value={govCertRecord.courseName}
+                      onChange={(e) =>
+                        setGovCertRecord({ ...govCertRecord, courseName: e.target.value })
+                      }
+                      className="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-0.5">
+                      ساعات التدريب
+                    </label>
+                    <input
+                      type="text"
+                      dir="ltr"
+                      value={govCertRecord.trainingHours}
+                      onChange={(e) =>
+                        setGovCertRecord({ ...govCertRecord, trainingHours: e.target.value })
+                      }
+                      className="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-0.5">
+                      الدرجة والمستوى
+                    </label>
+                    <div className="flex gap-1.5">
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={govCertRecord.assessmentScore}
+                        onChange={(e) =>
+                          setGovCertRecord({
+                            ...govCertRecord,
+                            assessmentScore: e.target.value,
+                          })
+                        }
+                        className="w-20 px-2 py-1.5 rounded border border-slate-300 bg-white text-xs"
+                      />
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={govCertRecord.certificateLevel}
+                        onChange={(e) =>
+                          setGovCertRecord({
+                            ...govCertRecord,
+                            certificateLevel: e.target.value,
+                          })
+                        }
+                        className="flex-1 px-2 py-1.5 rounded border border-slate-300 bg-white text-xs"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={govCertBusy}
+                    className="px-3.5 py-1.5 rounded-lg bg-[#064E3B] text-white font-semibold hover:bg-[#047857] disabled:opacity-50"
+                  >
+                    حفظ التصحيح اليدوي
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* Manual Credential Issue & Full Collection Sync */}

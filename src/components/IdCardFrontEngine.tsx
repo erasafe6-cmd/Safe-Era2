@@ -72,6 +72,11 @@ export function IdCardFrontEngine({
 }: IdCardFrontEngineProps) {
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const [autoScale, setAutoScale] = useState<number>(1.6);
+  const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [data.photo_url]);
 
   useEffect(() => {
     if (!fitContainer || !wrapperRef.current) return;
@@ -105,7 +110,9 @@ export function IdCardFrontEngine({
       style={{
         width: IDCARD_FRONT_CONFIG.size.width,
         height: IDCARD_FRONT_CONFIG.size.height,
-        position: 'relative',
+        position: fitContainer ? 'absolute' : 'relative',
+        left: fitContainer ? 0 : undefined,
+        top: fitContainer ? 0 : undefined,
         overflow: 'hidden',
         backgroundImage: `url('${IDCARD_FRONT_CONFIG.background}')`,
         backgroundSize: '100% 100%',
@@ -119,7 +126,7 @@ export function IdCardFrontEngine({
       className="membership-ivory-card rounded-lg shadow-2xl select-none"
     >
       {/* 1. PROFILE PHOTO — clipped strictly inside template's gold portrait frame (no placeholder) */}
-      {data.photo_url ? (
+      {data.photo_url && !imgError ? (
         <div
           style={{
             position: 'absolute',
@@ -129,11 +136,13 @@ export function IdCardFrontEngine({
             height: cfg.photo.height,
             borderRadius: cfg.photo.radius,
             overflow: 'hidden',
+            zIndex: 2,
           }}
         >
           <img
             src={data.photo_url}
             alt={data.member_name}
+            onError={() => setImgError(true)}
             style={{
               width: '100%',
               height: '100%',
@@ -272,10 +281,12 @@ export function IdCardFrontEngine({
     return (
       <div
         ref={wrapperRef}
+        dir="ltr"
         className="w-full overflow-hidden flex justify-center"
         style={{ height: `${Math.round(CARD_PX_H * effectiveScale)}px` }}
       >
         <div
+          dir="ltr"
           style={{
             width: `${Math.round(CARD_PX_W * effectiveScale)}px`,
             height: `${Math.round(CARD_PX_H * effectiveScale)}px`,

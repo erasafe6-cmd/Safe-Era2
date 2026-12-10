@@ -14,6 +14,7 @@ import { doc, onSnapshot } from 'firebase/firestore';
 import { db, type User } from '../lib/firebase';
 import type {
   IssuedCredential,
+  MemberRecord,
   MembershipTierId,
   QuizAttempt,
   UserProfile,
@@ -59,15 +60,17 @@ export function MembershipCardModal({
   const [side, setSide] = useState<'front' | 'back'>('front');
   const [downloading, setDownloading] = useState<string | null>(null);
   const [stickerKeys, setStickerKeys] = useState<string[] | null>(null);
+  const [memberRecord, setMemberRecord] = useState<MemberRecord | null>(null);
 
   const resolvedMemberId = resolveUserMemberId(user, userProfile, credentials);
 
   useEffect(() => {
     if (!open || !resolvedMemberId) {
       setStickerKeys(null);
+      setMemberRecord(null);
       return;
     }
-    const unsub = onSnapshot(
+    const unsubStickers = onSnapshot(
       doc(db, 'stickers', resolvedMemberId),
       (snap) => {
         if (snap.exists()) {
@@ -79,7 +82,21 @@ export function MembershipCardModal({
       },
       () => {},
     );
-    return () => unsub();
+    const unsubMember = onSnapshot(
+      doc(db, 'members', resolvedMemberId),
+      (snap) => {
+        if (snap.exists()) {
+          setMemberRecord(snap.data() as MemberRecord);
+        } else {
+          setMemberRecord(null);
+        }
+      },
+      () => {},
+    );
+    return () => {
+      unsubStickers();
+      unsubMember();
+    };
   }, [open, resolvedMemberId]);
 
   if (!open) return null;
@@ -87,8 +104,10 @@ export function MembershipCardModal({
   const membershipData = resolveMembershipCardData({
     user,
     userProfile,
+    memberRecord,
     credentials,
     attempts,
+    overrideMemberId: resolvedMemberId || undefined,
     overrideEarnedStickerCount: stickerKeys !== null ? stickerKeys.length : undefined,
   });
 

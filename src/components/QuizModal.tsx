@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Award, CheckCircle2, CreditCard, RefreshCw, UserCog, X } from 'lucide-react';
 import { addDoc, collection, doc, getDoc, increment, setDoc, updateDoc } from 'firebase/firestore';
 import {
@@ -68,7 +68,9 @@ export function QuizModal({
     Boolean(existingAttempt && !existingAttempt.passed && existingAttempt.wrongQuestionIds.length > 0),
   );
   const [saving, setSaving] = useState(false);
+  const [issuingAuto, setIssuingAuto] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const autoIssuedRef = useRef(false);
 
   useEffect(() => {
     if (existingAttempt) {
@@ -99,6 +101,21 @@ export function QuizModal({
   const isFreeAutoCert =
     item.category === 'free_podcast' ||
     (Number(item.priceEgp || 0) === 0 && Number(item.credentialFeeEgp || 0) === 0);
+
+  // Automatic workflow catch-up: if user passed previously (or just unlocked entitlement) and lacks credential, issue automatically
+  useEffect(() => {
+    if (
+      existingAttempt?.passed &&
+      (isFreeAutoCert || hasEntitlement) &&
+      !existingCredential &&
+      !autoIssuedRef.current
+    ) {
+      autoIssuedRef.current = true;
+      void issueCredentialAutomatically(existingAttempt.score).catch(() => {
+        autoIssuedRef.current = false;
+      });
+    }
+  }, [existingAttempt?.passed, isFreeAutoCert, hasEntitlement, existingCredential]);
 
   async function issueCredentialAutomatically(scoreOverride?: number) {
     const credId = `${user.uid}_${item.id}`;
@@ -159,7 +176,10 @@ export function QuizModal({
       serialNumber,
     };
 
+    setIssuingAuto(true);
+    setErrorMsg(null);
     try {
+      // 1. Issue Certificate Credential Record
       await setDoc(doc(db, 'issuedCredentials', credId), {
         userId: credPayload.userId,
         userName: credPayload.userName,
@@ -180,15 +200,15 @@ export function QuizModal({
         createdAt: serverTimestamp(),
       });
 
-      await addDoc(collection(db, 'notifications'), {
-        userId: user.uid,
-        title: 'تم إصدار حزمة الاعتماد الخاصة بك',
-        body: `أصبحت الشهادة المعتمدة وكارنيه Safe Era واستيكر الخوذة لبرنامج "${item.title}" جاهزة للتحميل الآن.`,
-        type: 'credential',
-        read: false,
-        createdAt: serverTimestamp(),
+      // 2. Create Verification Record + Grant Sticker + Update Helmet & Dashboard automatically
+      const syncResult = await syncIssuedCredentialAcrossCollections({
+        credential: credPayload,
+        targetUser: user,
+        targetUserProfile: userProfile,
+        course: item,
       });
 
+      // 3. Increment live platform stats
       try {
         const statsRef = doc(db, 'platformStats', 'public');
         const statsSnap = await getDoc(statsRef);
@@ -202,20 +222,26 @@ export function QuizModal({
         // Non-blocking stats counter update
       }
 
+      // 4. Send automated completion notification
       try {
-        await syncIssuedCredentialAcrossCollections({
-          credential: credPayload,
-          targetUser: user,
-          targetUserProfile: userProfile,
-          course: item,
+        await addDoc(collection(db, 'notifications'), {
+          userId: user.uid,
+          title: 'تم إصدار وتوثيق شهادتك تلقائياً',
+          body: `تم اجتياز التقييم لبرنامج "${item.title}" وإصدار الشهادة (${syncResult.certificateId || credPayload.serialNumber})، وتفعيل سجل التحقق العام، وإضافة الاستيكر وتحديث خوذتك ولوحة العضوية فوراً.`,
+          type: 'credential',
+          read: false,
+          createdAt: serverTimestamp(),
         });
       } catch {
-        // Non-blocking full collection synchronization notice
+        // Non-blocking notification
       }
 
+      // 5. Open issued bundle immediately
       onCredentialIssued(credPayload);
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, `issuedCredentials/${credId}`);
+    } finally {
+      setIssuingAuto(false);
     }
   }
 
@@ -371,16 +397,19 @@ export function QuizModal({
             ) : hasEntitlement || isFreeAutoCert ? (
               <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-lg border border-[#064E3B]/30 bg-emerald-50">
                 <span className="text-sm text-slate-800 font-medium">
-                  {isFreeAutoCert
-                    ? 'شهادة مجانية فورية! اضغط الآن لعرض وتنزيل الشهادة والكارنيه واستيكر الخوذة.'
-                    : 'الدفع معتمد! اضغط لإصدار الشهادة وكارنيه الاعتماد واستيكر الخوذة الآن.'}
+                  {issuingAuto
+                    ? 'جارٍ الإصدار التلقائي: الشهادة ← سجل التحقق ← استيكر الخوذة ← تحديث اللوحة...'
+                    : isFreeAutoCert
+                      ? 'شهادة مجانية تلقائية! جاهزة للإصدار والتوثيق الفوري.'
+                      : 'الدفع معتمد! جاهز للإصدار والتوثيق الفوري.'}
                 </span>
                 <button
                   type="button"
+                  disabled={issuingAuto}
                   onClick={() => void issueCredentialAutomatically()}
-                  className="px-4 py-2 rounded-lg bg-[#064E3B] text-white text-xs font-semibold hover:bg-[#047857]"
+                  className="px-4 py-2 rounded-lg bg-[#064E3B] text-white text-xs font-semibold hover:bg-[#047857] disabled:opacity-60"
                 >
-                  توليد حزمة الاعتماد الآن
+                  {issuingAuto ? 'جارٍ الإصدار التلقائي...' : 'إصدار وعرض الحزمة الآن'}
                 </button>
               </div>
             ) : (

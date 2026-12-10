@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import {
   Compass,
   FileCheck2,
+  FileText,
   HardHat,
   Home,
   Layers,
@@ -360,6 +361,17 @@ export function PlatformNavigation({
 
                     <button
                       type="button"
+                      onClick={() => handleRouteClick('/dashboard/cv-builder')}
+                      className={`w-full ${
+                        isRtl ? 'text-right' : 'text-left'
+                      } px-3 py-2 rounded-xl text-xs font-bold text-slate-200 hover:bg-[#0B5D4B] hover:text-white transition-colors flex items-center gap-2 cursor-pointer`}
+                    >
+                      <FileText className="w-4 h-4 text-emerald-400" />
+                      <span>{isRtl ? 'منشئ السيرة الذاتية ATS' : 'CV Builder'}</span>
+                    </button>
+
+                    <button
+                      type="button"
                       onClick={() => handleRouteClick('/skill-passport')}
                       className={`w-full ${
                         isRtl ? 'text-right' : 'text-left'
@@ -547,6 +559,15 @@ export function PlatformNavigation({
                 } px-4 py-3.5 rounded-xl bg-slate-900 text-sm font-bold text-white border border-slate-800`}
               >
                 {t.learningProgress}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleRouteClick('/dashboard/cv-builder')}
+                className={`w-full ${
+                  isRtl ? 'text-right' : 'text-left'
+                } px-4 py-3.5 rounded-xl bg-slate-900 text-sm font-bold text-white border border-slate-800`}
+              >
+                {isRtl ? 'منشئ السيرة الذاتية ATS' : 'CV Builder'}
               </button>
               <button
                 type="button"

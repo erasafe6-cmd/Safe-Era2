@@ -9,8 +9,8 @@ export interface MembershipCardData {
   memberId: string;
   memberSinceYear: string;
   issueDateEnglish: string;
-  status: 'Active';
-  verificationStatus: 'Active / Verified';
+  status: MemberStatus;
+  verificationStatus: string;
   tierId: MembershipTierId;
   tierLabel: 'Safety Learner' | 'Certified Professional' | 'Safety Expert';
   tierBadgeText: 'SAFETY LEARNER' | 'CERTIFIED PROFESSIONAL' | 'SAFETY EXPERT';
@@ -462,6 +462,29 @@ export interface MemberCertificateEntry {
   category?: string;
 }
 
+export interface CvWorkExperienceItem {
+  id: string;
+  companyName: string;
+  position: string;
+  country: string;
+  startDate: string;
+  endDate: string;
+  responsibilities: string;
+}
+
+export interface CvEducationItem {
+  id: string;
+  degree: string;
+  institution: string;
+  graduationYear: string;
+}
+
+export interface CvSkillsSet {
+  technical: string[];
+  software: string[];
+  languages: string[];
+}
+
 export interface MemberRecord {
   memberId: string;
   userId?: string | null;
@@ -476,6 +499,15 @@ export interface MemberRecord {
   stickerCount: number;
   certificates?: MemberCertificateEntry[];
   earnedStickerIds?: string[];
+  jobTitle?: string | null;
+  professionalSummary?: string | null;
+  linkedinUrl?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  country?: string | null;
+  workExperience?: CvWorkExperienceItem[];
+  education?: CvEducationItem[];
+  skills?: CvSkillsSet | null;
   createdAt?: unknown;
   updatedAt?: unknown;
 }

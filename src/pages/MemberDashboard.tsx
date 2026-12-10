@@ -84,7 +84,7 @@ interface UnifiedCertificateRow {
   courseName: string;
   issueDate: string;
   certificateNumber: string;
-  verificationStatus: 'Verified' | 'Pending' | 'Expired';
+  verificationStatus: 'Verified' | 'Pending' | 'Expired' | 'Revoked';
   level?: string;
   score?: string;
   hours?: string;
@@ -319,8 +319,12 @@ export default function MemberDashboard({
         if (!c.memberId || sanitizeMemberId(c.memberId) !== cleanMemberId) continue;
       }
       const rawStatus = String(c.verificationStatus || 'Verified').trim();
-      const verificationStatus: 'Verified' | 'Pending' | 'Expired' =
-        rawStatus === 'Pending' || rawStatus === 'Expired' ? rawStatus : 'Verified';
+      const verificationStatus: 'Verified' | 'Pending' | 'Expired' | 'Revoked' =
+        rawStatus === 'Revoked'
+          ? 'Revoked'
+          : rawStatus === 'Pending' || rawStatus === 'Expired'
+            ? rawStatus
+            : 'Verified';
       byId.set(cid, {
         id: cid,
         courseName: c.courseName || 'Occupational Safety & Health Credential',
@@ -495,6 +499,16 @@ export default function MemberDashboard({
               className="px-3 py-1.5 rounded-lg border border-sky-500/40 bg-sky-500/10 hover:bg-sky-500/20 text-xs font-semibold text-sky-300 whitespace-nowrap shrink-0 cursor-pointer"
             >
               Certificate Vault
+            </a>
+            <a
+              href="/dashboard/cv-builder"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/dashboard/cv-builder');
+              }}
+              className="px-3 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-xs font-semibold text-emerald-300 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              CV Builder
             </a>
             {cleanMemberId && (
               <button

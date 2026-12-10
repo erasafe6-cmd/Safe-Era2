@@ -112,7 +112,9 @@ export function IdCardBackEngine({
       style={{
         width: IDCARD_BACK_CONFIG.size.width,
         height: IDCARD_BACK_CONFIG.size.height,
-        position: 'relative',
+        position: fitContainer ? 'absolute' : 'relative',
+        left: fitContainer ? 0 : undefined,
+        top: fitContainer ? 0 : undefined,
         overflow: 'hidden',
         backgroundImage: `url('${IDCARD_BACK_CONFIG.background}')`,
         backgroundSize: '100% 100%',
@@ -261,10 +263,12 @@ export function IdCardBackEngine({
     return (
       <div
         ref={wrapperRef}
+        dir="ltr"
         className="w-full overflow-hidden flex justify-center"
         style={{ height: `${Math.round(CARD_PX_H * effectiveScale)}px` }}
       >
         <div
+          dir="ltr"
           style={{
             width: `${Math.round(CARD_PX_W * effectiveScale)}px`,
             height: `${Math.round(CARD_PX_H * effectiveScale)}px`,

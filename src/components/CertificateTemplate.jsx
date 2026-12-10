@@ -12,21 +12,28 @@ export default function CertificateTemplate({
   const [autoScale, setAutoScale] = useState(1);
   const [qrDataUrl, setQrDataUrl] = useState('');
 
-  // Target certificate values with clean fallbacks
   const certificateId = certificate?.certificateId || certificate?.id || 'SE-2026-OSH-7742';
   const studentName = certificate?.studentName || certificate?.student_name || 'Mohamed Ali Zain Alabedin';
   const courseName = certificate?.courseName || certificate?.course_name || 'Introduction to Occupational Safety & Health';
   const trainingHours = certificate?.trainingHours || certificate?.training_hours || '12 Hours';
   const assessmentScore = certificate?.assessmentScore || certificate?.assessment_score || '95%';
   const certificateLevel = certificate?.certificateLevel || certificate?.certificate_level || 'Professional';
-  const serialNumber = certificate?.serialNumber || certificate?.serial_number || `SE-2026-${certificate?.memberId?.replace(/[^0-9]/g, '') || 'SAMPLE'}`;
-  const completionDate = certificate?.completionDate || certificate?.completion_date || certificate?.issueDate || '07 December 2026';
+  const serialNumber =
+    certificate?.serialNumber ||
+    certificate?.serial_number ||
+    `SE-2026-${String(certificate?.memberId || '').replace(/[^0-9]/g, '') || 'SAMPLE'}`;
+  const completionDate =
+    certificate?.completionDate ||
+    certificate?.completion_date ||
+    certificate?.issueDate ||
+    '07 December 2026';
   const verificationStatus = certificate?.verificationStatus || certificate?.status || 'Verified';
 
-  // Format training hours number if string has "Hours"
-  const hoursDisplay = String(trainingHours).replace(/hours?/i, '').trim();
+  const rawHours = String(trainingHours).trim();
+  const hoursDisplay = /^\d+(\.\d+)?$/.test(rawHours)
+    ? `${rawHours} ${Number(rawHours) === 1 ? 'Hour' : 'Hours'}`
+    : rawHours;
 
-  // QR Code URL pointing to Certificate Verification Page
   const qrTargetUrl = `https://safe-era.com/certificate/${encodeURIComponent(certificateId)}`;
 
   useEffect(() => {
@@ -51,7 +58,6 @@ export default function CertificateTemplate({
     };
   }, [qrTargetUrl]);
 
-  // Responsive container scale observer
   useEffect(() => {
     if (!fitContainer || scale != null) return;
     const updateScale = () => {
@@ -71,30 +77,25 @@ export default function CertificateTemplate({
 
   const effectiveScale = scale ?? autoScale;
 
-  // Status badge styling
   const statusLower = String(verificationStatus).toLowerCase();
-  const isVerified = statusLower === 'verified' || statusLower === 'active';
   const isRevoked = statusLower === 'revoked';
   const isExpired = statusLower === 'expired';
+  const statusClass = isRevoked ? 'revoked' : 'expired';
+  const statusLabel = isRevoked ? 'Revoked' : 'Expired';
 
-  const statusClass = isRevoked ? 'revoked' : isExpired ? 'expired' : 'verified';
-  const statusLabel = isRevoked ? 'Revoked' : isExpired ? 'Expired' : 'Verified';
-
-  // Dynamic font scaling for long student names
   const studentFontSize = (() => {
     const len = studentName.length;
-    if (len <= 22) return '1.85rem';
-    if (len <= 32) return '1.55rem';
-    if (len <= 42) return '1.35rem';
-    return '1.15rem';
+    if (len <= 24) return '1.8rem';
+    if (len <= 32) return '1.5rem';
+    if (len <= 42) return '1.25rem';
+    return '1.05rem';
   })();
 
-  // Dynamic font scaling for course name
   const courseFontSize = (() => {
     const len = courseName.length;
-    if (len <= 45) return '1.35rem';
-    if (len <= 75) return '1.15rem';
-    return '1.0rem';
+    if (len <= 55) return '1.2rem';
+    if (len <= 85) return '1.0rem';
+    return '0.85rem';
   })();
 
   return (
@@ -103,7 +104,7 @@ export default function CertificateTemplate({
       className="cert-scale-wrapper"
       style={{
         width: 1120 * effectiveScale,
-        height: 632.7 * effectiveScale,
+        height: 632.47 * effectiveScale,
       }}
     >
       <div
@@ -116,13 +117,23 @@ export default function CertificateTemplate({
           transformOrigin: 'top left',
         }}
       >
-        {/* Floating Verification Status Badge on Top Right */}
-        <div className="cert-corner-badge">
-          <span className={`cert-status-pill ${statusClass}`}>
-            <span>{isRevoked ? '⛔' : isExpired ? '⏳' : '✓'}</span>
-            <span>{statusLabel}</span>
-          </span>
-        </div>
+        {/* Fixed Approved Safe Era Certificate Background */}
+        <img
+          src="/certificate-bg.png"
+          alt=""
+          aria-hidden="true"
+          className="cert-bg-layer"
+        />
+
+        {/* Show corner stamp strictly if certificate is Revoked or Expired */}
+        {(isRevoked || isExpired) && (
+          <div className="cert-corner-badge">
+            <span className={`cert-status-pill ${statusClass}`}>
+              <span>{isRevoked ? '⛔' : '⏳'}</span>
+              <span>{statusLabel}</span>
+            </span>
+          </div>
+        )}
 
         {/* 1. Student Name */}
         <div
@@ -143,8 +154,8 @@ export default function CertificateTemplate({
         </div>
 
         {/* 3. Training Hours */}
-        <div className="cert-field-training-hours" title={`${trainingHours} Hours`}>
-          {hoursDisplay || '12'}
+        <div className="cert-field-training-hours" title={hoursDisplay}>
+          {hoursDisplay || '12 Hours'}
         </div>
 
         {/* 4. Assessment Score */}
@@ -167,7 +178,7 @@ export default function CertificateTemplate({
           {serialNumber}
         </div>
 
-        {/* 8. Completion Date */}
+        {/* 8. Issue Date */}
         <div className="cert-field-date" title={completionDate}>
           {completionDate}
         </div>

@@ -1,6 +1,7 @@
 /* ========================================================
-   Safe Era Certificate Generator Styles (Phase 4)
-   Fixed absolute positioning on certificate-template-empty.png
+   Safe Era Certificate Generator Styles
+   Fixed absolute positioning on approved /certificate-bg.png
+   (2720 x 1536 native aspect ratio -> 1120px x 632.47px)
    ======================================================== */
 
 .cert-generator-page {
@@ -74,12 +75,6 @@
   font-weight: 800;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-}
-
-.cert-status-pill.verified {
-  background-color: #ECFDF5;
-  color: #064E3B;
-  border: 1.5px solid #10B981;
 }
 
 .cert-status-pill.revoked {
@@ -171,16 +166,16 @@
   justify-content: center;
 }
 
-/* The Fixed Template Canvas (Physical Landscape Aspect Ratio 2720x1536) */
+/* The Fixed Approved Template Canvas (Physical Landscape Aspect Ratio 2720x1536) */
 .cert-canvas-sheet {
   width: 1120px;
-  height: 632.7px;
+  height: 632.47px;
   position: relative;
-  background-image: url('/certificate-template-empty.png');
-  background-size: cover;
+  background-image: url('/certificate-bg.png');
+  background-size: 100% 100%;
   background-position: center;
   background-repeat: no-repeat;
-  background-color: #FFFFFF;
+  background-color: #FCFBF7;
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
   border-radius: 4px;
   overflow: hidden;
@@ -188,12 +183,22 @@
   flex-shrink: 0;
 }
 
-/* Fixed Absolute Positioned Dynamic Fields */
+.cert-bg-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Fixed Absolute Positioned Dynamic Values Only */
 .cert-field-student-name {
   position: absolute;
-  top: 36.8%;
-  left: 18%;
-  width: 64%;
+  top: 36.4%;
+  left: 16%;
+  width: 68%;
   text-align: center;
   font-family: 'Playfair Display', 'Cormorant Garamond', Georgia, serif;
   font-weight: 700;
@@ -204,111 +209,133 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  z-index: 2;
 }
 
 .cert-field-course-name {
   position: absolute;
-  top: 50.8%;
-  left: 20%;
-  width: 60%;
+  top: 43.3%;
+  left: 17%;
+  width: 66%;
   text-align: center;
   font-family: 'Playfair Display', 'Cormorant Garamond', Georgia, serif;
   font-weight: 700;
   color: #0A2A1F;
-  line-height: 1.25;
+  line-height: 1.2;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  z-index: 2;
 }
 
 .cert-field-training-hours {
   position: absolute;
   top: 67.4%;
-  left: 31%;
-  width: 5.5%;
+  left: 24.5%;
+  width: 16.5%;
   text-align: center;
   font-family: 'Inter', sans-serif;
   font-weight: 800;
   color: #0A2A1F;
-  font-size: 1.15rem;
-  line-height: 1;
+  font-size: 0.85rem;
+  line-height: 1.1;
+  white-space: nowrap;
+  z-index: 2;
 }
 
 .cert-field-assessment-score {
   position: absolute;
   top: 67.4%;
-  left: 47.7%;
-  width: 5.5%;
+  left: 41.3%;
+  width: 16.5%;
   text-align: center;
   font-family: 'Inter', sans-serif;
   font-weight: 800;
   color: #0A2A1F;
-  font-size: 1.15rem;
-  line-height: 1;
+  font-size: 0.85rem;
+  line-height: 1.1;
+  white-space: nowrap;
+  z-index: 2;
 }
 
 .cert-field-level {
   position: absolute;
   top: 67.4%;
-  left: 63.6%;
-  width: 8.5%;
+  left: 58.3%;
+  width: 17%;
   text-align: center;
   font-family: 'Inter', sans-serif;
   font-weight: 700;
   color: #0A2A1F;
-  font-size: 0.95rem;
+  font-size: 0.78rem;
   line-height: 1.1;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  z-index: 2;
 }
 
 .cert-field-cert-id {
   position: absolute;
-  top: 76.5%;
-  left: 16.5%;
-  width: 14%;
+  top: 76.2%;
+  left: 23.6%;
+  width: 12.2%;
   text-align: left;
   font-family: 'JetBrains Mono', 'Courier New', monospace;
   font-weight: 700;
-  font-size: 0.78rem;
+  font-size: 0.66rem;
   color: #0A2A1F;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  z-index: 2;
 }
 
 .cert-field-serial {
   position: absolute;
-  top: 81.1%;
-  left: 16.5%;
-  width: 14%;
+  top: 80.7%;
+  left: 23.6%;
+  width: 12.2%;
   text-align: left;
   font-family: 'JetBrains Mono', 'Courier New', monospace;
   font-weight: 700;
-  font-size: 0.78rem;
+  font-size: 0.66rem;
   color: #0A2A1F;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  z-index: 2;
 }
 
 .cert-field-date {
   position: absolute;
-  top: 85.8%;
-  left: 16.5%;
-  width: 15%;
+  top: 85.2%;
+  left: 23.6%;
+  width: 12.2%;
   text-align: left;
   font-family: 'Inter', sans-serif;
   font-weight: 600;
-  font-size: 0.78rem;
+  font-size: 0.66rem;
   color: #0A2A1F;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  z-index: 2;
 }
 
 .cert-field-qr {
   position: absolute;
   top: 75.8%;
-  left: 6.85%;
-  width: 7.2%;
-  height: 12.8%;
+  left: 6.95%;
+  width: 7.05%;
+  height: 12.5%;
   display: flex;
   align-items: center;
   justify-content: center;
   background-color: #FFFFFF;
   overflow: hidden;
+  z-index: 2;
 }
 
 .cert-field-qr img {
@@ -317,7 +344,7 @@
   object-fit: contain;
 }
 
-/* Floating Corner Status Badge on Certificate */
+/* Status Stamp only for Revoked/Expired certificates */
 .cert-corner-badge {
   position: absolute;
   top: 1.5rem;
@@ -356,7 +383,7 @@
   letter-spacing: 0.05em;
 }
 
-/* Print CSS */
+/* Print CSS preserving exact 16:9 template aspect ratio */
 @media print {
   body {
     background-color: #FFFFFF !important;
@@ -379,7 +406,8 @@
   .cert-canvas-sheet {
     box-shadow: none !important;
     width: 297mm !important;
-    height: 210mm !important;
+    height: 167.72mm !important;
+    transform: none !important;
     page-break-after: avoid !important;
     page-break-inside: avoid !important;
   }

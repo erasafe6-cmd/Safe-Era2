@@ -190,7 +190,7 @@ body.dark-mode .membership-ivory-card {
   .certificate-ivory-sheet,
   #safe-era-certificate-canvas-root {
     width: 297mm !important;
-    height: 210mm !important;
+    height: 167.72mm !important;
     max-width: none !important;
     box-shadow: none !important;
     margin: 0 auto !important;
@@ -207,4 +207,26 @@ body.dark-mode .membership-ivory-card {
     transform: none !important;
     page-break-inside: avoid !important;
   }
+  body[data-print-target="cv"] {
+    background: #ffffff !important;
+  }
+  body[data-print-target="cv"] #cv-preview-sheet {
+    width: 100% !important;
+    max-width: none !important;
+    min-height: auto !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    margin: 0 !important;
+    padding: 12mm 14mm !important;
+  }
+}
+
+@page cv-a4-portrait {
+  size: A4 portrait;
+  margin: 8mm;
+}
+
+.cv-print-sheet {
+  page: cv-a4-portrait;
 }

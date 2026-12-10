@@ -18,7 +18,7 @@ import {
   serverTimestamp,
   type User,
 } from '../lib/firebase';
-import type { MemberRecord, MemberStatus } from '../types/platform';
+import type { MemberRecord, MemberStatus, UserProfile } from '../types/platform';
 import { IdCardFrontEngine } from './IdCardFrontEngine';
 import { IdCardBackEngine } from './IdCardBackEngine';
 import {
@@ -45,6 +45,7 @@ export function MemberCardPage({
 }: MemberCardPageProps) {
   const cleanId = sanitizeMemberId(memberId);
   const [member, setMember] = useState<MemberRecord | null>(null);
+  const [ownerPhotoUrl, setOwnerPhotoUrl] = useState<string | null>(null);
   const [stickerKeys, setStickerKeys] = useState<string[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -52,6 +53,26 @@ export function MemberCardPage({
   const [updatingStatus, setUpdatingStatus] = useState(false);
 
   const admin = isUserAdmin(user);
+
+  useEffect(() => {
+    if (!user?.uid) {
+      setOwnerPhotoUrl(null);
+      return;
+    }
+    const unsubUser = onSnapshot(
+      doc(db, 'users', user.uid),
+      (snap) => {
+        if (snap.exists()) {
+          const uData = snap.data() as Partial<UserProfile>;
+          setOwnerPhotoUrl(uData.photoUrl ? String(uData.photoUrl) : null);
+        } else {
+          setOwnerPhotoUrl(null);
+        }
+      },
+      () => {},
+    );
+    return () => unsubUser();
+  }, [user?.uid]);
 
   useEffect(() => {
     if (!cleanId) {
@@ -95,6 +116,39 @@ export function MemberCardPage({
     };
   }, [cleanId]);
 
+  const storedLocalPhoto = (() => {
+    if (!user) return null;
+    try {
+      return localStorage.getItem('safe_era_user_photo');
+    } catch {
+      return null;
+    }
+  })();
+
+  const isOwnerOfCard = Boolean(user && member && (!member.userId || member.userId === user.uid));
+  const resolvedMemberPhoto =
+    member?.profilePhoto ||
+    member?.photoUrl ||
+    (isOwnerOfCard ? ownerPhotoUrl || storedLocalPhoto || user?.photoURL || null : null);
+
+  useEffect(() => {
+    if (
+      !cleanId ||
+      !member ||
+      !user ||
+      member.userId !== user.uid ||
+      member.profilePhoto ||
+      !resolvedMemberPhoto ||
+      resolvedMemberPhoto.length > 250000
+    ) {
+      return;
+    }
+    void updateDoc(doc(db, 'members', cleanId), {
+      profilePhoto: resolvedMemberPhoto,
+      updatedAt: serverTimestamp(),
+    }).catch(() => {});
+  }, [cleanId, member, user, resolvedMemberPhoto]);
+
   const resolvedStickerKeys =
     stickerKeys ?? normalizeEarnedStickerKeys(member?.earnedStickerIds ?? []);
   const unifiedMembershipLevel = resolveMembershipLevelFromStickers(
@@ -110,7 +164,7 @@ export function MemberCardPage({
       member_since: member.memberSince,
       membership_level: unifiedMembershipLevel,
       status: member.status,
-      photo_url: member.photoUrl ?? member.profilePhoto ?? null,
+      photo_url: resolvedMemberPhoto,
     };
     const backInput = {
       member_id: member.memberId,
@@ -357,7 +411,7 @@ export function MemberCardPage({
                         member_since: member.memberSince,
                         membership_level: unifiedMembershipLevel,
                         status: member.status,
-                        photo_url: member.photoUrl ?? member.profilePhoto ?? null,
+                        photo_url: resolvedMemberPhoto,
                       }}
                     />
                   </div>
