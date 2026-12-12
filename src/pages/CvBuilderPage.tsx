@@ -849,6 +849,14 @@ export default function CvBuilderPage({
 
             <button
               type="button"
+              onClick={() => onNavigate('/career-profile')}
+              className="px-3.5 py-2 rounded-lg border border-sky-500/40 bg-sky-500/10 text-xs font-semibold text-sky-200 hover:bg-sky-500/20 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <span>Career Profile</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => onNavigate('/dashboard')}
               className="px-3.5 py-2 rounded-lg border border-slate-700 text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
             >

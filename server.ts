@@ -14,6 +14,22 @@ import {
 import { createIncidentsRouter } from './server/safety-intelligence/routes/incidents.ts';
 import { createTickerRouter } from './server/safety-intelligence/routes/ticker.ts';
 import { startNewsCollectorJob } from './server/safety-intelligence/jobs/newsCollector.ts';
+import {
+  getAggregatedJobsSnapshot,
+  importJobsFromLegalUrl,
+  listJobBackupSnapshots,
+  readImportRunHistory,
+  readJobMigrationReport,
+  rollbackJobsToBackup,
+  runAutomatedJobAggregation,
+  runEgyptGulfJobsMigration,
+  startAutomatedJobAggregatorCron,
+} from './server/jobAggregator.ts';
+import {
+  readContentCache,
+  publishContentItem,
+  recordContentInteraction,
+} from './server/contentPublisher.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -2323,6 +2339,271 @@ ${groundedSummaryBlock}
   );
   app.use('/api/ticker', createTickerRouter());
   startNewsCollectorJob();
+
+  // --- Phase 7G: Safe Era Automated HSE Jobs Intelligence Platform ---
+  app.get('/api/jobs/aggregated', async (_req: Request, res: Response) => {
+    try {
+      const snapshot = await getAggregatedJobsSnapshot();
+      res.json({
+        ok: true,
+        jobs: snapshot.jobs,
+        sourceStatuses: snapshot.sourceStatuses,
+        lastRun: snapshot.lastRun,
+        updatedAt: snapshot.updatedAt,
+      });
+    } catch (err) {
+      console.error('Aggregated jobs fetch error:', err);
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Unable to load aggregated HSE jobs.',
+      });
+    }
+  });
+
+  app.get('/api/jobs/monitor', async (_req: Request, res: Response) => {
+    try {
+      const snapshot = await getAggregatedJobsSnapshot();
+      const history = readImportRunHistory();
+      const migrationReport = readJobMigrationReport();
+      const backups = listJobBackupSnapshots();
+      const byCountry = new Map<string, number>();
+      const byCategory = new Map<string, number>();
+      const byEmployer = new Map<string, number>();
+      const bySourceType = new Map<string, number>();
+
+      for (const job of snapshot.jobs) {
+        byCountry.set(job.country, (byCountry.get(job.country) || 0) + 1);
+        byCategory.set(job.roleCategory, (byCategory.get(job.roleCategory) || 0) + 1);
+        byEmployer.set(job.company, (byEmployer.get(job.company) || 0) + 1);
+        const st = job.sourceType || 'PartnerSource';
+        bySourceType.set(st, (bySourceType.get(st) || 0) + 1);
+      }
+
+      const sortedCompanies = Array.from(byEmployer.entries())
+        .map(([company, count]) => ({ company, count }))
+        .sort((a, b) => b.count - a.count);
+
+      res.json({
+        ok: true,
+        lastRun: snapshot.lastRun,
+        sourceStatuses: snapshot.sourceStatuses,
+        history,
+        migrationReport,
+        backups,
+        stats: {
+          totalJobs: snapshot.jobs.length,
+          importedJobs: snapshot.jobs.length,
+          failedImports: snapshot.lastRun?.failedCount ?? 0,
+          activeSources: snapshot.sourceStatuses.filter((s) => s.status === 'active').length,
+          duplicatesRemoved: snapshot.lastRun?.duplicatesRemoved ?? 0,
+          legacyJobsRetained: snapshot.jobs.filter((j) => j.isLegacy).length,
+          jobsBySourceType: Array.from(bySourceType.entries())
+            .map(([sourceType, count]) => ({ sourceType, count }))
+            .sort((a, b) => b.count - a.count),
+          jobsByCountry: Array.from(byCountry.entries())
+            .map(([country, count]) => ({ country, count }))
+            .sort((a, b) => b.count - a.count),
+          jobsByCategory: Array.from(byCategory.entries())
+            .map(([category, count]) => ({ category, count }))
+            .sort((a, b) => b.count - a.count),
+          jobsByCompany: sortedCompanies,
+          topEmployers: sortedCompanies.slice(0, 10),
+          validationReport: migrationReport?.validationReport || null,
+          rollbackSupported: true,
+          systemHealth: snapshot.lastRun?.systemHealth || 'healthy',
+        },
+      });
+    } catch (err) {
+      console.error('Jobs monitor error:', err);
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Unable to load jobs monitor telemetry.',
+      });
+    }
+  });
+
+  app.get('/api/jobs/migration-report', async (_req: Request, res: Response) => {
+    try {
+      await getAggregatedJobsSnapshot();
+      const report = readJobMigrationReport();
+      const backups = listJobBackupSnapshots();
+      res.json({
+        ok: true,
+        report,
+        backups,
+      });
+    } catch (err) {
+      console.error('Migration report error:', err);
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Unable to load migration report.',
+      });
+    }
+  });
+
+  app.post('/api/jobs/migrate', verifyFirebaseUser, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      if (!isVerifiedAdmin(req.verifiedUser)) {
+        res.status(403).json({
+          ok: false,
+          error: 'Safe Era admin privileges are required to execute or verify non-destructive job migration.',
+        });
+        return;
+      }
+
+      const { payload, report } = await runEgyptGulfJobsMigration(
+        `admin-migrate:${req.verifiedUser?.email || 'admin'}`,
+      );
+      const backups = listJobBackupSnapshots();
+      res.json({
+        ok: true,
+        jobs: payload.jobs,
+        sourceStatuses: payload.sourceStatuses,
+        lastRun: payload.lastRun,
+        updatedAt: payload.updatedAt,
+        report,
+        backups,
+      });
+    } catch (err) {
+      console.error('Job migration execution error:', err);
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Job migration failed.',
+      });
+    }
+  });
+
+  app.post('/api/jobs/rollback', verifyFirebaseUser, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      if (!isVerifiedAdmin(req.verifiedUser)) {
+        res.status(403).json({
+          ok: false,
+          error: 'Safe Era admin privileges are required to restore a backup snapshot.',
+        });
+        return;
+      }
+      const { backupId } = (req.body || {}) as { backupId?: string };
+      const result = await rollbackJobsToBackup(
+        typeof backupId === 'string' && backupId.trim() ? backupId.trim() : undefined,
+        `admin-rollback:${req.verifiedUser?.email || 'admin'}`,
+      );
+      res.json({
+        ok: true,
+        ...result,
+      });
+    } catch (err) {
+      console.error('Job rollback error:', err);
+      res.status(400).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Failed to roll back jobs backup.',
+      });
+    }
+  });
+
+  app.post('/api/jobs/import-url', verifyFirebaseUser, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      if (!isVerifiedAdmin(req.verifiedUser)) {
+        res.status(403).json({
+          ok: false,
+          error: 'Safe Era admin privileges are required for legal feed URL imports.',
+        });
+        return;
+      }
+      const { url } = (req.body || {}) as { url?: string };
+      if (!url || typeof url !== 'string') {
+        res.status(400).json({ ok: false, error: 'A valid HTTP/HTTPS career feed URL is required.' });
+        return;
+      }
+      const result = await importJobsFromLegalUrl(url, req.verifiedUser?.email || 'admin');
+      res.json({
+        ok: true,
+        ...result,
+      });
+    } catch (err) {
+      console.error('Admin URL job import error:', err);
+      res.status(400).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Unable to import jobs from provided URL.',
+      });
+    }
+  });
+
+  app.post('/api/jobs/sync', verifyFirebaseUser, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      if (!isVerifiedAdmin(req.verifiedUser)) {
+        res.status(403).json({
+          ok: false,
+          error: 'Safe Era admin privileges are required to trigger manual job aggregation sync.',
+        });
+        return;
+      }
+
+      const snapshot = await runAutomatedJobAggregation(`manual:${req.verifiedUser?.email || 'admin'}`);
+      const migrationReport = readJobMigrationReport();
+      res.json({
+        ok: true,
+        jobs: snapshot.jobs,
+        sourceStatuses: snapshot.sourceStatuses,
+        lastRun: snapshot.lastRun,
+        migrationReport,
+        updatedAt: snapshot.updatedAt,
+      });
+    } catch (err) {
+      console.error('Manual job sync error:', err);
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Job aggregation sync failed.',
+      });
+    }
+  });
+
+  app.get('/api/content/feed', (_req: Request, res: Response) => {
+    try {
+      const items = readContentCache();
+      res.json({ ok: true, items });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'Failed to fetch content feed.' });
+    }
+  });
+
+  app.post('/api/content/publish', verifyFirebaseUser, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      if (!isVerifiedAdmin(req.verifiedUser)) {
+        res.status(403).json({ ok: false, error: 'Safe Era admin privileges are required to publish content.' });
+        return;
+      }
+      const body = req.body || {};
+      if (!body.title || !body.contentType || !body.summary || !body.contentBody) {
+        res.status(400).json({ ok: false, error: 'Missing required content fields (title, contentType, summary, contentBody).' });
+        return;
+      }
+      const result = await publishContentItem(body, req.verifiedUser?.email || 'admin');
+      res.json({ ok: true, ...result });
+    } catch (err) {
+      console.error('Content publish error:', err);
+      res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'Failed to publish content.' });
+    }
+  });
+
+  app.post('/api/content/interact', async (req: Request, res: Response) => {
+    try {
+      const { contentId, type } = (req.body || {}) as { contentId?: string; type?: 'view' | 'click' };
+      if (!contentId || !type) {
+        res.status(400).json({ ok: false, error: 'contentId and type are required.' });
+        return;
+      }
+      const updated = recordContentInteraction(contentId, type);
+      if (!updated) {
+        res.status(404).json({ ok: false, error: 'Content item not found.' });
+        return;
+      }
+      res.json({ ok: true, item: updated });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'Interaction tracking failed.' });
+    }
+  });
+
+  startAutomatedJobAggregatorCron();
 
   if (process.env.NODE_ENV === 'production') {
     const distDir = path.resolve(__dirname, 'dist');

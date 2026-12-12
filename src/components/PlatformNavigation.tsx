@@ -1,5 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import {
+  Briefcase,
+  Building2,
   Compass,
   FileCheck2,
   FileText,
@@ -8,7 +10,9 @@ import {
   Layers,
   Menu,
   ShieldCheck,
+  Target,
   User,
+  Users,
   X,
   ChevronDown,
   LogOut,
@@ -372,6 +376,61 @@ export function PlatformNavigation({
 
                     <button
                       type="button"
+                      onClick={() => handleRouteClick('/career-profile')}
+                      className={`w-full ${
+                        isRtl ? 'text-right' : 'text-left'
+                      } px-3 py-2 rounded-xl text-xs font-bold text-slate-200 hover:bg-[#0B5D4B] hover:text-white transition-colors flex items-center gap-2 cursor-pointer`}
+                    >
+                      <Briefcase className="w-4 h-4 text-sky-400" />
+                      <span>{isRtl ? 'الملف المهني وتقييم السيرة' : 'Career Profile'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleRouteClick('/careers')}
+                      className={`w-full ${
+                        isRtl ? 'text-right' : 'text-left'
+                      } px-3 py-2 rounded-xl text-xs font-bold text-slate-200 hover:bg-[#0B5D4B] hover:text-white transition-colors flex items-center gap-2 cursor-pointer`}
+                    >
+                      <Target className="w-4 h-4 text-emerald-400" />
+                      <span>{isRtl ? 'مركز المسار المهني' : 'Career Center Hub'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleRouteClick('/jobs')}
+                      className={`w-full ${
+                        isRtl ? 'text-right' : 'text-left'
+                      } px-3 py-2 rounded-xl text-xs font-bold text-slate-200 hover:bg-[#0B5D4B] hover:text-white transition-colors flex items-center gap-2 cursor-pointer`}
+                    >
+                      <Briefcase className="w-4 h-4 text-amber-300" />
+                      <span>{isRtl ? 'وظائف السلامة والصحة المهنية' : 'HSE Job Board'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleRouteClick('/talent')}
+                      className={`w-full ${
+                        isRtl ? 'text-right' : 'text-left'
+                      } px-3 py-2 rounded-xl text-xs font-bold text-slate-200 hover:bg-[#0B5D4B] hover:text-white transition-colors flex items-center gap-2 cursor-pointer`}
+                    >
+                      <Users className="w-4 h-4 text-sky-300" />
+                      <span>{isRtl ? 'دليل الكفاءات المعتمدة' : 'HSE Talent Pool'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleRouteClick('/employer')}
+                      className={`w-full ${
+                        isRtl ? 'text-right' : 'text-left'
+                      } px-3 py-2 rounded-xl text-xs font-bold text-slate-200 hover:bg-[#0B5D4B] hover:text-white transition-colors flex items-center gap-2 cursor-pointer`}
+                    >
+                      <Building2 className="w-4 h-4 text-amber-400" />
+                      <span>{isRtl ? 'بوابة أصحاب الأعمال' : 'Employer Portal'}</span>
+                    </button>
+
+                    <button
+                      type="button"
                       onClick={() => handleRouteClick('/skill-passport')}
                       className={`w-full ${
                         isRtl ? 'text-right' : 'text-left'
@@ -431,6 +490,16 @@ export function PlatformNavigation({
                         >
                           <Sliders className="w-4 h-4" />
                           <span>{t.launchMonitor}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleRouteClick('/admin/jobs-monitor')}
+                          className={`w-full ${
+                            isRtl ? 'text-right' : 'text-left'
+                          } px-3 py-2 rounded-xl text-xs font-bold text-amber-300 hover:bg-amber-500 hover:text-slate-950 transition-colors flex items-center gap-2 cursor-pointer`}
+                        >
+                          <Briefcase className="w-4 h-4" />
+                          <span>{isRtl ? 'مراقبة محرك الوظائف' : 'Jobs Intelligence Monitor'}</span>
                         </button>
                         <button
                           type="button"
@@ -568,6 +637,51 @@ export function PlatformNavigation({
                 } px-4 py-3.5 rounded-xl bg-slate-900 text-sm font-bold text-white border border-slate-800`}
               >
                 {isRtl ? 'منشئ السيرة الذاتية ATS' : 'CV Builder'}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleRouteClick('/career-profile')}
+                className={`w-full ${
+                  isRtl ? 'text-right' : 'text-left'
+                } px-4 py-3.5 rounded-xl bg-slate-900 text-sm font-bold text-white border border-slate-800`}
+              >
+                {isRtl ? 'الملف المهني وتقييم السيرة' : 'Career Profile'}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleRouteClick('/careers')}
+                className={`w-full ${
+                  isRtl ? 'text-right' : 'text-left'
+                } px-4 py-3.5 rounded-xl bg-slate-900 text-sm font-bold text-white border border-slate-800`}
+              >
+                {isRtl ? 'مركز المسار المهني' : 'Career Center Hub'}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleRouteClick('/jobs')}
+                className={`w-full ${
+                  isRtl ? 'text-right' : 'text-left'
+                } px-4 py-3.5 rounded-xl bg-slate-900 text-sm font-bold text-white border border-slate-800`}
+              >
+                {isRtl ? 'وظائف HSE' : 'HSE Job Board'}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleRouteClick('/talent')}
+                className={`w-full ${
+                  isRtl ? 'text-right' : 'text-left'
+                } px-4 py-3.5 rounded-xl bg-slate-900 text-sm font-bold text-white border border-slate-800`}
+              >
+                {isRtl ? 'دليل الكفاءات' : 'HSE Talent Pool'}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleRouteClick('/employer')}
+                className={`w-full ${
+                  isRtl ? 'text-right' : 'text-left'
+                } px-4 py-3.5 rounded-xl bg-slate-900 text-sm font-bold text-white border border-slate-800`}
+              >
+                {isRtl ? 'بوابة أصحاب الأعمال' : 'Employer Portal'}
               </button>
               <button
                 type="button"

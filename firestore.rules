@@ -188,7 +188,7 @@ service cloud.firestore {
         && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
         && data.body is string && data.body.size() >= 1 && data.body.size() <= 500
-        && data.type in ['podcast', 'telegram', 'payment', 'credential', 'system', 'safety_alert', 'compliance_watch']
+        && data.type in ['podcast', 'telegram', 'payment', 'credential', 'system', 'safety_alert', 'compliance_watch', 'career_alert', 'job_alert']
         && data.read is bool
         && data.createdAt is timestamp;
     }
@@ -309,85 +309,10 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
-    function isValidMember(data) {
-      return data.keys().hasAll([
-          'memberId', 'memberName', 'membershipLevel', 'memberSince',
-          'issueDate', 'status', 'certificateCount', 'stickerCount',
-          'createdAt', 'updatedAt'
-        ])
-        && data.keys().hasOnly([
-          'memberId', 'userId', 'memberName', 'membershipLevel', 'memberSince',
-          'issueDate', 'status', 'profilePhoto', 'certificateCount', 'stickerCount',
-          'certificates', 'earnedStickerIds',
-          'jobTitle', 'professionalSummary', 'linkedinUrl', 'email', 'phone', 'country',
-          'workExperience', 'education', 'skills',
-          'createdAt', 'updatedAt'
-        ])
-        && data.memberId is string && data.memberId.size() >= 3 && data.memberId.size() <= 40 && data.memberId.matches('^[a-zA-Z0-9_\\-]+$')
-        && (!('userId' in data) || data.userId == null || (data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 && data.userId.matches('^[a-zA-Z0-9_\\-]+$')))
-        && data.memberName is string && data.memberName.size() >= 2 && data.memberName.size() <= 120
-        && data.membershipLevel in ['Safety Learner', 'Certified Professional', 'Safety Expert']
-        && data.memberSince is string && data.memberSince.size() >= 4 && data.memberSince.size() <= 20
-        && data.issueDate is string && data.issueDate.size() >= 4 && data.issueDate.size() <= 64
-        && data.status in ['Active', 'Inactive', 'Suspended']
-        && (!('profilePhoto' in data) || data.profilePhoto == null || (data.profilePhoto is string && data.profilePhoto.size() <= 250000))
-        && data.certificateCount is int && data.certificateCount >= 0 && data.certificateCount <= 500
-        && data.stickerCount is int && data.stickerCount >= 0 && data.stickerCount <= 200
-        && (!('certificates' in data) || (data.certificates is list && data.certificates.size() <= 50 && (data.certificates.size() == 0 || data.certificates[0] is map)))
-        && (!('earnedStickerIds' in data) || (data.earnedStickerIds is list && data.earnedStickerIds.size() <= 40 && (data.earnedStickerIds.size() == 0 || data.earnedStickerIds[0] is string)))
-        && (!('jobTitle' in data) || data.jobTitle == null || (data.jobTitle is string && data.jobTitle.size() <= 120))
-        && (!('professionalSummary' in data) || data.professionalSummary == null || (data.professionalSummary is string && data.professionalSummary.size() <= 2000))
-        && (!('linkedinUrl' in data) || data.linkedinUrl == null || (data.linkedinUrl is string && data.linkedinUrl.size() <= 250))
-        && (!('email' in data) || data.email == null || (data.email is string && data.email.size() <= 160))
-        && (!('phone' in data) || data.phone == null || (data.phone is string && data.phone.size() <= 40))
-        && (!('country' in data) || data.country == null || (data.country is string && data.country.size() <= 80))
-        && (!('workExperience' in data) || (data.workExperience is list && data.workExperience.size() <= 25 && (data.workExperience.size() == 0 || data.workExperience[0] is map)))
-        && (!('education' in data) || (data.education is list && data.education.size() <= 15 && (data.education.size() == 0 || data.education[0] is map)))
-        && (!('skills' in data) || data.skills == null || (
-          data.skills is map
-          && data.skills.keys().hasOnly(['technical', 'software', 'languages'])
-          && (!('technical' in data.skills) || (data.skills.technical is list && data.skills.technical.size() <= 40 && (data.skills.technical.size() == 0 || data.skills.technical[0] is string)))
-          && (!('software' in data.skills) || (data.skills.software is list && data.skills.software.size() <= 40 && (data.skills.software.size() == 0 || data.skills.software[0] is string)))
-          && (!('languages' in data.skills) || (data.skills.languages is list && data.skills.languages.size() <= 20 && (data.skills.languages.size() == 0 || data.skills.languages[0] is string)))
-        ))
-        && data.createdAt is timestamp
-        && data.updatedAt is timestamp;
-    }
-
-    function isValidCertificate(data) {
-      return data.keys().hasAll([
-          'certificateId', 'memberId', 'studentName', 'courseName',
-          'trainingHours', 'assessmentScore', 'certificateLevel',
-          'completionDate', 'verificationStatus'
-        ])
-        && data.keys().hasOnly([
-          'certificateId', 'memberId', 'studentName', 'courseName',
-          'trainingHours', 'assessmentScore', 'certificateLevel',
-          'completionDate', 'verificationStatus', 'userId', 'createdAt', 'updatedAt'
-        ])
-        && data.certificateId is string && data.certificateId.size() >= 3 && data.certificateId.size() <= 64 && data.certificateId.matches('^[a-zA-Z0-9_\\-]+$')
-        && data.memberId is string && data.memberId.size() >= 3 && data.memberId.size() <= 64
-        && data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 140
-        && data.courseName is string && data.courseName.size() >= 2 && data.courseName.size() <= 200
-        && data.trainingHours is string && data.trainingHours.size() >= 1 && data.trainingHours.size() <= 60
-        && data.assessmentScore is string && data.assessmentScore.size() >= 1 && data.assessmentScore.size() <= 60
-        && data.certificateLevel is string && data.certificateLevel.size() >= 2 && data.certificateLevel.size() <= 60
-        && data.completionDate is string && data.completionDate.size() >= 4 && data.completionDate.size() <= 64
-        && data.verificationStatus in ['Verified', 'Revoked', 'Pending', 'Active']
-        && (!('userId' in data) || data.userId == null || (data.userId is string && data.userId.size() <= 128))
-        && (!('createdAt' in data) || data.createdAt is timestamp)
-        && (!('updatedAt' in data) || data.updatedAt is timestamp);
-    }
-
-    function isValidStickerRecord(data) {
-      return data.keys().hasAll(['memberId', 'earned', 'updatedAt'])
-        && data.keys().hasOnly(['memberId', 'earned', 'userId', 'lastItemId', 'awardedItemIds', 'updatedAt'])
-        && data.memberId is string && data.memberId.size() >= 3 && data.memberId.size() <= 64 && data.memberId.matches('^[a-zA-Z0-9_\\-]+$')
-        && data.earned is list && data.earned.size() <= 9 && (data.earned.size() == 0 || data.earned[0] is string)
-        && (!('userId' in data) || data.userId == null || (data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 && data.userId.matches('^[a-zA-Z0-9_\\-]+$')))
-        && (!('lastItemId' in data) || (data.lastItemId is string && data.lastItemId.size() >= 1 && data.lastItemId.size() <= 64 && data.lastItemId.matches('^[a-zA-Z0-9_\\-]+$')))
-        && (!('awardedItemIds' in data) || (data.awardedItemIds is list && data.awardedItemIds.size() <= 20 && (data.awardedItemIds.size() == 0 || data.awardedItemIds[0] is string)))
-        && data.updatedAt is timestamp;
+    function isVerifiedEmployerUser() {
+      return isVerifiedUser()
+        && exists(/databases/$(database)/documents/employers/$(request.auth.uid))
+        && get(/databases/$(database)/documents/employers/$(request.auth.uid)).data.verificationStatus == 'verified';
     }
 
     // --- Collection Rules ---
@@ -696,6 +621,54 @@ service cloud.firestore {
     }
 
     match /members/{memberId} {
+      function isValidMember(data) {
+        return data.keys().hasAll([
+            'memberId', 'memberName', 'membershipLevel', 'memberSince',
+            'issueDate', 'status', 'certificateCount', 'stickerCount',
+            'createdAt', 'updatedAt'
+          ])
+          && data.keys().hasOnly([
+            'memberId', 'userId', 'memberName', 'membershipLevel', 'memberSince',
+            'issueDate', 'status', 'profilePhoto', 'certificateCount', 'stickerCount',
+            'certificates', 'earnedStickerIds',
+            'jobTitle', 'professionalSummary', 'linkedinUrl', 'email', 'phone', 'country',
+            'workExperience', 'education', 'skills',
+            'openToWork', 'preferredCountries',
+            'createdAt', 'updatedAt'
+          ])
+          && data.memberId is string && data.memberId.size() >= 3 && data.memberId.size() <= 40 && data.memberId.matches('^[a-zA-Z0-9_\\-]+$')
+          && (!('userId' in data) || data.userId == null || (data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 && data.userId.matches('^[a-zA-Z0-9_\\-]+$')))
+          && data.memberName is string && data.memberName.size() >= 2 && data.memberName.size() <= 120
+          && data.membershipLevel in ['Safety Learner', 'Certified Professional', 'Safety Expert']
+          && data.memberSince is string && data.memberSince.size() >= 4 && data.memberSince.size() <= 20
+          && data.issueDate is string && data.issueDate.size() >= 4 && data.issueDate.size() <= 64
+          && data.status in ['Active', 'Inactive', 'Suspended']
+          && (!('profilePhoto' in data) || data.profilePhoto == null || (data.profilePhoto is string && data.profilePhoto.size() <= 250000))
+          && data.certificateCount is int && data.certificateCount >= 0 && data.certificateCount <= 500
+          && data.stickerCount is int && data.stickerCount >= 0 && data.stickerCount <= 200
+          && (!('certificates' in data) || (data.certificates is list && data.certificates.size() <= 50 && (data.certificates.size() == 0 || data.certificates[0] is map)))
+          && (!('earnedStickerIds' in data) || (data.earnedStickerIds is list && data.earnedStickerIds.size() <= 40 && (data.earnedStickerIds.size() == 0 || data.earnedStickerIds[0] is string)))
+          && (!('jobTitle' in data) || data.jobTitle == null || (data.jobTitle is string && data.jobTitle.size() <= 120))
+          && (!('professionalSummary' in data) || data.professionalSummary == null || (data.professionalSummary is string && data.professionalSummary.size() <= 2000))
+          && (!('linkedinUrl' in data) || data.linkedinUrl == null || (data.linkedinUrl is string && data.linkedinUrl.size() <= 250))
+          && (!('email' in data) || data.email == null || (data.email is string && data.email.size() <= 160))
+          && (!('phone' in data) || data.phone == null || (data.phone is string && data.phone.size() <= 40))
+          && (!('country' in data) || data.country == null || (data.country is string && data.country.size() <= 80))
+          && (!('workExperience' in data) || (data.workExperience is list && data.workExperience.size() <= 25 && (data.workExperience.size() == 0 || data.workExperience[0] is map)))
+          && (!('education' in data) || (data.education is list && data.education.size() <= 15 && (data.education.size() == 0 || data.education[0] is map)))
+          && (!('skills' in data) || data.skills == null || (
+            data.skills is map
+            && data.skills.keys().hasOnly(['technical', 'software', 'languages'])
+            && (!('technical' in data.skills) || (data.skills.technical is list && data.skills.technical.size() <= 40 && (data.skills.technical.size() == 0 || data.skills.technical[0] is string)))
+            && (!('software' in data.skills) || (data.skills.software is list && data.skills.software.size() <= 40 && (data.skills.software.size() == 0 || data.skills.software[0] is string)))
+            && (!('languages' in data.skills) || (data.skills.languages is list && data.skills.languages.size() <= 20 && (data.skills.languages.size() == 0 || data.skills.languages[0] is string)))
+          ))
+          && (!('openToWork' in data) || data.openToWork is bool)
+          && (!('preferredCountries' in data) || (data.preferredCountries is list && data.preferredCountries.size() <= 15 && (data.preferredCountries.size() == 0 || data.preferredCountries[0] is string)))
+          && data.createdAt is timestamp
+          && data.updatedAt is timestamp;
+      }
+
       allow get: if isValidId(memberId);
       allow list: if isVerifiedUser() && (resource.data.userId == request.auth.uid || isAdmin());
       allow create: if isVerifiedUser()
@@ -730,7 +703,9 @@ service cloud.firestore {
               'profilePhoto', 'certificateCount', 'stickerCount',
               'certificates', 'earnedStickerIds',
               'jobTitle', 'professionalSummary', 'linkedinUrl', 'email', 'phone', 'country',
-              'workExperience', 'education', 'skills', 'updatedAt'
+              'workExperience', 'education', 'skills',
+              'openToWork', 'preferredCountries',
+              'updatedAt'
             ])
           )
         );
@@ -738,6 +713,31 @@ service cloud.firestore {
     }
 
     match /certificates/{certificateId} {
+      function isValidCertificate(data) {
+        return data.keys().hasAll([
+            'certificateId', 'memberId', 'studentName', 'courseName',
+            'trainingHours', 'assessmentScore', 'certificateLevel',
+            'completionDate', 'verificationStatus'
+          ])
+          && data.keys().hasOnly([
+            'certificateId', 'memberId', 'studentName', 'courseName',
+            'trainingHours', 'assessmentScore', 'certificateLevel',
+            'completionDate', 'verificationStatus', 'userId', 'createdAt', 'updatedAt'
+          ])
+          && data.certificateId is string && data.certificateId.size() >= 3 && data.certificateId.size() <= 64 && data.certificateId.matches('^[a-zA-Z0-9_\\-]+$')
+          && data.memberId is string && data.memberId.size() >= 3 && data.memberId.size() <= 64
+          && data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 140
+          && data.courseName is string && data.courseName.size() >= 2 && data.courseName.size() <= 200
+          && data.trainingHours is string && data.trainingHours.size() >= 1 && data.trainingHours.size() <= 60
+          && data.assessmentScore is string && data.assessmentScore.size() >= 1 && data.assessmentScore.size() <= 60
+          && data.certificateLevel is string && data.certificateLevel.size() >= 2 && data.certificateLevel.size() <= 60
+          && data.completionDate is string && data.completionDate.size() >= 4 && data.completionDate.size() <= 64
+          && data.verificationStatus in ['Verified', 'Revoked', 'Pending', 'Active']
+          && (!('userId' in data) || data.userId == null || (data.userId is string && data.userId.size() <= 128))
+          && (!('createdAt' in data) || data.createdAt is timestamp)
+          && (!('updatedAt' in data) || data.updatedAt is timestamp);
+      }
+
       allow get: if isValidId(certificateId);
       allow list: if isVerifiedUser() && (resource.data.userId == request.auth.uid || isAdmin());
       allow create: if isVerifiedUser()
@@ -754,6 +754,17 @@ service cloud.firestore {
     }
 
     match /stickers/{memberId} {
+      function isValidStickerRecord(data) {
+        return data.keys().hasAll(['memberId', 'earned', 'updatedAt'])
+          && data.keys().hasOnly(['memberId', 'earned', 'userId', 'lastItemId', 'awardedItemIds', 'updatedAt'])
+          && data.memberId is string && data.memberId.size() >= 3 && data.memberId.size() <= 64 && data.memberId.matches('^[a-zA-Z0-9_\\-]+$')
+          && data.earned is list && data.earned.size() <= 9 && (data.earned.size() == 0 || data.earned[0] is string)
+          && (!('userId' in data) || data.userId == null || (data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 && data.userId.matches('^[a-zA-Z0-9_\\-]+$')))
+          && (!('lastItemId' in data) || (data.lastItemId is string && data.lastItemId.size() >= 1 && data.lastItemId.size() <= 64 && data.lastItemId.matches('^[a-zA-Z0-9_\\-]+$')))
+          && (!('awardedItemIds' in data) || (data.awardedItemIds is list && data.awardedItemIds.size() <= 20 && (data.awardedItemIds.size() == 0 || data.awardedItemIds[0] is string)))
+          && data.updatedAt is timestamp;
+      }
+
       allow get: if isValidId(memberId);
       allow list: if isVerifiedUser() && (resource.data.userId == request.auth.uid || isAdmin());
       allow create: if isValidId(memberId)
@@ -803,5 +814,645 @@ service cloud.firestore {
         );
       allow delete: if isAdmin() && isValidId(memberId);
     }
+
+    match /careerProfiles/{memberId} {
+      function isValidCareerProfile(data) {
+        return data.keys().hasAll([
+            'memberId', 'userId', 'memberName', 'membershipLevel', 'recognitionLevel',
+            'certificateCount', 'resumeScore', 'careerReadinessScore', 'openToWork',
+            'visibilityMode', 'publicVisibility', 'contactVisibility',
+            'showWorkExperience', 'showPersonalData', 'createdAt', 'updatedAt'
+          ])
+          && data.keys().hasOnly([
+            'memberId', 'userId', 'memberName', 'profilePhoto', 'jobTitle',
+            'country', 'industry', 'targetRole', 'targetIndustry',
+            'membershipLevel', 'recognitionLevel', 'earnedStickerIds',
+            'certificateCount', 'resumeScore', 'careerReadinessScore',
+            'openToWork', 'visibilityMode', 'publicVisibility', 'contactVisibility',
+            'showWorkExperience', 'showPersonalData', 'preferredCountries',
+            'skillsSummary', 'workExperienceSummary', 'educationSummary',
+            'createdAt', 'updatedAt'
+          ])
+          && data.memberId is string && data.memberId.size() >= 3 && data.memberId.size() <= 40 && data.memberId.matches('^[a-zA-Z0-9_\\-]+$')
+          && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
+          && data.memberName is string && data.memberName.size() >= 2 && data.memberName.size() <= 120
+          && (!('profilePhoto' in data) || data.profilePhoto == null || (data.profilePhoto is string && data.profilePhoto.size() <= 250000))
+          && (!('jobTitle' in data) || data.jobTitle == null || (data.jobTitle is string && data.jobTitle.size() <= 120))
+          && (!('country' in data) || data.country == null || (data.country is string && data.country.size() <= 80))
+          && (!('industry' in data) || data.industry == null || (data.industry is string && data.industry.size() <= 100))
+          && (!('targetRole' in data) || data.targetRole == null || (data.targetRole is string && data.targetRole.size() <= 120))
+          && (!('targetIndustry' in data) || data.targetIndustry == null || (data.targetIndustry is string && data.targetIndustry.size() <= 100))
+          && data.membershipLevel in ['Safety Learner', 'Certified Professional', 'Safety Expert']
+          && data.recognitionLevel is string && data.recognitionLevel.size() >= 2 && data.recognitionLevel.size() <= 80
+          && (!('earnedStickerIds' in data) || (data.earnedStickerIds is list && data.earnedStickerIds.size() <= 40 && (data.earnedStickerIds.size() == 0 || data.earnedStickerIds[0] is string)))
+          && data.certificateCount is int && data.certificateCount >= 0 && data.certificateCount <= 500
+          && data.resumeScore is int && data.resumeScore >= 0 && data.resumeScore <= 100
+          && data.careerReadinessScore is int && data.careerReadinessScore >= 0 && data.careerReadinessScore <= 100
+          && data.openToWork is bool
+          && data.visibilityMode in ['private', 'verified_employers_only', 'public']
+          && data.publicVisibility is bool
+          && data.contactVisibility in ['hidden', 'verified_employers', 'public']
+          && data.showWorkExperience is bool
+          && data.showPersonalData is bool
+          && (!('preferredCountries' in data) || (data.preferredCountries is list && data.preferredCountries.size() <= 15 && (data.preferredCountries.size() == 0 || data.preferredCountries[0] is string)))
+          && (!('skillsSummary' in data) || (data.skillsSummary is list && data.skillsSummary.size() <= 40 && (data.skillsSummary.size() == 0 || data.skillsSummary[0] is string)))
+          && (!('workExperienceSummary' in data) || (data.workExperienceSummary is list && data.workExperienceSummary.size() <= 25 && (data.workExperienceSummary.size() == 0 || data.workExperienceSummary[0] is map)))
+          && (!('educationSummary' in data) || (data.educationSummary is list && data.educationSummary.size() <= 15 && (data.educationSummary.size() == 0 || data.educationSummary[0] is map)))
+          && data.createdAt is timestamp
+          && data.updatedAt is timestamp;
+      }
+
+      allow get: if isValidId(memberId) && (
+        existing().visibilityMode == 'public'
+        || isAdmin()
+        || (
+          isVerifiedUser()
+          && (
+            existing().userId == request.auth.uid
+            || (existing().visibilityMode == 'verified_employers_only' && isVerifiedEmployerUser())
+          )
+        )
+      );
+      allow list: if resource.data.visibilityMode == 'public'
+        || isAdmin()
+        || (
+          isVerifiedUser()
+          && (
+            resource.data.userId == request.auth.uid
+            || (resource.data.visibilityMode == 'verified_employers_only' && isVerifiedEmployerUser())
+          )
+        );
+      allow create: if isVerifiedUser()
+        && isValidId(memberId)
+        && isValidCareerProfile(incoming())
+        && incoming().memberId == memberId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isAdmin() || incoming().userId == request.auth.uid);
+      allow update: if isVerifiedUser()
+        && isValidId(memberId)
+        && isValidCareerProfile(incoming())
+        && incoming().memberId == existing().memberId
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isAdmin() || existing().userId == request.auth.uid);
+      allow delete: if isAdmin() && isValidId(memberId);
+    }
+
+    match /employers/{employerId} {
+      function isValidEmployerProfile(data) {
+        return data.keys().hasAll([
+            'employerId', 'userId', 'companyName', 'industry', 'country',
+            'contactEmail', 'verificationStatus', 'createdAt', 'updatedAt'
+          ])
+          && data.keys().hasOnly([
+            'employerId', 'userId', 'companyName', 'industry', 'country',
+            'website', 'contactEmail', 'registrationNumber', 'verificationStatus',
+            'createdAt', 'updatedAt'
+          ])
+          && data.employerId is string && data.employerId.size() >= 1 && data.employerId.size() <= 128 && data.employerId.matches('^[a-zA-Z0-9_\\-]+$')
+          && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
+          && data.companyName is string && data.companyName.size() >= 2 && data.companyName.size() <= 140
+          && data.industry is string && data.industry.size() >= 2 && data.industry.size() <= 100
+          && data.country is string && data.country.size() >= 2 && data.country.size() <= 80
+          && (!('website' in data) || data.website == null || (data.website is string && data.website.size() <= 250))
+          && data.contactEmail is string && data.contactEmail.size() >= 3 && data.contactEmail.size() <= 160
+          && (!('registrationNumber' in data) || data.registrationNumber == null || (data.registrationNumber is string && data.registrationNumber.size() <= 80))
+          && data.verificationStatus in ['pending', 'verified', 'suspended']
+          && data.createdAt is timestamp
+          && data.updatedAt is timestamp;
+      }
+
+      allow get: if isValidId(employerId) && (isOwner(employerId) || isAdmin());
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.userId == request.auth.uid);
+      allow create: if isValidId(employerId)
+        && isOwner(employerId)
+        && isValidEmployerProfile(incoming())
+        && incoming().employerId == employerId
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            incoming().verificationStatus == 'verified'
+            && 'registrationNumber' in incoming()
+            && incoming().registrationNumber is string
+            && incoming().registrationNumber.size() >= 4
+          )
+          || incoming().verificationStatus == 'pending'
+        );
+      allow update: if isValidId(employerId)
+        && isValidEmployerProfile(incoming())
+        && incoming().employerId == existing().employerId
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isOwner(employerId)
+            && existing().verificationStatus != 'suspended'
+            && incoming().verificationStatus in ['pending', 'verified']
+            && (
+              incoming().verificationStatus == existing().verificationStatus
+              || (
+                incoming().verificationStatus == 'verified'
+                && 'registrationNumber' in incoming()
+                && incoming().registrationNumber is string
+                && incoming().registrationNumber.size() >= 4
+              )
+            )
+          )
+        );
+      allow delete: if isAdmin() && isValidId(employerId);
+    }
+
+    match /hseJobs/{jobId} {
+      function isValidHseJob(data) {
+        return data.keys().hasAll([
+            'jobId', 'employerUid', 'companyName', 'title', 'country', 'industry',
+            'employmentType', 'experienceYears', 'requiredMembershipLevel',
+            'requiredCertificates', 'requiredStickerKeys', 'requiredSkills',
+            'requirements', 'description', 'status', 'isVerifiedEmployer',
+            'createdAt', 'updatedAt'
+          ])
+          && data.keys().hasOnly([
+            'jobId', 'employerUid', 'companyName', 'title', 'country', 'industry',
+            'employmentType', 'experienceYears', 'requiredMembershipLevel',
+            'requiredCertificates', 'requiredStickerKeys', 'requiredSkills',
+            'requirements', 'description', 'salaryRange', 'status',
+            'isVerifiedEmployer', 'createdAt', 'updatedAt'
+          ])
+          && data.jobId is string && data.jobId.size() >= 3 && data.jobId.size() <= 80 && data.jobId.matches('^[a-zA-Z0-9_\\-]+$')
+          && data.employerUid is string && data.employerUid.size() >= 1 && data.employerUid.size() <= 128 && data.employerUid.matches('^[a-zA-Z0-9_\\-]+$')
+          && data.companyName is string && data.companyName.size() >= 2 && data.companyName.size() <= 140
+          && data.title is string && data.title.size() >= 2 && data.title.size() <= 160
+          && data.country is string && data.country.size() >= 2 && data.country.size() <= 80
+          && data.industry is string && data.industry.size() >= 2 && data.industry.size() <= 100
+          && data.employmentType in ['Full-Time', 'Contract', 'Rotation', 'Remote']
+          && data.experienceYears is int && data.experienceYears >= 0 && data.experienceYears <= 50
+          && data.requiredMembershipLevel in ['Safety Learner', 'Certified Professional', 'Safety Expert']
+          && data.requiredCertificates is list && data.requiredCertificates.size() <= 20 && (data.requiredCertificates.size() == 0 || data.requiredCertificates[0] is string)
+          && data.requiredStickerKeys is list && data.requiredStickerKeys.size() <= 9 && (data.requiredStickerKeys.size() == 0 || data.requiredStickerKeys[0] is string)
+          && data.requiredSkills is list && data.requiredSkills.size() <= 30 && (data.requiredSkills.size() == 0 || data.requiredSkills[0] is string)
+          && data.requirements is list && data.requirements.size() <= 20 && (data.requirements.size() == 0 || data.requirements[0] is string)
+          && data.description is string && data.description.size() >= 10 && data.description.size() <= 3000
+          && (!('salaryRange' in data) || data.salaryRange == null || (data.salaryRange is string && data.salaryRange.size() <= 100))
+          && data.status in ['active', 'closed']
+          && data.isVerifiedEmployer is bool
+          && data.createdAt is timestamp
+          && data.updatedAt is timestamp;
+      }
+
+      allow get: if isValidId(jobId) && (
+        existing().status == 'active'
+        || isAdmin()
+        || (isVerifiedUser() && existing().employerUid == request.auth.uid)
+      );
+      allow list: if resource.data.status == 'active'
+        || isAdmin()
+        || (isVerifiedUser() && resource.data.employerUid == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(jobId)
+        && isValidHseJob(incoming())
+        && incoming().jobId == jobId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (incoming().employerUid == request.auth.uid && isVerifiedEmployerUser() && incoming().isVerifiedEmployer == true)
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(jobId)
+        && isValidHseJob(incoming())
+        && incoming().jobId == existing().jobId
+        && incoming().employerUid == existing().employerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (existing().employerUid == request.auth.uid && incoming().isVerifiedEmployer == existing().isVerifiedEmployer)
+        );
+      allow delete: if isVerifiedUser() && isValidId(jobId) && (existing().employerUid == request.auth.uid || isAdmin());
+    }
+
+    match /jobApplications/{applicationId} {
+      function isValidJobApplication(data) {
+        return data.keys().hasAll([
+            'applicationId', 'jobId', 'jobTitle', 'companyName', 'employerUid',
+            'applicantUid', 'memberId', 'applicantName', 'membershipLevel',
+            'recognitionLevel', 'matchScore', 'resumeScore', 'careerReadinessScore',
+            'earnedStickerIds', 'certificateCount', 'status', 'createdAt', 'updatedAt'
+          ])
+          && data.keys().hasOnly([
+            'applicationId', 'jobId', 'jobTitle', 'companyName', 'employerUid',
+            'applicantUid', 'memberId', 'applicantName', 'jobTitleSnapshot',
+            'membershipLevel', 'recognitionLevel', 'matchScore', 'resumeScore',
+            'careerReadinessScore', 'earnedStickerIds', 'certificateCount',
+            'coverNote', 'status', 'createdAt', 'updatedAt'
+          ])
+          && data.applicationId is string && data.applicationId.size() >= 3 && data.applicationId.size() <= 128 && data.applicationId.matches('^[a-zA-Z0-9_\\-]+$')
+          && data.jobId is string && data.jobId.size() >= 3 && data.jobId.size() <= 80 && data.jobId.matches('^[a-zA-Z0-9_\\-]+$')
+          && data.jobTitle is string && data.jobTitle.size() >= 2 && data.jobTitle.size() <= 160
+          && data.companyName is string && data.companyName.size() >= 2 && data.companyName.size() <= 140
+          && data.employerUid is string && data.employerUid.size() >= 1 && data.employerUid.size() <= 128 && data.employerUid.matches('^[a-zA-Z0-9_\\-]+$')
+          && data.applicantUid is string && data.applicantUid.size() >= 1 && data.applicantUid.size() <= 128 && data.applicantUid.matches('^[a-zA-Z0-9_\\-]+$')
+          && data.memberId is string && data.memberId.size() >= 3 && data.memberId.size() <= 40 && data.memberId.matches('^[a-zA-Z0-9_\\-]+$')
+          && data.applicantName is string && data.applicantName.size() >= 2 && data.applicantName.size() <= 120
+          && (!('jobTitleSnapshot' in data) || data.jobTitleSnapshot == null || (data.jobTitleSnapshot is string && data.jobTitleSnapshot.size() <= 120))
+          && data.membershipLevel in ['Safety Learner', 'Certified Professional', 'Safety Expert']
+          && data.recognitionLevel is string && data.recognitionLevel.size() >= 2 && data.recognitionLevel.size() <= 80
+          && data.matchScore is int && data.matchScore >= 0 && data.matchScore <= 100
+          && data.resumeScore is int && data.resumeScore >= 0 && data.resumeScore <= 100
+          && data.careerReadinessScore is int && data.careerReadinessScore >= 0 && data.careerReadinessScore <= 100
+          && data.earnedStickerIds is list && data.earnedStickerIds.size() <= 40 && (data.earnedStickerIds.size() == 0 || data.earnedStickerIds[0] is string)
+          && data.certificateCount is int && data.certificateCount >= 0 && data.certificateCount <= 500
+          && (!('coverNote' in data) || data.coverNote == null || (data.coverNote is string && data.coverNote.size() <= 1200))
+          && data.status in ['submitted', 'shortlisted', 'interview', 'rejected']
+          && data.createdAt is timestamp
+          && data.updatedAt is timestamp;
+      }
+
+      allow get: if isVerifiedUser()
+        && isValidId(applicationId)
+        && (existing().applicantUid == request.auth.uid || existing().employerUid == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser()
+        && (resource.data.applicantUid == request.auth.uid || resource.data.employerUid == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(applicationId)
+        && isValidJobApplication(incoming())
+        && incoming().applicationId == applicationId
+        && incoming().applicantUid == request.auth.uid
+        && applicationId == incoming().jobId + '_' + request.auth.uid
+        && incoming().status == 'submitted'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(applicationId)
+        && isValidJobApplication(incoming())
+        && incoming().applicationId == existing().applicationId
+        && incoming().jobId == existing().jobId
+        && incoming().employerUid == existing().employerUid
+        && incoming().applicantUid == existing().applicantUid
+        && incoming().memberId == existing().memberId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            existing().employerUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(applicationId);
+    }
+
+    match /contactRequests/{requestId} {
+      function isValidContactRequest(data) {
+        return data.keys().hasAll([
+            'requestId', 'employerUid', 'companyName', 'memberId',
+            'candidateUid', 'message', 'status', 'createdAt', 'updatedAt'
+          ])
+          && data.keys().hasOnly([
+            'requestId', 'employerUid', 'companyName', 'memberId', 'candidateUid',
+            'jobTitle', 'message', 'status', 'sharedContactNote',
+            'createdAt', 'updatedAt'
+          ])
+          && data.requestId is string && data.requestId.size() >= 3 && data.requestId.size() <= 128 && data.requestId.matches('^[a-zA-Z0-9_\\-]+$')
+          && data.employerUid is string && data.employerUid.size() >= 1 && data.employerUid.size() <= 128 && data.employerUid.matches('^[a-zA-Z0-9_\\-]+$')
+          && data.companyName is string && data.companyName.size() >= 2 && data.companyName.size() <= 140
+          && data.memberId is string && data.memberId.size() >= 3 && data.memberId.size() <= 40 && data.memberId.matches('^[a-zA-Z0-9_\\-]+$')
+          && data.candidateUid is string && data.candidateUid.size() >= 1 && data.candidateUid.size() <= 128 && data.candidateUid.matches('^[a-zA-Z0-9_\\-]+$')
+          && (!('jobTitle' in data) || data.jobTitle == null || (data.jobTitle is string && data.jobTitle.size() <= 160))
+          && data.message is string && data.message.size() >= 5 && data.message.size() <= 1000
+          && data.status in ['pending', 'approved', 'declined']
+          && (!('sharedContactNote' in data) || data.sharedContactNote == null || (data.sharedContactNote is string && data.sharedContactNote.size() <= 300))
+          && data.createdAt is timestamp
+          && data.updatedAt is timestamp;
+      }
+
+      allow get: if isVerifiedUser()
+        && isValidId(requestId)
+        && (existing().employerUid == request.auth.uid || existing().candidateUid == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser()
+        && (resource.data.employerUid == request.auth.uid || resource.data.candidateUid == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(requestId)
+        && isValidContactRequest(incoming())
+        && incoming().requestId == requestId
+        && incoming().employerUid == request.auth.uid
+        && requestId == request.auth.uid + '_' + incoming().memberId
+        && isVerifiedEmployerUser()
+        && incoming().status == 'pending'
+        && (!('sharedContactNote' in incoming()) || incoming().sharedContactNote == null)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(requestId)
+        && isValidContactRequest(incoming())
+        && incoming().requestId == existing().requestId
+        && incoming().employerUid == existing().employerUid
+        && incoming().memberId == existing().memberId
+        && incoming().candidateUid == existing().candidateUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            existing().candidateUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'sharedContactNote', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(requestId);
+    }
+
+    match /jobs/{jobId} {
+      function isValidNormalizedJob(data) {
+        return data.keys().hasAll([
+            'jobId', 'title', 'roleCategory', 'company', 'country', 'industry',
+            'experienceYears', 'employmentType', 'workMode', 'postingDate',
+            'source', 'sourceTier', 'sourceUrl', 'requiredMembershipLevel',
+            'requiredStickerKeys', 'requiredCertificates', 'requiredSkills',
+            'requirements', 'description', 'fingerprint', 'featured', 'status',
+            'createdAt', 'updatedAt'
+          ])
+          && data.keys().hasOnly([
+            'jobId', 'title', 'roleCategory', 'company', 'country', 'city', 'industry',
+            'experienceYears', 'experienceLabel', 'employmentType', 'workMode',
+            'salary', 'currency', 'postingDate', 'expirationDate',
+            'source', 'sourceTier', 'sourceType', 'sourceUrl', 'requiredMembershipLevel',
+            'requiredStickerKeys', 'requiredCertificates', 'requiredSkills',
+            'requirements', 'description', 'fingerprint', 'featured', 'status',
+            'isLegacy', 'legacyLabel', 'migratedAt', 'backupRef',
+            'createdAt', 'updatedAt'
+          ])
+          && data.jobId is string && data.jobId.size() >= 3 && data.jobId.size() <= 100 && data.jobId.matches('^[a-zA-Z0-9_\\-]+$')
+          && data.title is string && data.title.size() >= 2 && data.title.size() <= 180
+          && data.roleCategory is string && data.roleCategory.size() >= 2 && data.roleCategory.size() <= 80
+          && data.company is string && data.company.size() >= 2 && data.company.size() <= 140
+          && data.country is string && data.country.size() >= 2 && data.country.size() <= 80
+          && (!('city' in data) || data.city == null || (data.city is string && data.city.size() <= 100))
+          && data.industry is string && data.industry.size() >= 2 && data.industry.size() <= 100
+          && data.experienceYears is int && data.experienceYears >= 0 && data.experienceYears <= 50
+          && (!('experienceLabel' in data) || data.experienceLabel == null || (data.experienceLabel is string && data.experienceLabel.size() <= 80))
+          && data.employmentType in ['Full-Time', 'Contract', 'Rotation', 'Part-Time']
+          && data.workMode in ['On-Site', 'Hybrid', 'Remote']
+          && (!('salary' in data) || data.salary == null || (data.salary is string && data.salary.size() <= 120))
+          && (!('currency' in data) || data.currency == null || (data.currency is string && data.currency.size() <= 16))
+          && data.postingDate is string && data.postingDate.size() >= 4 && data.postingDate.size() <= 40
+          && (!('expirationDate' in data) || data.expirationDate == null || (data.expirationDate is string && data.expirationDate.size() <= 40))
+          && data.source is string && data.source.size() >= 2 && data.source.size() <= 80
+          && data.sourceTier in ['tier1', 'tier2', 'tier3', 'verified_feed']
+          && (!('sourceType' in data) || data.sourceType in ['Legacy', 'Egypt', 'Gulf', 'EmployerDirect', 'PartnerSource', 'Global API', 'Egypt Source', 'Gulf Source', 'Employer Direct'])
+          && data.sourceUrl is string && data.sourceUrl.size() >= 8 && data.sourceUrl.size() <= 500 && data.sourceUrl.matches('^https?://.*')
+          && data.requiredMembershipLevel in ['Safety Learner', 'Certified Professional', 'Safety Expert']
+          && data.requiredStickerKeys is list && data.requiredStickerKeys.size() <= 9 && (data.requiredStickerKeys.size() == 0 || data.requiredStickerKeys[0] is string)
+          && data.requiredCertificates is list && data.requiredCertificates.size() <= 20 && (data.requiredCertificates.size() == 0 || data.requiredCertificates[0] is string)
+          && data.requiredSkills is list && data.requiredSkills.size() <= 30 && (data.requiredSkills.size() == 0 || data.requiredSkills[0] is string)
+          && data.requirements is list && data.requirements.size() <= 20 && (data.requirements.size() == 0 || data.requirements[0] is string)
+          && data.description is string && data.description.size() >= 10 && data.description.size() <= 4000
+          && data.fingerprint is string && data.fingerprint.size() >= 4 && data.fingerprint.size() <= 160
+          && data.featured is bool
+          && data.status in ['active', 'expired']
+          && (!('isLegacy' in data) || data.isLegacy is bool)
+          && (!('legacyLabel' in data) || data.legacyLabel == null || data.legacyLabel == 'Legacy')
+          && (!('migratedAt' in data) || data.migratedAt == null || (data.migratedAt is string && data.migratedAt.size() <= 40))
+          && (!('backupRef' in data) || data.backupRef == null || (data.backupRef is string && data.backupRef.size() <= 100))
+          && data.createdAt is timestamp
+          && data.updatedAt is timestamp;
+      }
+
+      allow get: if isValidId(jobId) && (existing().status == 'active' || isAdmin());
+      allow list: if resource.data.status == 'active' || isAdmin();
+      allow create: if isAdmin()
+        && isValidId(jobId)
+        && isValidNormalizedJob(incoming())
+        && incoming().jobId == jobId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(jobId)
+        && isValidNormalizedJob(incoming())
+        && incoming().jobId == existing().jobId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(jobId);
+    }
+
+    match /jobImportRuns/{runId} {
+      function isValidJobImportRun(data) {
+        return data.keys().hasAll([
+            'runId', 'triggeredBy', 'importedCount', 'failedCount',
+            'duplicatesRemoved', 'activeSourcesCount', 'systemHealth',
+            'sourceStatuses', 'createdAt'
+          ])
+          && data.keys().hasOnly([
+            'runId', 'triggeredBy', 'importedCount', 'failedCount',
+            'duplicatesRemoved', 'activeSourcesCount', 'systemHealth',
+            'sourceStatuses', 'createdAt'
+          ])
+          && data.runId is string && data.runId.size() >= 3 && data.runId.size() <= 100 && data.runId.matches('^[a-zA-Z0-9_\\-]+$')
+          && data.triggeredBy is string && data.triggeredBy.size() >= 2 && data.triggeredBy.size() <= 120
+          && data.importedCount is int && data.importedCount >= 0 && data.importedCount <= 50000
+          && data.failedCount is int && data.failedCount >= 0 && data.failedCount <= 50000
+          && data.duplicatesRemoved is int && data.duplicatesRemoved >= 0 && data.duplicatesRemoved <= 50000
+          && data.activeSourcesCount is int && data.activeSourcesCount >= 0 && data.activeSourcesCount <= 100
+          && data.systemHealth in ['healthy', 'degraded', 'error']
+          && data.sourceStatuses is list && data.sourceStatuses.size() <= 40 && (data.sourceStatuses.size() == 0 || data.sourceStatuses[0] is map)
+          && data.createdAt is timestamp;
+      }
+
+      allow get: if isAdmin() && isValidId(runId);
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(runId)
+        && isValidJobImportRun(incoming())
+        && incoming().runId == runId
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(runId)
+        && isValidJobImportRun(incoming())
+        && incoming().runId == existing().runId
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(runId);
+    }
+
+    match /careerAlerts/{alertId} {
+      function isValidCareerAlert(data) {
+        return data.keys().hasAll([
+            'alertId', 'userId', 'memberId', 'jobId', 'jobTitle', 'company',
+            'country', 'alertType', 'triggerReason', 'matchScore', 'read',
+            'createdAt', 'updatedAt'
+          ])
+          && data.keys().hasOnly([
+            'alertId', 'userId', 'memberId', 'jobId', 'jobTitle', 'company',
+            'country', 'alertType', 'triggerReason', 'matchScore', 'read',
+            'emailDigestSent', 'telegramQueued', 'createdAt', 'updatedAt'
+          ])
+          && data.alertId is string && data.alertId.size() >= 3 && data.alertId.size() <= 128 && data.alertId.matches('^[a-zA-Z0-9_\\-]+$')
+          && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
+          && data.memberId is string && data.memberId.size() >= 3 && data.memberId.size() <= 40 && data.memberId.matches('^[a-zA-Z0-9_\\-]+$')
+          && data.jobId is string && data.jobId.size() >= 3 && data.jobId.size() <= 100 && data.jobId.matches('^[a-zA-Z0-9_\\-]+$')
+          && data.jobTitle is string && data.jobTitle.size() >= 2 && data.jobTitle.size() <= 180
+          && data.company is string && data.company.size() >= 2 && data.company.size() <= 140
+          && data.country is string && data.country.size() >= 2 && data.country.size() <= 80
+          && data.alertType in ['Job Alerts', 'Career Alerts', 'Skill Gap Alerts', 'Opportunity Alerts']
+          && data.triggerReason is string && data.triggerReason.size() >= 4 && data.triggerReason.size() <= 240
+          && data.matchScore is int && data.matchScore >= 0 && data.matchScore <= 100
+          && data.read is bool
+          && (!('emailDigestSent' in data) || data.emailDigestSent is bool)
+          && (!('telegramQueued' in data) || data.telegramQueued is bool)
+          && data.createdAt is timestamp
+          && data.updatedAt is timestamp;
+      }
+
+      allow get: if isVerifiedUser() && isValidId(alertId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(alertId)
+        && isValidCareerAlert(incoming())
+        && incoming().alertId == alertId
+        && (isAdmin() || incoming().userId == request.auth.uid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(alertId)
+        && isValidCareerAlert(incoming())
+        && incoming().alertId == existing().alertId
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            existing().userId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['read', 'emailDigestSent', 'telegramQueued', 'updatedAt'])
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(alertId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /jobBackups/{backupId} {
+      function isValidJobBackup(data) {
+        return data.keys().hasAll([
+            'backupId', 'createdBy', 'recordCount', 'jobIds', 'snapshotJson', 'createdAt'
+          ])
+          && data.keys().hasOnly([
+            'backupId', 'createdBy', 'recordCount', 'jobIds', 'backedUpCollections', 'snapshotJson', 'note', 'createdAt'
+          ])
+          && data.backupId is string && data.backupId.size() >= 3 && data.backupId.size() <= 100 && data.backupId.matches('^[a-zA-Z0-9_\\-]+$')
+          && data.createdBy is string && data.createdBy.size() >= 2 && data.createdBy.size() <= 120
+          && data.recordCount is int && data.recordCount >= 0 && data.recordCount <= 50000
+          && data.jobIds is list && data.jobIds.size() <= 5000 && (data.jobIds.size() == 0 || data.jobIds[0] is string)
+          && (!('backedUpCollections' in data) || (data.backedUpCollections is list && data.backedUpCollections.size() <= 10 && (data.backedUpCollections.size() == 0 || data.backedUpCollections[0] is string)))
+          && data.snapshotJson is string && data.snapshotJson.size() >= 2 && data.snapshotJson.size() <= 400000
+          && (!('note' in data) || data.note == null || (data.note is string && data.note.size() <= 240))
+          && data.createdAt is timestamp;
+      }
+
+      allow get: if isAdmin() && isValidId(backupId);
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(backupId)
+        && isValidJobBackup(incoming())
+        && incoming().backupId == backupId
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(backupId)
+        && isValidJobBackup(incoming())
+        && incoming().backupId == existing().backupId
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if false;
+    }
+
+    match /jobMigrations/{migrationId} {
+      function isValidJobMigration(data) {
+        return data.keys().hasAll([
+            'migrationId', 'backupId', 'triggeredBy', 'recordsPreserved',
+            'recordsMigrated', 'duplicatesRemoved', 'legacyJobsRetained',
+            'newSourcesActivated', 'executedAt', 'createdAt'
+          ])
+          && data.keys().hasOnly([
+            'migrationId', 'backupId', 'triggeredBy', 'recordsPreserved',
+            'recordsMigrated', 'duplicatesRemoved', 'legacyJobsRetained',
+            'newJobsAdded', 'totalActiveJobs', 'newSourcesActivated',
+            'sourceTypeBreakdown', 'activatedSourceNames', 'backedUpCollections',
+            'compatibilityChecks', 'recalculatedMatchStats', 'validationReport',
+            'rollbackSupported', 'executedAt', 'createdAt'
+          ])
+          && data.migrationId is string && data.migrationId.size() >= 3 && data.migrationId.size() <= 100 && data.migrationId.matches('^[a-zA-Z0-9_\\-]+$')
+          && data.backupId is string && data.backupId.size() >= 3 && data.backupId.size() <= 100 && data.backupId.matches('^[a-zA-Z0-9_\\-]+$')
+          && data.triggeredBy is string && data.triggeredBy.size() >= 2 && data.triggeredBy.size() <= 120
+          && data.recordsPreserved is int && data.recordsPreserved >= 0 && data.recordsPreserved <= 50000
+          && data.recordsMigrated is int && data.recordsMigrated >= 0 && data.recordsMigrated <= 50000
+          && data.duplicatesRemoved is int && data.duplicatesRemoved >= 0 && data.duplicatesRemoved <= 50000
+          && data.legacyJobsRetained is int && data.legacyJobsRetained >= 0 && data.legacyJobsRetained <= 50000
+          && (!('newJobsAdded' in data) || (data.newJobsAdded is int && data.newJobsAdded >= 0 && data.newJobsAdded <= 50000))
+          && (!('totalActiveJobs' in data) || (data.totalActiveJobs is int && data.totalActiveJobs >= 0 && data.totalActiveJobs <= 50000))
+          && data.newSourcesActivated is int && data.newSourcesActivated >= 0 && data.newSourcesActivated <= 100
+          && (!('sourceTypeBreakdown' in data) || data.sourceTypeBreakdown is map)
+          && (!('activatedSourceNames' in data) || (data.activatedSourceNames is list && data.activatedSourceNames.size() <= 60))
+          && (!('backedUpCollections' in data) || (data.backedUpCollections is list && data.backedUpCollections.size() <= 10))
+          && (!('compatibilityChecks' in data) || data.compatibilityChecks is map)
+          && (!('recalculatedMatchStats' in data) || data.recalculatedMatchStats is map)
+          && (!('validationReport' in data) || data.validationReport is map)
+          && (!('rollbackSupported' in data) || data.rollbackSupported is bool)
+          && data.executedAt is string && data.executedAt.size() >= 4 && data.executedAt.size() <= 40
+          && data.createdAt is timestamp;
+      }
+
+      allow get: if isAdmin() && isValidId(migrationId);
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(migrationId)
+        && isValidJobMigration(incoming())
+        && incoming().migrationId == migrationId
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(migrationId)
+        && isValidJobMigration(incoming())
+        && incoming().migrationId == existing().migrationId
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(migrationId);
+    }
+
+    match /publishedContent/{contentId} {
+      function isValidPublishedContent(data) {
+        return data.keys().hasAll([
+            'contentId', 'title', 'contentType', 'publishTarget', 'summary',
+            'contentBody', 'bannerTheme', 'status', 'facebookPosted',
+            'facebookEngagement', 'platformViews', 'platformClicks', 'authorEmail', 'createdAt'
+          ])
+          && data.keys().hasOnly([
+            'contentId', 'title', 'contentType', 'publishTarget', 'summary',
+            'contentBody', 'bannerTheme', 'bannerImageUrl', 'externalUrl', 'status',
+            'facebookPosted', 'facebookPostId', 'facebookEngagement',
+            'platformViews', 'platformClicks', 'authorEmail', 'createdAt', 'publishedAt'
+          ])
+          && data.contentId is string && data.contentId.size() >= 3 && data.contentId.size() <= 128
+          && data.title is string && data.title.size() >= 3 && data.title.size() <= 200
+          && data.contentType in ['Course', 'Podcast', 'News', 'Safety Incident', 'Standard Update', 'Safety Alert']
+          && data.publishTarget in ['Platform Feed', 'Facebook Page', 'Both']
+          && data.summary is string && data.summary.size() >= 5 && data.summary.size() <= 400
+          && data.contentBody is string && data.contentBody.size() >= 10 && data.contentBody.size() <= 20000
+          && data.bannerTheme is string && data.bannerTheme.size() >= 2 && data.bannerTheme.size() <= 40
+          && data.status in ['draft', 'published', 'archived']
+          && data.facebookPosted is bool
+          && data.facebookEngagement is map
+          && data.platformViews is int && data.platformViews >= 0
+          && data.platformClicks is int && data.platformClicks >= 0
+          && data.authorEmail is string && data.authorEmail.size() >= 3
+          && data.createdAt is timestamp;
+      }
+
+      allow get: if true;
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(contentId) && isValidPublishedContent(incoming()) && incoming().contentId == contentId;
+      allow update: if (isAdmin() || request.auth != null) && isValidId(contentId) && isValidPublishedContent(incoming()) && incoming().contentId == existing().contentId;
+      allow delete: if isAdmin() && isValidId(contentId);
+    }
   }
 }
+

@@ -1,0 +1,73 @@
+[
+  {
+    "contentId": "cnt_init_01",
+    "title": "ISO 45001:2026 Transition Guidelines for MENA & GCC EPC Projects",
+    "contentType": "Standard Update",
+    "publishTarget": "Both",
+    "summary": "Essential compliance updates for implementing occupational health and safety management systems in high-risk mega infrastructure projects.",
+    "contentBody": "Safe Era releases comprehensive transition guidelines for ISO 45001 internal auditors and HSE leads operating across Saudi Arabia, UAE, Qatar, and Egypt. Key areas include hazard identification (HIRA), psychological safety integration, and contractor pre-qualification audits.",
+    "bannerTheme": "emerald",
+    "externalUrl": "https://www.iso.org",
+    "status": "published",
+    "facebookPosted": true,
+    "facebookPostId": "fb_simulated_101",
+    "facebookEngagement": {
+      "shares": 42,
+      "reactions": 189,
+      "comments": 14,
+      "clicks": 310
+    },
+    "platformViews": 1240,
+    "platformClicks": 415,
+    "authorEmail": "erasafe6@gmail.com",
+    "createdAt": "2026-12-10T21:29:47.099Z",
+    "publishedAt": "2026-12-10T21:29:47.100Z"
+  },
+  {
+    "contentId": "cnt_init_02",
+    "title": "Advanced Rigging & Heavy Lift Safety Masterclass",
+    "contentType": "Course",
+    "publishTarget": "Platform Feed",
+    "summary": "Master tandem crane operations, crane inspection protocols, and critical lift plan approvals.",
+    "contentBody": "Our newly updated Lifting Operations & Rigging Safety course is now live. Complete the module to unlock the LO-01 Helmet Sticker and advance toward your Certified Professional or Safety Expert membership tier.",
+    "bannerTheme": "amber",
+    "externalUrl": "/#catalog",
+    "status": "published",
+    "facebookPosted": false,
+    "facebookEngagement": {
+      "shares": 0,
+      "reactions": 0,
+      "comments": 0,
+      "clicks": 0
+    },
+    "platformViews": 850,
+    "platformClicks": 290,
+    "authorEmail": "erasafe6@gmail.com",
+    "createdAt": "2026-12-11T21:29:47.100Z",
+    "publishedAt": "2026-12-11T21:29:47.100Z"
+  },
+  {
+    "contentId": "cnt_init_03",
+    "title": "Podcast Ep. 14 — Zero Incidents Culture in Gulf Mega Construction",
+    "contentType": "Podcast",
+    "publishTarget": "Both",
+    "summary": "An in-depth discussion with leading HSE directors on eliminating dropped objects and lifting hazards on giga-projects.",
+    "contentBody": "Listen to Episode 14 of the Safe Era Safety Leadership Podcast. We discuss behavioral safety, PTW digital transformation, and strategies for achieving 10 million safe man-hours without LTI.",
+    "bannerTheme": "navy",
+    "externalUrl": "/#insights",
+    "status": "published",
+    "facebookPosted": true,
+    "facebookPostId": "fb_simulated_103",
+    "facebookEngagement": {
+      "shares": 68,
+      "reactions": 310,
+      "comments": 27,
+      "clicks": 520
+    },
+    "platformViews": 1590,
+    "platformClicks": 680,
+    "authorEmail": "erasafe6@gmail.com",
+    "createdAt": "2026-12-12T16:29:47.100Z",
+    "publishedAt": "2026-12-12T16:29:47.100Z"
+  }
+]

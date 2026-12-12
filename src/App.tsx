@@ -99,6 +99,14 @@ import EmployerVerificationPortal from './pages/EmployerVerificationPortal';
 import SoftLaunchMonitorPage from './pages/SoftLaunchMonitorPage';
 import LaunchTestingSuitePage from './pages/LaunchTestingSuitePage';
 import CvBuilderPage from './pages/CvBuilderPage';
+import CareerProfilePage from './pages/CareerProfilePage';
+import CareerCenterHubPage from './pages/CareerCenterHubPage';
+import TalentPoolPage from './pages/TalentPoolPage';
+import HseJobBoardPage from './pages/HseJobBoardPage';
+import EmployerPortalPage from './pages/EmployerPortalPage';
+import AdminJobsMonitorPage from './pages/AdminJobsMonitorPage';
+import AdminContentCenterPage from './pages/AdminContentCenterPage';
+import NewsFeedPage from './pages/NewsFeedPage';
 import { PlatformNavigation } from './components/PlatformNavigation';
 import type { ActiveSectionView, AppLang } from './i18n/types';
 import { UI_STRINGS } from './i18n/ui';
@@ -1377,13 +1385,34 @@ export default function App() {
   const progressRouteMatch = routePath.match(/^\/dashboard\/progress\/?$/);
   const verifyRouteMatch = routePath.match(/^\/verify\/?$/);
   const monitorRouteMatch = routePath.match(/^\/admin\/launch-monitor\/?$/);
+  const jobsMonitorRouteMatch = routePath.match(/^\/admin\/jobs-monitor\/?$/);
+  const contentCenterRouteMatch = routePath.match(/^\/admin\/content-center\/?$/);
+  const newsFeedRouteMatch = routePath.match(/^\/news\/?$/);
   const testDataRouteMatch = routePath.match(/^\/admin\/test-data\/?$/);
+  const careerProfileRouteMatch = routePath.match(/^\/career-profile(?:\/([a-zA-Z0-9_\-]+))?\/?$/);
+  const careersHubRouteMatch = routePath.match(/^\/careers\/?$/);
+  const talentPoolRouteMatch = routePath.match(/^\/talent\/?$/);
+  const jobsBoardRouteMatch = routePath.match(/^\/jobs\/?$/);
+  const jobDetailRouteMatch = routePath.match(/^\/job\/([a-zA-Z0-9_\-]+)\/?$/);
+  const employerPortalRouteMatch = routePath.match(/^\/employer\/?$/);
   const cvBuilderRouteMatch = routePath.match(/^\/dashboard\/cv-builder(?:\/([a-zA-Z0-9_\-]+))?\/?$/);
   const dashboardRouteMatch = routePath.match(/^\/dashboard(?:\/([a-zA-Z0-9_\-]+))?\/?$/);
   const authenticatedMemberId = resolveUserMemberId(user, userProfile, credentials);
 
   if (testDataRouteMatch) {
     return <LaunchTestingSuitePage user={user} onNavigate={navigateToPath} />;
+  }
+
+  if (jobsMonitorRouteMatch) {
+    return <AdminJobsMonitorPage user={user} onNavigate={navigateToPath} />;
+  }
+
+  if (contentCenterRouteMatch) {
+    return <AdminContentCenterPage user={user} onNavigate={navigateToPath} />;
+  }
+
+  if (newsFeedRouteMatch) {
+    return <NewsFeedPage user={user} onNavigate={navigateToPath} />;
   }
 
   if (monitorRouteMatch) {
@@ -1394,6 +1423,39 @@ export default function App() {
     return <EmployerVerificationPortal onNavigate={navigateToPath} />;
   }
 
+  if (employerPortalRouteMatch) {
+    return <EmployerPortalPage user={user} onNavigate={navigateToPath} />;
+  }
+
+  if (careersHubRouteMatch) {
+    return (
+      <CareerCenterHubPage
+        user={user}
+        userProfile={userProfile}
+        credentials={credentials}
+        catalogItems={catalogItems}
+        onNavigate={navigateToPath}
+      />
+    );
+  }
+
+  if (talentPoolRouteMatch) {
+    return <TalentPoolPage user={user} onNavigate={navigateToPath} />;
+  }
+
+  if (jobsBoardRouteMatch || jobDetailRouteMatch) {
+    return (
+      <HseJobBoardPage
+        jobId={jobDetailRouteMatch?.[1] || undefined}
+        user={user}
+        userProfile={userProfile}
+        credentials={credentials}
+        catalogItems={catalogItems}
+        onNavigate={navigateToPath}
+      />
+    );
+  }
+
   if (progressRouteMatch) {
     return (
       <LearningProgressPage
@@ -1401,6 +1463,19 @@ export default function App() {
         userProfile={userProfile}
         credentials={credentials}
         attempts={attempts}
+        onNavigate={navigateToPath}
+      />
+    );
+  }
+
+  if (careerProfileRouteMatch) {
+    return (
+      <CareerProfilePage
+        memberId={careerProfileRouteMatch[1] || undefined}
+        user={user}
+        userProfile={userProfile}
+        credentials={credentials}
+        catalogItems={catalogItems}
         onNavigate={navigateToPath}
       />
     );

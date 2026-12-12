@@ -508,6 +508,386 @@ export interface MemberRecord {
   workExperience?: CvWorkExperienceItem[];
   education?: CvEducationItem[];
   skills?: CvSkillsSet | null;
+  openToWork?: boolean;
+  preferredCountries?: string[];
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export type CareerVisibilityMode = 'private' | 'verified_employers_only' | 'public';
+export type ContactVisibilityMode = 'hidden' | 'verified_employers' | 'public';
+
+export interface CareerProfileRecord {
+  memberId: string;
+  userId: string;
+  memberName: string;
+  profilePhoto?: string | null;
+  jobTitle?: string | null;
+  country?: string | null;
+  industry?: string | null;
+  targetRole?: string | null;
+  targetIndustry?: string | null;
+  membershipLevel: MemberLevelTitle;
+  recognitionLevel: string;
+  earnedStickerIds: string[];
+  certificateCount: number;
+  resumeScore: number;
+  careerReadinessScore: number;
+  openToWork: boolean;
+  visibilityMode: CareerVisibilityMode;
+  publicVisibility: boolean;
+  contactVisibility: ContactVisibilityMode;
+  showWorkExperience: boolean;
+  showPersonalData: boolean;
+  preferredCountries: string[];
+  skillsSummary: string[];
+  workExperienceSummary?: CvWorkExperienceItem[];
+  educationSummary?: CvEducationItem[];
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export type EmployerVerificationStatus = 'pending' | 'verified' | 'suspended';
+
+export interface EmployerProfile {
+  employerId: string;
+  userId: string;
+  companyName: string;
+  industry: string;
+  country: string;
+  website?: string | null;
+  contactEmail: string;
+  registrationNumber?: string | null;
+  verificationStatus: EmployerVerificationStatus;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export type HseEmploymentType = 'Full-Time' | 'Contract' | 'Rotation' | 'Remote';
+
+export interface HseJobPosting {
+  jobId: string;
+  employerUid: string;
+  companyName: string;
+  title: string;
+  country: string;
+  industry: string;
+  employmentType: HseEmploymentType;
+  experienceYears: number;
+  requiredMembershipLevel: MemberLevelTitle;
+  requiredCertificates: string[];
+  requiredStickerKeys: string[];
+  requiredSkills: string[];
+  requirements: string[];
+  description: string;
+  salaryRange?: string | null;
+  status: 'active' | 'closed';
+  isVerifiedEmployer: boolean;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export type JobApplicationStatus = 'submitted' | 'shortlisted' | 'interview' | 'rejected';
+
+export interface JobApplication {
+  applicationId: string;
+  jobId: string;
+  jobTitle: string;
+  companyName: string;
+  employerUid: string;
+  applicantUid: string;
+  memberId: string;
+  applicantName: string;
+  jobTitleSnapshot?: string | null;
+  membershipLevel: MemberLevelTitle;
+  recognitionLevel: string;
+  matchScore: number;
+  resumeScore: number;
+  careerReadinessScore: number;
+  earnedStickerIds: string[];
+  certificateCount: number;
+  coverNote?: string | null;
+  status: JobApplicationStatus;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export type ContactRequestStatus = 'pending' | 'approved' | 'declined';
+
+export interface CandidateContactRequest {
+  requestId: string;
+  employerUid: string;
+  companyName: string;
+  memberId: string;
+  candidateUid: string;
+  jobTitle?: string | null;
+  message: string;
+  status: ContactRequestStatus;
+  sharedContactNote?: string | null;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+// --- Phase 7G: Safe Era Automated HSE Jobs Intelligence Platform ---
+
+export type HseRoleCategory =
+  | 'Safety Officer'
+  | 'HSE Officer'
+  | 'Safety Supervisor'
+  | 'Safety Engineer'
+  | 'HSE Engineer'
+  | 'QHSE Engineer'
+  | 'EHS Engineer'
+  | 'Fire Safety Engineer'
+  | 'Fire Protection Engineer'
+  | 'Environmental Engineer'
+  | 'Occupational Health Specialist'
+  | 'Permit To Work Coordinator'
+  | 'Risk Assessment Specialist'
+  | 'ISO 45001 Internal Auditor'
+  | 'Safety Trainer'
+  | 'Safety Manager'
+  | 'HSE Manager'
+  | 'Corporate HSE Lead'
+  | 'QHSE Manager';
+
+export type JobSourceTier = 'tier1' | 'tier2' | 'tier3' | 'verified_feed';
+
+export type JobSourceType =
+  | 'Legacy'
+  | 'Egypt'
+  | 'Gulf'
+  | 'EmployerDirect'
+  | 'PartnerSource';
+
+export type NormalizedEmploymentType = 'Full-Time' | 'Contract' | 'Rotation' | 'Part-Time';
+
+export type NormalizedWorkMode = 'On-Site' | 'Hybrid' | 'Remote';
+
+export interface RawExternalJobRecord {
+  externalId?: string;
+  jobId?: string;
+  title: string;
+  company: string;
+  country?: string;
+  city?: string;
+  locationRaw?: string;
+  industry?: string;
+  experienceYears?: number;
+  experienceLabel?: string;
+  employmentType?: string;
+  workMode?: string;
+  salary?: string;
+  currency?: string;
+  postingDate?: string;
+  expirationDate?: string;
+  source: string;
+  sourceTier: JobSourceTier;
+  sourceType?: JobSourceType;
+  sourceUrl: string;
+  description: string;
+  requirements?: string[];
+  requiredSkills?: string[];
+  requiredCertificates?: string[];
+  requiredStickerKeys?: string[];
+  requiredMembershipLevel?: MemberLevelTitle;
+  featured?: boolean;
+  isLegacy?: boolean;
+  legacyLabel?: 'Legacy' | null;
+  migratedAt?: string | null;
+  backupRef?: string | null;
+}
+
+export interface NormalizedHseJob {
+  jobId: string;
+  title: string;
+  roleCategory: HseRoleCategory;
+  company: string;
+  country: string;
+  city?: string;
+  industry: string;
+  experienceYears: number;
+  experienceLabel?: string;
+  employmentType: NormalizedEmploymentType;
+  workMode: NormalizedWorkMode;
+  salary?: string | null;
+  currency?: string | null;
+  postingDate: string;
+  expirationDate?: string | null;
+  source: string;
+  sourceTier: JobSourceTier;
+  sourceType?: JobSourceType;
+  sourceUrl: string;
+  requiredMembershipLevel: MemberLevelTitle;
+  requiredStickerKeys: string[];
+  requiredCertificates: string[];
+  requiredSkills: string[];
+  requirements: string[];
+  description: string;
+  fingerprint: string;
+  featured: boolean;
+  status: 'active' | 'expired';
+  isLegacy?: boolean;
+  legacyLabel?: 'Legacy' | null;
+  migratedAt?: string | null;
+  backupRef?: string | null;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface JobImportSourceStatus {
+  sourceId: string;
+  sourceName: string;
+  tier: JobSourceTier;
+  sourceType?: JobSourceType;
+  integrationType: string;
+  docsUrl: string;
+  status: 'active' | 'awaiting_credentials' | 'failed' | 'planned_expansion';
+  importedCount: number;
+  rejectedUnrelatedCount: number;
+  errorMessage?: string | null;
+  lastCheckedAt: string;
+}
+
+export interface JobImportRunLog {
+  runId: string;
+  triggeredBy: string;
+  importedCount: number;
+  failedCount: number;
+  duplicatesRemoved: number;
+  activeSourcesCount: number;
+  systemHealth: 'healthy' | 'degraded' | 'error';
+  sourceStatuses: JobImportSourceStatus[];
+  createdAt?: unknown;
+}
+
+export interface JobBackupSnapshot {
+  backupId: string;
+  createdBy: string;
+  recordCount: number;
+  jobIds: string[];
+  backedUpCollections?: string[];
+  filePath?: string;
+  note?: string;
+  createdAt: string;
+}
+
+export interface JobMigrationCompatibilityChecks {
+  jobsCollectionPreserved: boolean;
+  careerProfilesCompatible: boolean;
+  careerAlertsCompatible: boolean;
+  resumeScoresPreserved: boolean;
+  careerMatchingCompatible: boolean;
+  cvBuilderCompatible: boolean;
+  dashboardCompatible: boolean;
+}
+
+export interface JobIntegrityCheckItem {
+  checkId: string;
+  label: string;
+  passed: boolean;
+  detail: string;
+}
+
+export interface JobValidationReport {
+  validatedAt: string;
+  passed: boolean;
+  totalJobsChecked: number;
+  legacyJobsVerified: number;
+  validSourceTypesCount: number;
+  validUrlsCount: number;
+  duplicateFingerprintsCount: number;
+  validMatchScoresCount: number;
+  errors: string[];
+  checks: JobIntegrityCheckItem[];
+}
+
+export interface JobMigrationReport {
+  migrationId: string;
+  backupId: string;
+  backupFilePath?: string;
+  backedUpCollections?: string[];
+  triggeredBy: string;
+  status: 'completed' | 'already_migrated' | 'rolled_back';
+  recordsPreserved: number;
+  recordsMigrated: number;
+  duplicatesRemoved: number;
+  legacyJobsRetained: number;
+  newJobsAdded: number;
+  totalActiveJobs: number;
+  newSourcesActivated: number;
+  activatedSourceNames: string[];
+  sourceTypeBreakdown: Record<JobSourceType, number>;
+  recalculatedMatchStats: {
+    totalEvaluated: number;
+    averageMatchScore: number;
+    strongMatchesCount: number;
+    goodMatchesCount: number;
+    growthMatchesCount: number;
+    existingMemberScoresPreserved: boolean;
+  };
+  compatibilityChecks: JobMigrationCompatibilityChecks;
+  validationReport?: JobValidationReport;
+  rollbackSupported?: boolean;
+  executedAt: string;
+}
+
+export type ContentType =
+  | 'Course'
+  | 'Podcast'
+  | 'News'
+  | 'Safety Incident'
+  | 'Standard Update'
+  | 'Safety Alert';
+
+export type PublishTarget = 'Platform Feed' | 'Facebook Page' | 'Both';
+
+export interface PublishedContentItem {
+  contentId: string;
+  title: string;
+  contentType: ContentType;
+  publishTarget: PublishTarget;
+  summary: string;
+  contentBody: string;
+  bannerTheme: string;
+  bannerImageUrl?: string;
+  externalUrl?: string;
+  status: 'draft' | 'published' | 'archived';
+  facebookPosted: boolean;
+  facebookPostId?: string;
+  facebookEngagement: {
+    shares: number;
+    reactions: number;
+    comments: number;
+    clicks: number;
+  };
+  platformViews: number;
+  platformClicks: number;
+  authorEmail: string;
+  createdAt: string;
+  publishedAt?: string;
+}
+
+export type CareerAlertType =
+  | 'Job Alerts'
+  | 'Career Alerts'
+  | 'Skill Gap Alerts'
+  | 'Opportunity Alerts';
+
+export interface CareerAlertRecord {
+  alertId: string;
+  userId: string;
+  memberId: string;
+  jobId: string;
+  jobTitle: string;
+  company: string;
+  country: string;
+  alertType: CareerAlertType;
+  triggerReason: string;
+  matchScore: number;
+  read: boolean;
+  emailDigestSent?: boolean;
+  telegramQueued?: boolean;
   createdAt?: unknown;
   updatedAt?: unknown;
 }

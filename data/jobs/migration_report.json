@@ -1,0 +1,57 @@
+{
+  "migrationId": "mig_mxku0106",
+  "backupId": "bkp_mxku00xn",
+  "backupFilePath": "data/jobs/backups/jobs_backup_2026-12-12T19-52-20-411Z.json",
+  "triggeredBy": "boot-migration-warmup",
+  "status": "completed",
+  "recordsPreserved": 10,
+  "recordsMigrated": 10,
+  "duplicatesRemoved": 12,
+  "legacyJobsRetained": 10,
+  "newJobsAdded": 21,
+  "totalActiveJobs": 31,
+  "newSourcesActivated": 17,
+  "activatedSourceNames": [
+    "Wuzzuf",
+    "Forasna",
+    "وظائف الأهرام",
+    "وظائف جريدة الجمهورية",
+    "Arab Contractors Career Page",
+    "Orascom Construction Career Page",
+    "Hassan Allam Holding Career Page",
+    "Petrojet Career Page",
+    "ENPPI Career Page",
+    "GASCO Career Page",
+    "Elsewedy Electric Career Page",
+    "Siemens Egypt Career Page",
+    "Schneider Electric Egypt Career Page",
+    "Bayt",
+    "GulfTalent",
+    "Naukrigulf",
+    "Rigzone"
+  ],
+  "sourceTypeBreakdown": {
+    "Global API": 10,
+    "Egypt Source": 8,
+    "Gulf Source": 4,
+    "Employer Direct": 9
+  },
+  "recalculatedMatchStats": {
+    "totalEvaluated": 31,
+    "averageMatchScore": 75,
+    "strongMatchesCount": 12,
+    "goodMatchesCount": 19,
+    "growthMatchesCount": 0,
+    "existingMemberScoresPreserved": true
+  },
+  "compatibilityChecks": {
+    "jobsCollectionPreserved": true,
+    "careerProfilesCompatible": true,
+    "careerAlertsCompatible": true,
+    "resumeScoresPreserved": true,
+    "careerMatchingCompatible": true,
+    "cvBuilderCompatible": true,
+    "dashboardCompatible": true
+  },
+  "executedAt": "2026-12-12T19:52:20.410Z"
+}

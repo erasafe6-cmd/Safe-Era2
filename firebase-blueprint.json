@@ -157,7 +157,7 @@
         "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
         "title": { "type": "string", "minLength": 1, "maxLength": 160 },
         "body": { "type": "string", "minLength": 1, "maxLength": 500 },
-        "type": { "type": "string", "enum": ["podcast", "telegram", "payment", "credential", "system", "safety_alert", "compliance_watch"] },
+        "type": { "type": "string", "enum": ["podcast", "telegram", "payment", "credential", "system", "safety_alert", "compliance_watch", "career_alert", "job_alert"] },
         "read": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
@@ -312,6 +312,8 @@
         "workExperience": { "type": "array" },
         "education": { "type": "array" },
         "skills": { "type": "object" },
+        "openToWork": { "type": "boolean" },
+        "preferredCountries": { "type": "array" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -360,6 +362,296 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["memberId", "earned", "updatedAt"]
+    },
+    "CareerProfileRecord": {
+      "title": "CareerProfileRecord",
+      "description": "Privacy-controlled non-PII Safe Era career readiness profile and talent pool showcase keyed by memberId",
+      "type": "object",
+      "properties": {
+        "memberId": { "type": "string", "minLength": 3, "maxLength": 40, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "memberName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "profilePhoto": { "type": "string", "maxLength": 250000 },
+        "jobTitle": { "type": "string", "maxLength": 120 },
+        "country": { "type": "string", "maxLength": 80 },
+        "industry": { "type": "string", "maxLength": 100 },
+        "targetRole": { "type": "string", "maxLength": 120 },
+        "targetIndustry": { "type": "string", "maxLength": 100 },
+        "membershipLevel": { "type": "string", "enum": ["Safety Learner", "Certified Professional", "Safety Expert"] },
+        "recognitionLevel": { "type": "string", "maxLength": 80 },
+        "earnedStickerIds": { "type": "array", "items": { "type": "string" } },
+        "certificateCount": { "type": "integer" },
+        "resumeScore": { "type": "integer" },
+        "careerReadinessScore": { "type": "integer" },
+        "openToWork": { "type": "boolean" },
+        "visibilityMode": { "type": "string", "enum": ["private", "verified_employers_only", "public"] },
+        "publicVisibility": { "type": "boolean" },
+        "contactVisibility": { "type": "string", "enum": ["hidden", "verified_employers", "public"] },
+        "showWorkExperience": { "type": "boolean" },
+        "showPersonalData": { "type": "boolean" },
+        "preferredCountries": { "type": "array", "items": { "type": "string" } },
+        "skillsSummary": { "type": "array", "items": { "type": "string" } },
+        "workExperienceSummary": { "type": "array" },
+        "educationSummary": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "memberId", "userId", "memberName", "membershipLevel", "recognitionLevel",
+        "certificateCount", "resumeScore", "careerReadinessScore", "openToWork",
+        "visibilityMode", "publicVisibility", "contactVisibility",
+        "showWorkExperience", "showPersonalData", "createdAt", "updatedAt"
+      ]
+    },
+    "EmployerProfile": {
+      "title": "EmployerProfile",
+      "description": "Verified Safe Era employer organization profile keyed by user uid",
+      "type": "object",
+      "properties": {
+        "employerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyName": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "industry": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "country": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "website": { "type": "string", "maxLength": 250 },
+        "contactEmail": { "type": "string", "maxLength": 160 },
+        "registrationNumber": { "type": "string", "maxLength": 80 },
+        "verificationStatus": { "type": "string", "enum": ["pending", "verified", "suspended"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["employerId", "userId", "companyName", "industry", "country", "contactEmail", "verificationStatus", "createdAt", "updatedAt"]
+    },
+    "HseJobPosting": {
+      "title": "HseJobPosting",
+      "description": "Verified Safe Era employer HSE job listing",
+      "type": "object",
+      "properties": {
+        "jobId": { "type": "string", "minLength": 3, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "employerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyName": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "country": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "industry": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "employmentType": { "type": "string", "enum": ["Full-Time", "Contract", "Rotation", "Remote"] },
+        "experienceYears": { "type": "integer" },
+        "requiredMembershipLevel": { "type": "string", "enum": ["Safety Learner", "Certified Professional", "Safety Expert"] },
+        "requiredCertificates": { "type": "array", "items": { "type": "string" } },
+        "requiredStickerKeys": { "type": "array", "items": { "type": "string" } },
+        "requiredSkills": { "type": "array", "items": { "type": "string" } },
+        "requirements": { "type": "array", "items": { "type": "string" } },
+        "description": { "type": "string", "minLength": 10, "maxLength": 3000 },
+        "salaryRange": { "type": "string", "maxLength": 100 },
+        "status": { "type": "string", "enum": ["active", "closed"] },
+        "isVerifiedEmployer": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "jobId", "employerUid", "companyName", "title", "country", "industry",
+        "employmentType", "experienceYears", "requiredMembershipLevel",
+        "requiredCertificates", "requiredStickerKeys", "requiredSkills",
+        "requirements", "description", "status", "isVerifiedEmployer", "createdAt", "updatedAt"
+      ]
+    },
+    "JobApplication": {
+      "title": "JobApplication",
+      "description": "Candidate HSE job application containing verified Safe Era credential summary without exposing PII email or phone",
+      "type": "object",
+      "properties": {
+        "applicationId": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "jobId": { "type": "string", "minLength": 3, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "jobTitle": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "companyName": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "employerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "applicantUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "memberId": { "type": "string", "minLength": 3, "maxLength": 40, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "applicantName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "jobTitleSnapshot": { "type": "string", "maxLength": 120 },
+        "membershipLevel": { "type": "string", "enum": ["Safety Learner", "Certified Professional", "Safety Expert"] },
+        "recognitionLevel": { "type": "string", "maxLength": 80 },
+        "matchScore": { "type": "integer" },
+        "resumeScore": { "type": "integer" },
+        "careerReadinessScore": { "type": "integer" },
+        "earnedStickerIds": { "type": "array", "items": { "type": "string" } },
+        "certificateCount": { "type": "integer" },
+        "coverNote": { "type": "string", "maxLength": 1200 },
+        "status": { "type": "string", "enum": ["submitted", "shortlisted", "interview", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "applicationId", "jobId", "jobTitle", "companyName", "employerUid",
+        "applicantUid", "memberId", "applicantName", "membershipLevel",
+        "recognitionLevel", "matchScore", "resumeScore", "careerReadinessScore",
+        "earnedStickerIds", "certificateCount", "status", "createdAt", "updatedAt"
+      ]
+    },
+    "CandidateContactRequest": {
+      "title": "CandidateContactRequest",
+      "description": "Employer request for candidate contact approved explicitly by candidate",
+      "type": "object",
+      "properties": {
+        "requestId": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "employerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyName": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "memberId": { "type": "string", "minLength": 3, "maxLength": 40, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "candidateUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "jobTitle": { "type": "string", "maxLength": 160 },
+        "message": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["pending", "approved", "declined"] },
+        "sharedContactNote": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "requestId", "employerUid", "companyName", "memberId", "candidateUid",
+        "message", "status", "createdAt", "updatedAt"
+      ]
+    },
+    "NormalizedHseJob": {
+      "title": "NormalizedHseJob",
+      "description": "Normalized, deduplicated, and classified HSE job record aggregated from official APIs and verified feeds",
+      "type": "object",
+      "properties": {
+        "jobId": { "type": "string", "minLength": 3, "maxLength": 100, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "roleCategory": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "company": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "country": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "city": { "type": "string", "maxLength": 100 },
+        "industry": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "experienceYears": { "type": "integer" },
+        "experienceLabel": { "type": "string", "maxLength": 80 },
+        "employmentType": { "type": "string", "enum": ["Full-Time", "Contract", "Rotation", "Part-Time"] },
+        "workMode": { "type": "string", "enum": ["On-Site", "Hybrid", "Remote"] },
+        "salary": { "type": "string", "maxLength": 120 },
+        "currency": { "type": "string", "maxLength": 16 },
+        "postingDate": { "type": "string", "maxLength": 40 },
+        "expirationDate": { "type": "string", "maxLength": 40 },
+        "source": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "sourceTier": { "type": "string", "enum": ["tier1", "tier2", "tier3", "verified_feed"] },
+        "sourceType": { "type": "string", "enum": ["Legacy", "Egypt", "Gulf", "EmployerDirect", "PartnerSource", "Global API", "Egypt Source", "Gulf Source", "Employer Direct"] },
+        "sourceUrl": { "type": "string", "minLength": 8, "maxLength": 500 },
+        "requiredMembershipLevel": { "type": "string", "enum": ["Safety Learner", "Certified Professional", "Safety Expert"] },
+        "requiredStickerKeys": { "type": "array", "items": { "type": "string" } },
+        "requiredCertificates": { "type": "array", "items": { "type": "string" } },
+        "requiredSkills": { "type": "array", "items": { "type": "string" } },
+        "requirements": { "type": "array", "items": { "type": "string" } },
+        "description": { "type": "string", "minLength": 10, "maxLength": 4000 },
+        "fingerprint": { "type": "string", "minLength": 4, "maxLength": 160 },
+        "featured": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["active", "expired"] },
+        "isLegacy": { "type": "boolean" },
+        "legacyLabel": { "type": "string", "enum": ["Legacy"] },
+        "migratedAt": { "type": "string", "maxLength": 40 },
+        "backupRef": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "jobId", "title", "roleCategory", "company", "country", "industry",
+        "experienceYears", "employmentType", "workMode", "postingDate",
+        "source", "sourceTier", "sourceUrl", "requiredMembershipLevel",
+        "requiredStickerKeys", "requiredCertificates", "requiredSkills",
+        "requirements", "description", "fingerprint", "featured", "status",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "JobBackupSnapshot": {
+      "title": "JobBackupSnapshot",
+      "description": "Immutable pre-migration backup snapshot of existing HSE jobs and preserved career collections",
+      "type": "object",
+      "properties": {
+        "backupId": { "type": "string", "minLength": 3, "maxLength": 100, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdBy": { "type": "string", "maxLength": 120 },
+        "recordCount": { "type": "integer" },
+        "jobIds": { "type": "array", "items": { "type": "string" } },
+        "backedUpCollections": { "type": "array", "items": { "type": "string" } },
+        "snapshotJson": { "type": "string" },
+        "note": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["backupId", "createdBy", "recordCount", "jobIds", "snapshotJson", "createdAt"]
+    },
+    "JobMigrationRecord": {
+      "title": "JobMigrationRecord",
+      "description": "Auditable migration report recording preserved, migrated, legacy, deduplicated, validated, and newly activated source counts",
+      "type": "object",
+      "properties": {
+        "migrationId": { "type": "string", "minLength": 3, "maxLength": 100, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "backupId": { "type": "string", "minLength": 3, "maxLength": 100, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "triggeredBy": { "type": "string", "maxLength": 120 },
+        "recordsPreserved": { "type": "integer" },
+        "recordsMigrated": { "type": "integer" },
+        "duplicatesRemoved": { "type": "integer" },
+        "legacyJobsRetained": { "type": "integer" },
+        "newJobsAdded": { "type": "integer" },
+        "totalActiveJobs": { "type": "integer" },
+        "newSourcesActivated": { "type": "integer" },
+        "sourceTypeBreakdown": { "type": "object" },
+        "activatedSourceNames": { "type": "array", "items": { "type": "string" } },
+        "compatibilityChecks": { "type": "object" },
+        "recalculatedMatchStats": { "type": "object" },
+        "validationReport": { "type": "object" },
+        "backedUpCollections": { "type": "array", "items": { "type": "string" } },
+        "rollbackSupported": { "type": "boolean" },
+        "executedAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "migrationId", "backupId", "triggeredBy", "recordsPreserved",
+        "recordsMigrated", "duplicatesRemoved", "legacyJobsRetained",
+        "newSourcesActivated", "executedAt", "createdAt"
+      ]
+    },
+    "JobImportRunLog": {
+      "title": "JobImportRunLog",
+      "description": "Automated HSE job sync run metrics, source health, and duplicate removal telemetry",
+      "type": "object",
+      "properties": {
+        "runId": { "type": "string", "minLength": 3, "maxLength": 100, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "triggeredBy": { "type": "string", "maxLength": 120 },
+        "importedCount": { "type": "integer" },
+        "failedCount": { "type": "integer" },
+        "duplicatesRemoved": { "type": "integer" },
+        "activeSourcesCount": { "type": "integer" },
+        "systemHealth": { "type": "string", "enum": ["healthy", "degraded", "error"] },
+        "sourceStatuses": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "runId", "triggeredBy", "importedCount", "failedCount",
+        "duplicatesRemoved", "activeSourcesCount", "systemHealth",
+        "sourceStatuses", "createdAt"
+      ]
+    },
+    "CareerAlertRecord": {
+      "title": "CareerAlertRecord",
+      "description": "Member-scoped automated career intelligence alert triggered by high job match score, country, sticker, or membership fit",
+      "type": "object",
+      "properties": {
+        "alertId": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "memberId": { "type": "string", "minLength": 3, "maxLength": 40, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "jobId": { "type": "string", "minLength": 3, "maxLength": 100, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "jobTitle": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "company": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "country": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "alertType": { "type": "string", "enum": ["Job Alerts", "Career Alerts", "Skill Gap Alerts", "Opportunity Alerts"] },
+        "triggerReason": { "type": "string", "minLength": 4, "maxLength": 240 },
+        "matchScore": { "type": "integer" },
+        "read": { "type": "boolean" },
+        "emailDigestSent": { "type": "boolean" },
+        "telegramQueued": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "alertId", "userId", "memberId", "jobId", "jobTitle", "company",
+        "country", "alertType", "triggerReason", "matchScore", "read",
+        "createdAt", "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -430,6 +722,46 @@
     "/stickers/{memberId}": {
       "schema": { "$ref": "#/entities/StickerRecord" },
       "description": "Member earned sticker IDs directory keyed by memberId (e.g. SE-000158)"
+    },
+    "/careerProfiles/{memberId}": {
+      "schema": { "$ref": "#/entities/CareerProfileRecord" },
+      "description": "Privacy-protected career profile and talent listing keyed by memberId"
+    },
+    "/employers/{employerId}": {
+      "schema": { "$ref": "#/entities/EmployerProfile" },
+      "description": "Verified employer organization accounts keyed by user uid"
+    },
+    "/hseJobs/{jobId}": {
+      "schema": { "$ref": "#/entities/HseJobPosting" },
+      "description": "Verified HSE job listings created by verified Safe Era employers"
+    },
+    "/jobApplications/{applicationId}": {
+      "schema": { "$ref": "#/entities/JobApplication" },
+      "description": "Job applications scoped strictly to applicantUid and employerUid (${jobId}_${applicantUid})"
+    },
+    "/contactRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/CandidateContactRequest" },
+      "description": "Consent-gated candidate contact requests (${employerUid}_${memberId})"
+    },
+    "/jobs/{jobId}": {
+      "schema": { "$ref": "#/entities/NormalizedHseJob" },
+      "description": "Normalized, deduplicated, and classified HSE job intelligence catalog"
+    },
+    "/jobImportRuns/{runId}": {
+      "schema": { "$ref": "#/entities/JobImportRunLog" },
+      "description": "Admin job aggregation engine sync telemetry and source health history"
+    },
+    "/careerAlerts/{alertId}": {
+      "schema": { "$ref": "#/entities/CareerAlertRecord" },
+      "description": "Automated personalized career, job, skill gap, and opportunity alerts per member"
+    },
+    "/jobBackups/{backupId}": {
+      "schema": { "$ref": "#/entities/JobBackupSnapshot" },
+      "description": "Immutable pre-migration backup snapshots of existing HSE jobs"
+    },
+    "/jobMigrations/{migrationId}": {
+      "schema": { "$ref": "#/entities/JobMigrationRecord" },
+      "description": "Admin non-destructive job migration audit reports and source expansion telemetry"
     }
   }
 }

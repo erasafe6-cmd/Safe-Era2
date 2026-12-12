@@ -10,6 +10,7 @@ import {
   FileCheck2,
   HardHat,
   Layers,
+  Lock,
   Printer,
   QrCode,
   ShieldCheck,
@@ -18,9 +19,10 @@ import {
   User as UserIcon,
   ArrowLeft,
 } from 'lucide-react';
-import { collection, doc, getDoc, getDocs, limit, onSnapshot, query, where } from 'firebase/firestore';
+import { collection, doc, getDocs, limit, onSnapshot, query, where } from 'firebase/firestore';
 import QRCode from 'qrcode';
 import { db } from '../lib/firebase';
+import type { CareerProfileRecord } from '../types/platform';
 import {
   HELMET_STICKER_POSITIONS,
   normalizeEarnedStickerKeys,
@@ -28,7 +30,6 @@ import {
 } from '../services/stickerAssetService';
 import { resolveMembershipLevelFromStickers } from '../services/membershipLevelService';
 import { IdCardFrontEngine } from '../components/IdCardFrontEngine';
-import { IdCardBackEngine } from '../components/IdCardBackEngine';
 import { formatMemberIssueDate, sanitizeMemberId } from '../utils/memberDirectory';
 
 interface PublicProfilePageProps {
@@ -49,6 +50,7 @@ export default function PublicProfilePage({ memberId: propMemberId, onNavigate }
   const cleanId = sanitizeMemberId(memberId);
 
   const [member, setMember] = useState<any>(null);
+  const [careerProfile, setCareerProfile] = useState<CareerProfileRecord | null>(null);
   const [stickersData, setStickersData] = useState<string[]>([]);
   const [certificates, setCertificates] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -173,9 +175,24 @@ export default function PublicProfilePage({ memberId: propMemberId, onNavigate }
 
     void fetchCerts();
 
+    const unsubCareer = onSnapshot(
+      doc(db, 'careerProfiles', cleanId),
+      (snap) => {
+        if (snap.exists()) {
+          setCareerProfile(snap.data() as CareerProfileRecord);
+        } else {
+          setCareerProfile(null);
+        }
+      },
+      () => {
+        setCareerProfile(null);
+      },
+    );
+
     return () => {
       unsubMember();
       unsubStickers();
+      unsubCareer();
     };
   }, [cleanId]);
 
@@ -215,11 +232,19 @@ export default function PublicProfilePage({ memberId: propMemberId, onNavigate }
   const completionPct = Math.round((earnedCount / totalStickers) * 100);
   const recognitionInfo = resolveMembershipLevelFromStickers(earnedCount);
 
-  const memberName = member?.memberName || 'Safe Era Professional Member';
+  const isPrivateCareer =
+    careerProfile?.visibilityMode === 'private' ||
+    careerProfile?.publicVisibility === false;
+  const allowPersonalData = !isPrivateCareer && (careerProfile?.showPersonalData ?? true);
+  const allowWorkExperience = !isPrivateCareer && (careerProfile?.showWorkExperience ?? false);
+
+  const memberName = member?.memberName || careerProfile?.memberName || 'Safe Era Professional Member';
   const memberSince = member?.memberSince || '2026';
   const memberStatus = member?.status || 'Active';
-  const profilePhoto = member?.profilePhoto || member?.photoUrl || null;
-  const membershipLevel = member?.membershipLevel || recognitionInfo.title;
+  const profilePhoto = allowPersonalData
+    ? member?.profilePhoto || member?.photoUrl || careerProfile?.profilePhoto || null
+    : null;
+  const membershipLevel = member?.membershipLevel || careerProfile?.membershipLevel || recognitionInfo.title;
 
   const initials = memberName
     .split(/\s+/)
@@ -421,7 +446,51 @@ export default function PublicProfilePage({ memberId: propMemberId, onNavigate }
                   <div className="text-xl font-extrabold text-amber-400">{completionPct}%</div>
                 </div>
               </div>
+
+              {/* Phase 7C Privacy Status Notice — Email & Phone Always Protected */}
+              <div className="rounded-xl border border-slate-800 bg-slate-900/70 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
+                <div className="flex items-center gap-2">
+                  <Lock className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <span>
+                    {isPrivateCareer
+                      ? 'Career Privacy Mode: Personal career details hidden by member. Official Safe Era Membership, Certificates & Stickers remain verifiable.'
+                      : 'Safe Era Career Privacy Layer active: Private email addresses and phone numbers are never publicly exposed.'}
+                  </span>
+                </div>
+                {careerProfile?.openToWork && !isPrivateCareer && (
+                  <span className="px-2.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-[11px] font-bold text-emerald-300">
+                    Open to HSE Opportunities
+                  </span>
+                )}
+              </div>
             </section>
+
+            {/* Conditional Work Experience Summary (Strictly respects showWorkExperience & privacy mode) */}
+            {allowWorkExperience &&
+              careerProfile?.workExperienceSummary &&
+              careerProfile.workExperienceSummary.length > 0 && (
+                <section className="rounded-2xl bg-[#111C2E] border border-slate-800 p-6 space-y-4 shadow-xl">
+                  <h2 className="text-lg font-extrabold text-white">
+                    Career Background (Member-Shared)
+                  </h2>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                    {careerProfile.workExperienceSummary.map((exp, idx) => (
+                      <div
+                        key={exp.id || idx}
+                        className="rounded-xl bg-slate-900/70 border border-slate-800 p-4 space-y-1"
+                      >
+                        <div className="text-sm font-extrabold text-white">{exp.position}</div>
+                        <div className="text-xs font-semibold text-emerald-300">
+                          {exp.companyName} {exp.country ? `· ${exp.country}` : ''}
+                        </div>
+                        <div className="text-[11px] text-slate-400">
+                          {exp.startDate} – {exp.endDate || 'Present'}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
 
             {/* Grid for Helmet Passport Showcase & Membership Card Preview */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

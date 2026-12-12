@@ -510,6 +510,56 @@ export default function MemberDashboard({
             >
               CV Builder
             </a>
+            <a
+              href="/career-profile"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/career-profile');
+              }}
+              className="px-3 py-1.5 rounded-lg border border-sky-500/40 bg-sky-500/10 hover:bg-sky-500/20 text-xs font-semibold text-sky-300 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Career Profile
+            </a>
+            <a
+              href="/careers"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/careers');
+              }}
+              className="px-3 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-xs font-semibold text-emerald-300 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Career Hub
+            </a>
+            <a
+              href="/jobs"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/jobs');
+              }}
+              className="px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-xs font-semibold text-amber-300 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              HSE Jobs
+            </a>
+            <a
+              href="/talent"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/talent');
+              }}
+              className="px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-800/70 hover:bg-slate-800 text-xs font-semibold text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Talent Pool
+            </a>
+            <a
+              href="/employer"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/employer');
+              }}
+              className="px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-800/70 hover:bg-slate-800 text-xs font-semibold text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Employer Portal
+            </a>
             {cleanMemberId && (
               <button
                 type="button"

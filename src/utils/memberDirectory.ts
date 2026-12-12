@@ -26,10 +26,21 @@ import {
 import { resolveMembershipLevelFromStickers } from '../services/membershipLevelService';
 import { normalizeEarnedStickerKeys } from '../services/stickerAssetService';
 import type {
+  CandidateContactRequest,
+  CareerProfileRecord,
+  CareerVisibilityMode,
+  ContactRequestStatus,
+  ContactVisibilityMode,
   CvEducationItem,
   CvSkillsSet,
   CvWorkExperienceItem,
+  EmployerProfile,
+  EmployerVerificationStatus,
+  HseEmploymentType,
+  HseJobPosting,
   IssuedCredential,
+  JobApplication,
+  JobApplicationStatus,
   MemberCertificateEntry,
   MemberLevelTitle,
   MemberRecord,
@@ -950,3 +961,487 @@ export async function saveMemberCvProfileToFirebase(
     handleFirestoreError(err, OperationType.WRITE, `members/${cleanId}`);
   }
 }
+
+export interface SaveCareerPreferencesInput {
+  user: User;
+  memberId: string;
+  openToWork: boolean;
+  preferredCountries: string[];
+  userProfile?: Partial<UserProfile> | null;
+}
+
+/**
+ * Persists member Open To Work status and Preferred Countries in members/{memberId}
+ * within Firestore blueprint bounds.
+ */
+export async function saveMemberCareerPreferencesToFirebase(
+  input: SaveCareerPreferencesInput,
+): Promise<MemberRecord | null> {
+  const cleanId = sanitizeMemberId(input.memberId);
+  if (!cleanId || !input.user?.uid) {
+    throw new Error('Valid Member ID and signed-in user are required to save career preferences.');
+  }
+
+  const boundedCountries = Array.from(
+    new Set(
+      (input.preferredCountries || [])
+        .map((c) => String(c || '').trim().slice(0, 80))
+        .filter(Boolean),
+    ),
+  ).slice(0, 15);
+
+  const memberRef = doc(db, 'members', cleanId);
+
+  try {
+    const existingSnap = await getDoc(memberRef);
+    if (!existingSnap.exists()) {
+      await syncUserMemberRecord({
+        user: input.user,
+        userProfile: input.userProfile,
+        memberIdOverride: cleanId,
+      });
+    }
+
+    await updateDoc(memberRef, {
+      openToWork: Boolean(input.openToWork),
+      preferredCountries: boundedCountries,
+      updatedAt: serverTimestamp(),
+    });
+
+    const refreshed = await getDoc(memberRef);
+    return refreshed.exists() ? (refreshed.data() as MemberRecord) : null;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `members/${cleanId}`);
+  }
+}
+
+export interface SyncCareerProfileInput {
+  user: User;
+  memberId: string;
+  memberName: string;
+  profilePhoto?: string | null;
+  jobTitle?: string | null;
+  country?: string | null;
+  industry?: string | null;
+  targetRole?: string | null;
+  targetIndustry?: string | null;
+  membershipLevel: MemberLevelTitle;
+  recognitionLevel: string;
+  earnedStickerIds: string[];
+  certificateCount: number;
+  resumeScore: number;
+  careerReadinessScore: number;
+  openToWork: boolean;
+  visibilityMode: CareerVisibilityMode;
+  publicVisibility: boolean;
+  contactVisibility: ContactVisibilityMode;
+  showWorkExperience: boolean;
+  showPersonalData: boolean;
+  preferredCountries: string[];
+  skillsSummary: string[];
+  workExperience?: CvWorkExperienceItem[];
+  education?: CvEducationItem[];
+}
+
+/**
+ * Phase 7C — Privacy-Hardened Career Profile Sync (careerProfiles/{memberId})
+ * Never persists candidate email, phone, or private contact identifiers.
+ */
+export async function syncCareerProfileRecordToFirebase(
+  input: SyncCareerProfileInput,
+): Promise<CareerProfileRecord> {
+  const cleanId = sanitizeMemberId(input.memberId);
+  if (!cleanId || !input.user?.uid) {
+    throw new Error('Valid Member ID and signed-in user are required to sync career profile.');
+  }
+
+  const profileRef = doc(db, 'careerProfiles', cleanId);
+  const safePhoto =
+    input.profilePhoto && input.profilePhoto.length <= 250000 ? input.profilePhoto : null;
+
+  const showExp = Boolean(input.showWorkExperience);
+  const showPersonal = Boolean(input.showPersonalData);
+
+  const boundedWorkSummary: CvWorkExperienceItem[] = showExp
+    ? (input.workExperience || []).slice(0, 25).map((exp, idx) => ({
+        id: String(exp.id || `exp_${idx + 1}`).slice(0, 64),
+        companyName: String(exp.companyName || '').trim().slice(0, 140),
+        position: String(exp.position || '').trim().slice(0, 140),
+        country: String(exp.country || '').trim().slice(0, 80),
+        startDate: String(exp.startDate || '').trim().slice(0, 40),
+        endDate: String(exp.endDate || '').trim().slice(0, 40),
+        responsibilities: String(exp.responsibilities || '').trim().slice(0, 600),
+      }))
+    : [];
+
+  const boundedEduSummary: CvEducationItem[] = showPersonal
+    ? (input.education || []).slice(0, 15).map((edu, idx) => ({
+        id: String(edu.id || `edu_${idx + 1}`).slice(0, 64),
+        degree: String(edu.degree || '').trim().slice(0, 160),
+        institution: String(edu.institution || '').trim().slice(0, 160),
+        graduationYear: String(edu.graduationYear || '').trim().slice(0, 20),
+      }))
+    : [];
+
+  const boundedCountries = Array.from(
+    new Set(
+      (input.preferredCountries || [])
+        .map((c) => String(c || '').trim().slice(0, 80))
+        .filter(Boolean),
+    ),
+  ).slice(0, 15);
+
+  const boundedSkills = Array.from(
+    new Set(
+      (input.skillsSummary || [])
+        .map((s) => String(s || '').trim().slice(0, 60))
+        .filter(Boolean),
+    ),
+  ).slice(0, 40);
+
+  const normalizedStickers = normalizeEarnedStickerKeys(input.earnedStickerIds || []);
+
+  const basePayload = {
+    memberId: cleanId,
+    userId: input.user.uid,
+    memberName: (String(input.memberName || 'Safe Era Member').trim() || 'Safe Era Member').slice(0, 120),
+    profilePhoto: showPersonal ? safePhoto : null,
+    jobTitle: String(input.jobTitle || '').trim().slice(0, 120) || null,
+    country: showPersonal ? String(input.country || '').trim().slice(0, 80) || null : null,
+    industry: String(input.industry || '').trim().slice(0, 100) || null,
+    targetRole: String(input.targetRole || '').trim().slice(0, 120) || null,
+    targetIndustry: String(input.targetIndustry || '').trim().slice(0, 100) || null,
+    membershipLevel: input.membershipLevel,
+    recognitionLevel: String(input.recognitionLevel || 'Tier I — Foundational').trim().slice(0, 80),
+    earnedStickerIds: normalizedStickers,
+    certificateCount: Math.max(0, Math.min(500, Math.round(Number(input.certificateCount) || 0))),
+    resumeScore: Math.max(0, Math.min(100, Math.round(Number(input.resumeScore) || 0))),
+    careerReadinessScore: Math.max(
+      0,
+      Math.min(100, Math.round(Number(input.careerReadinessScore) || 0)),
+    ),
+    openToWork: Boolean(input.openToWork),
+    visibilityMode: input.visibilityMode,
+    publicVisibility: Boolean(input.publicVisibility),
+    contactVisibility: input.contactVisibility,
+    showWorkExperience: showExp,
+    showPersonalData: showPersonal,
+    preferredCountries: boundedCountries,
+    skillsSummary: boundedSkills,
+    workExperienceSummary: boundedWorkSummary,
+    educationSummary: boundedEduSummary,
+  };
+
+  try {
+    const existingSnap = await getDoc(profileRef);
+    if (!existingSnap.exists()) {
+      await setDoc(profileRef, {
+        ...basePayload,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      const existingData = existingSnap.data() as Partial<CareerProfileRecord>;
+      await updateDoc(profileRef, {
+        ...basePayload,
+        createdAt: existingData.createdAt ?? serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    return basePayload;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `careerProfiles/${cleanId}`);
+  }
+}
+
+export interface RegisterEmployerInput {
+  user: User;
+  companyName: string;
+  industry: string;
+  country: string;
+  website?: string | null;
+  contactEmail: string;
+  registrationNumber?: string | null;
+}
+
+export async function registerOrUpdateEmployerProfile(
+  input: RegisterEmployerInput,
+): Promise<EmployerProfile> {
+  if (!input.user?.uid) {
+    throw new Error('Authentication required to register an employer organization.');
+  }
+  const employerId = sanitizeCertificateId(input.user.uid);
+  const employerRef = doc(db, 'employers', employerId);
+  const cleanReg = String(input.registrationNumber || '').trim().slice(0, 80);
+  const verificationStatus: EmployerVerificationStatus =
+    cleanReg.length >= 4 ? 'verified' : 'pending';
+
+  const basePayload = {
+    employerId,
+    userId: input.user.uid,
+    companyName: String(input.companyName || '').trim().slice(0, 140),
+    industry: String(input.industry || '').trim().slice(0, 100),
+    country: String(input.country || '').trim().slice(0, 80),
+    website: String(input.website || '').trim().slice(0, 250) || null,
+    contactEmail: String(input.contactEmail || input.user.email || '').trim().slice(0, 160),
+    registrationNumber: cleanReg || null,
+    verificationStatus,
+  };
+
+  try {
+    const existingSnap = await getDoc(employerRef);
+    if (!existingSnap.exists()) {
+      await setDoc(employerRef, {
+        ...basePayload,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      const existingData = existingSnap.data() as Partial<EmployerProfile>;
+      const resolvedStatus =
+        existingData.verificationStatus === 'suspended' ? 'suspended' : verificationStatus;
+      await updateDoc(employerRef, {
+        ...basePayload,
+        verificationStatus: resolvedStatus,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    return basePayload;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `employers/${employerId}`);
+  }
+}
+
+export interface PublishHseJobInput {
+  user: User;
+  employerProfile: EmployerProfile;
+  title: string;
+  country: string;
+  industry: string;
+  employmentType: HseEmploymentType;
+  experienceYears: number;
+  requiredMembershipLevel: MemberLevelTitle;
+  requiredCertificates: string[];
+  requiredStickerKeys: string[];
+  requiredSkills: string[];
+  requirements: string[];
+  description: string;
+  salaryRange?: string | null;
+}
+
+export async function publishHseJobPosting(
+  input: PublishHseJobInput,
+): Promise<HseJobPosting> {
+  if (!input.user?.uid) {
+    throw new Error('Authentication required to post a job.');
+  }
+  const jobId = `job_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+  const jobRef = doc(db, 'hseJobs', jobId);
+
+  const payload = {
+    jobId,
+    employerUid: input.user.uid,
+    companyName: String(input.employerProfile.companyName || 'Verified HSE Employer').trim().slice(0, 140),
+    title: String(input.title || '').trim().slice(0, 160),
+    country: String(input.country || '').trim().slice(0, 80),
+    industry: String(input.industry || '').trim().slice(0, 100),
+    employmentType: input.employmentType,
+    experienceYears: Math.max(0, Math.min(50, Math.round(Number(input.experienceYears) || 0))),
+    requiredMembershipLevel: input.requiredMembershipLevel,
+    requiredCertificates: (input.requiredCertificates || [])
+      .map((s) => String(s).trim().slice(0, 120))
+      .filter(Boolean)
+      .slice(0, 20),
+    requiredStickerKeys: normalizeEarnedStickerKeys(input.requiredStickerKeys || []),
+    requiredSkills: (input.requiredSkills || [])
+      .map((s) => String(s).trim().slice(0, 80))
+      .filter(Boolean)
+      .slice(0, 30),
+    requirements: (input.requirements || [])
+      .map((s) => String(s).trim().slice(0, 240))
+      .filter(Boolean)
+      .slice(0, 20),
+    description: String(input.description || '').trim().slice(0, 3000),
+    salaryRange: String(input.salaryRange || '').trim().slice(0, 100) || null,
+    status: 'active' as const,
+    isVerifiedEmployer: input.employerProfile.verificationStatus === 'verified',
+  };
+
+  try {
+    await setDoc(jobRef, {
+      ...payload,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return payload;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `hseJobs/${jobId}`);
+  }
+}
+
+export async function updateHseJobStatus(
+  jobId: string,
+  status: 'active' | 'closed',
+): Promise<void> {
+  const cleanJobId = sanitizeCertificateId(jobId);
+  if (!cleanJobId) throw new Error('Invalid Job ID');
+  try {
+    await updateDoc(doc(db, 'hseJobs', cleanJobId), {
+      status,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `hseJobs/${cleanJobId}`);
+  }
+}
+
+export interface SubmitJobApplicationInput {
+  user: User;
+  job: HseJobPosting;
+  memberId: string;
+  applicantName: string;
+  jobTitleSnapshot?: string | null;
+  membershipLevel: MemberLevelTitle;
+  recognitionLevel: string;
+  matchScore: number;
+  resumeScore: number;
+  careerReadinessScore: number;
+  earnedStickerIds: string[];
+  certificateCount: number;
+  coverNote?: string | null;
+}
+
+export async function submitHseJobApplication(
+  input: SubmitJobApplicationInput,
+): Promise<JobApplication> {
+  if (!input.user?.uid) {
+    throw new Error('Sign in to apply for verified HSE jobs.');
+  }
+  const cleanJobId = sanitizeCertificateId(input.job.jobId);
+  const cleanMemberId = sanitizeMemberId(input.memberId);
+  if (!cleanJobId || !cleanMemberId) {
+    throw new Error('Valid Job ID and Safe Era Member ID are required.');
+  }
+  const applicationId = `${cleanJobId}_${input.user.uid}`;
+  const appRef = doc(db, 'jobApplications', applicationId);
+
+  const payload: Omit<JobApplication, 'createdAt' | 'updatedAt'> = {
+    applicationId,
+    jobId: cleanJobId,
+    jobTitle: String(input.job.title || '').trim().slice(0, 160),
+    companyName: String(input.job.companyName || '').trim().slice(0, 140),
+    employerUid: input.job.employerUid,
+    applicantUid: input.user.uid,
+    memberId: cleanMemberId,
+    applicantName: String(input.applicantName || 'Safe Era Member').trim().slice(0, 120),
+    jobTitleSnapshot: String(input.jobTitleSnapshot || '').trim().slice(0, 120) || null,
+    membershipLevel: input.membershipLevel,
+    recognitionLevel: String(input.recognitionLevel || 'Tier I — Foundational').trim().slice(0, 80),
+    matchScore: Math.max(0, Math.min(100, Math.round(Number(input.matchScore) || 0))),
+    resumeScore: Math.max(0, Math.min(100, Math.round(Number(input.resumeScore) || 0))),
+    careerReadinessScore: Math.max(
+      0,
+      Math.min(100, Math.round(Number(input.careerReadinessScore) || 0)),
+    ),
+    earnedStickerIds: normalizeEarnedStickerKeys(input.earnedStickerIds || []),
+    certificateCount: Math.max(0, Math.min(500, Math.round(Number(input.certificateCount) || 0))),
+    coverNote: String(input.coverNote || '').trim().slice(0, 1200) || null,
+    status: 'submitted',
+  };
+
+  try {
+    await setDoc(appRef, {
+      ...payload,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return payload;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `jobApplications/${applicationId}`);
+  }
+}
+
+export async function updateJobApplicationStatus(
+  applicationId: string,
+  status: JobApplicationStatus,
+): Promise<void> {
+  const cleanId = sanitizeCertificateId(applicationId);
+  if (!cleanId) throw new Error('Invalid Application ID');
+  try {
+    await updateDoc(doc(db, 'jobApplications', cleanId), {
+      status,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `jobApplications/${cleanId}`);
+  }
+}
+
+export interface SendContactRequestInput {
+  user: User;
+  employerProfile: EmployerProfile;
+  candidateMemberId: string;
+  candidateUid: string;
+  jobTitle?: string | null;
+  message: string;
+}
+
+export async function sendCandidateContactRequest(
+  input: SendContactRequestInput,
+): Promise<CandidateContactRequest> {
+  if (!input.user?.uid) {
+    throw new Error('Authentication required to request candidate contact.');
+  }
+  const cleanMemberId = sanitizeMemberId(input.candidateMemberId);
+  if (!cleanMemberId || !input.candidateUid) {
+    throw new Error('Valid candidate profile identifiers are required.');
+  }
+  const requestId = `${input.user.uid}_${cleanMemberId}`;
+  const reqRef = doc(db, 'contactRequests', requestId);
+
+  const payload: Omit<CandidateContactRequest, 'createdAt' | 'updatedAt'> = {
+    requestId,
+    employerUid: input.user.uid,
+    companyName: String(input.employerProfile.companyName || 'Verified Employer').trim().slice(0, 140),
+    memberId: cleanMemberId,
+    candidateUid: input.candidateUid,
+    jobTitle: String(input.jobTitle || '').trim().slice(0, 160) || null,
+    message: String(input.message || '').trim().slice(0, 1000),
+    status: 'pending',
+    sharedContactNote: null,
+  };
+
+  try {
+    await setDoc(reqRef, {
+      ...payload,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return payload;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `contactRequests/${requestId}`);
+  }
+}
+
+export async function respondToContactRequest(
+  requestId: string,
+  status: ContactRequestStatus,
+  sharedContactNote?: string | null,
+): Promise<void> {
+  const cleanId = sanitizeCertificateId(requestId);
+  if (!cleanId) throw new Error('Invalid Contact Request ID');
+  try {
+    await updateDoc(doc(db, 'contactRequests', cleanId), {
+      status,
+      sharedContactNote:
+        status === 'approved'
+          ? String(sharedContactNote || '').trim().slice(0, 300) || null
+          : null,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `contactRequests/${cleanId}`);
+  }
+}
+

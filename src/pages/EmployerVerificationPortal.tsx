@@ -93,14 +93,30 @@ export default function EmployerVerificationPortal({ onNavigate }: EmployerVerif
             </div>
           </button>
 
-          <button
-            type="button"
-            onClick={() => onNavigate('/')}
-            className="px-3.5 py-1.5 rounded-lg bg-[#0B5D4B] hover:bg-[#094d3e] text-xs font-bold text-white flex items-center gap-1.5 cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Platform Home</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onNavigate('/employer')}
+              className="px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-xs font-bold text-amber-300 cursor-pointer whitespace-nowrap"
+            >
+              Employer Portal
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('/talent')}
+              className="hidden sm:inline-flex px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-slate-200 cursor-pointer whitespace-nowrap"
+            >
+              Talent Pool
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('/')}
+              className="px-3.5 py-1.5 rounded-lg bg-[#0B5D4B] hover:bg-[#094d3e] text-xs font-bold text-white flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Platform Home</span>
+            </button>
+          </div>
         </div>
       </header>
 
