@@ -1,0 +1,104 @@
+[
+  {
+    "channelId": "facebook",
+    "name": "Facebook Page & Meta Graph",
+    "category": "social",
+    "isConnected": true,
+    "accountName": "Safe Era HSE Media",
+    "channelName": "Safe Era Global Safety",
+    "lastPublish": "2026-12-15T07:40:45.049Z",
+    "lastError": null,
+    "credentials": {
+      "accessToken": "EAAB_safe_era_simulated_token_v18_secure",
+      "pageId": "109283746501928"
+    },
+    "updatedAt": "2026-12-15T09:40:45.049Z"
+  },
+  {
+    "channelId": "telegram",
+    "name": "Telegram Broadcast Channel",
+    "category": "social",
+    "isConnected": true,
+    "accountName": "Safe Era Bot Master",
+    "channelName": "@SafeEraAlerts",
+    "lastPublish": "2026-12-15T05:40:45.049Z",
+    "lastError": null,
+    "credentials": {
+      "botToken": "719283401:AAH_safe_era_bot_token_secure",
+      "chatId": "@SafeEraAlerts"
+    },
+    "updatedAt": "2026-12-15T09:40:45.049Z"
+  },
+  {
+    "channelId": "youtube",
+    "name": "YouTube Video & Podcast Channel",
+    "category": "social",
+    "isConnected": true,
+    "accountName": "Safe Era Media Hub",
+    "channelName": "Safe Era Safety TV",
+    "lastPublish": "2026-12-14T21:40:45.049Z",
+    "lastError": null,
+    "credentials": {
+      "apiKey": "AIza_safe_era_yt_api_key_secure",
+      "channelId": "UC_SafeEraVideoHub2026"
+    },
+    "updatedAt": "2026-12-15T09:40:45.049Z"
+  },
+  {
+    "channelId": "spotify",
+    "name": "Spotify Podcasts RSS Feed",
+    "category": "rss",
+    "isConnected": true,
+    "accountName": "Safe Era Podcaster",
+    "channelName": "Safe Era Safety Leadership",
+    "lastPublish": "2026-12-14T09:40:45.049Z",
+    "lastError": null,
+    "credentials": {
+      "rssUrl": "https://safe-era.com/podcast/rss.xml"
+    },
+    "updatedAt": "2026-12-15T09:40:45.049Z"
+  },
+  {
+    "channelId": "apple_podcasts",
+    "name": "Apple Podcasts RSS Feed",
+    "category": "rss",
+    "isConnected": true,
+    "accountName": "Safe Era Apple Connect",
+    "channelName": "Safe Era Safety Leadership Pod",
+    "lastPublish": "2026-12-14T09:40:45.049Z",
+    "lastError": null,
+    "credentials": {
+      "rssUrl": "https://safe-era.com/podcast/rss.xml"
+    },
+    "updatedAt": "2026-12-15T09:40:45.049Z"
+  },
+  {
+    "channelId": "amazon_music",
+    "name": "Amazon Music Podcasts RSS",
+    "category": "rss",
+    "isConnected": false,
+    "accountName": "Not Connected",
+    "channelName": "Not Connected",
+    "lastPublish": "Never",
+    "lastError": "Authentication token expired or not provisioned",
+    "credentials": {
+      "rssUrl": "https://safe-era.com/podcast/rss.xml"
+    },
+    "updatedAt": "2026-12-10T09:40:45.049Z"
+  },
+  {
+    "channelId": "podcast_index",
+    "name": "Podcast Index Open RSS Registry",
+    "category": "rss",
+    "isConnected": true,
+    "accountName": "Safe Era Publisher",
+    "channelName": "Safe Era Global Index Feed",
+    "lastPublish": "2026-12-13T09:40:45.049Z",
+    "lastError": null,
+    "credentials": {
+      "apiKey": "pi_key_safe_era_registry_091",
+      "rssUrl": "https://safe-era.com/podcast/rss.xml"
+    },
+    "updatedAt": "2026-12-15T09:40:45.049Z"
+  }
+]

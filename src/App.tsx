@@ -119,6 +119,7 @@ import VideoCenterPage from './pages/VideoCenterPage';
 import VideoPlayerPage from './pages/VideoPlayerPage';
 import AdminVideoStudioPage from './pages/AdminVideoStudioPage';
 import NewsFeedPage from './pages/NewsFeedPage';
+import { AdminPublisherSettingsPage } from './pages/AdminPublisherSettingsPage';
 import { PlatformNavigation } from './components/PlatformNavigation';
 import type { ActiveSectionView, AppLang } from './i18n/types';
 import { UI_STRINGS } from './i18n/ui';
@@ -1413,6 +1414,7 @@ export default function App() {
   const videoCenterRouteMatch = routePath.match(/^\/video-center\/?$/);
   const newsFeedRouteMatch = routePath.match(/^\/news(?:\/([a-zA-Z0-9_\-]+))?\/?$/);
   const testDataRouteMatch = routePath.match(/^\/admin\/test-data\/?$/);
+  const publisherSettingsRouteMatch = routePath.match(/^\/admin\/publisher-settings\/?$/);
   const careerProfileRouteMatch = routePath.match(/^\/career-profile(?:\/([a-zA-Z0-9_\-]+))?\/?$/);
   const careersHubRouteMatch = routePath.match(/^\/careers\/?$/);
   const talentPoolRouteMatch = routePath.match(/^\/talent\/?$/);
@@ -1433,6 +1435,10 @@ export default function App() {
 
   if (contentCenterRouteMatch) {
     return <AdminContentCenterPage user={user} onNavigate={navigateToPath} />;
+  }
+
+  if (publisherSettingsRouteMatch) {
+    return <AdminPublisherSettingsPage user={user} onNavigate={navigateToPath} />;
   }
 
   if (templateLibraryRouteMatch) {

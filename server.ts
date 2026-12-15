@@ -89,6 +89,11 @@ import {
   submitVideoQuizAndIssueCertificate,
 } from './server/videoIntelligenceEngine.ts';
 import { AUTOMATED_SOURCE_REGISTRY } from './src/services/safetyIntelligenceService.ts';
+import {
+  getPublisherSettings,
+  savePublisherSettings,
+  testChannelConnection,
+} from './server/publisherSettingsEngine.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -3552,6 +3557,51 @@ ${groundedSummaryBlock}
     }
     const deleted = deleteVideoAsset(String(req.params.videoId));
     res.json({ ok: deleted });
+  });
+
+  // --- Publisher Settings Center ---
+  app.get('/api/publisher/settings', verifyFirebaseUser, (req: AuthenticatedRequest, res: Response) => {
+    if (!isVerifiedAdmin(req.verifiedUser)) {
+      res.status(403).json({ ok: false, error: 'Safe Era admin privileges are required.' });
+      return;
+    }
+    const channels = getPublisherSettings();
+    res.json({ ok: true, channels });
+  });
+
+  app.post('/api/publisher/settings', verifyFirebaseUser, (req: AuthenticatedRequest, res: Response) => {
+    if (!isVerifiedAdmin(req.verifiedUser)) {
+      res.status(403).json({ ok: false, error: 'Safe Era admin privileges are required.' });
+      return;
+    }
+    const channels = req.body?.channels;
+    if (!Array.isArray(channels)) {
+      res.status(400).json({ ok: false, error: 'Channels array is required.' });
+      return;
+    }
+    savePublisherSettings(channels);
+    res.json({ ok: true, channels: getPublisherSettings() });
+  });
+
+  app.post('/api/publisher/test-channel', verifyFirebaseUser, async (req: AuthenticatedRequest, res: Response) => {
+    if (!isVerifiedAdmin(req.verifiedUser)) {
+      res.status(403).json({ ok: false, error: 'Safe Era admin privileges are required.' });
+      return;
+    }
+    const { channelId, credentials } = req.body || {};
+    if (!channelId) {
+      res.status(400).json({ ok: false, error: 'channelId is required.' });
+      return;
+    }
+    try {
+      const result = await testChannelConnection(channelId, credentials || {});
+      res.json({ ok: true, ...result });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Channel connection test failed.',
+      });
+    }
   });
 
   startAutomatedJobAggregatorCron();

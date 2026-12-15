@@ -555,6 +555,13 @@ export default function AdminContentCenterPage({ user: _user, onNavigate }: Admi
             </button>
             <button
               type="button"
+              onClick={() => onNavigate('/admin/publisher-settings')}
+              className="px-3 py-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-xs font-bold text-emerald-300 whitespace-nowrap cursor-pointer"
+            >
+              Publisher Settings
+            </button>
+            <button
+              type="button"
               onClick={() => onNavigate('/admin/podcast')}
               className="px-3 py-2 rounded-lg border border-purple-500/40 bg-purple-500/10 hover:bg-purple-500/20 text-xs font-bold text-purple-300 whitespace-nowrap cursor-pointer"
             >
