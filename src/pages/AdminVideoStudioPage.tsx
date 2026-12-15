@@ -298,10 +298,10 @@ export default function AdminVideoStudioPage({
             </button>
             <button
               type="button"
-              onClick={() => onNavigate('/admin/content-center')}
-              className="hover:text-white hover:underline whitespace-nowrap cursor-pointer"
+              onClick={() => onNavigate('/admin/publisher-settings')}
+              className="hover:text-white hover:underline whitespace-nowrap text-emerald-300 cursor-pointer"
             >
-              Content Center
+              Publisher Settings
             </button>
             <a
               href="/podcast/rss.xml"

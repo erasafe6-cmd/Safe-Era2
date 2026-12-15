@@ -314,10 +314,10 @@ export default function AdminPodcastPage({ user: _user, onNavigate }: AdminPodca
             </button>
             <button
               type="button"
-              onClick={() => onNavigate('/podcast')}
-              className="hover:text-white hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+              onClick={() => onNavigate('/admin/publisher-settings')}
+              className="hover:text-white hover:underline whitespace-nowrap shrink-0 text-emerald-300 cursor-pointer"
             >
-              Public Hub
+              Publisher Settings
             </button>
             <a
               href="/podcast/rss.xml"
