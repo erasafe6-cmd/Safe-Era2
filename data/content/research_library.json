@@ -1,0 +1,742 @@
+[
+  {
+    "researchId": "res_hse_crane_wind_01",
+    "inputMethod": "Investigation Report",
+    "contentType": "Investigation Report",
+    "sourceUrl": "https://www.hse.gov.uk/work-at-height/",
+    "rawExcerpt": "Technical investigation study examining out-of-service crane weathervaning procedures, wind-speed telemetry interlocks, and lifting plan hold points.",
+    "extracted": {
+      "title": "Tower Crane Weather Vane & Slewing Brake Control Review in High-Wind Corridors",
+      "titleAr": "مراجعة ضوابط مكابح دوران الأوناش البرجية في ممرات الرياح العالية",
+      "summary": "Technical investigation study examining out-of-service crane weathervaning procedures, wind-speed telemetry interlocks, and lifting plan hold points.",
+      "summaryAr": "دراسة فنية تبحث إجراءات ترك الونش حراً مع الرياح بعد انتهاء الوردية، وأجهزة قياس سرعة الرياح، ونقاط التوقف في خطط الرفع.",
+      "country": "UAE",
+      "industry": "Construction",
+      "category": "Investigation Report",
+      "date": "2026-12-15",
+      "organization": "UK HSE / GCC Lift Technical Reference"
+    },
+    "analysis": {
+      "riskFactors": [
+        "Construction high-consequence hazard exposure",
+        "Verification hold-point bypass"
+      ],
+      "contributingFactors": [
+        "Shift handover communication variability",
+        "Multi-contractor coordination complexity"
+      ],
+      "immediateCauses": [
+        "Slewing brake left engaged or wind-speed warning threshold bypassed during shift handover"
+      ],
+      "rootCauses": [
+        "Absence of automated anemometer pre-shift calibration audit and weathervaning verification log"
+      ],
+      "systemFailures": [
+        "Absence of digital pre-start verification gate"
+      ],
+      "controlFailures": [
+        "Engineering interlock inspection cadence gap"
+      ],
+      "humanFactors": [
+        "Time pressure during peak operational windows"
+      ],
+      "managementFactors": [
+        "Audit close-out tracking consistency"
+      ],
+      "rootCauseCategories": [
+        "Equipment Failure",
+        "Procedural Failure",
+        "Maintenance Failure"
+      ]
+    },
+    "lessonsEngine": {
+      "lessonsLearned": [
+        "Leave tower cranes in free-slew out-of-service mode outside active lifting windows per OEM limits",
+        "Pair anemometer telemetry with independent daily crane operator handover sign-off"
+      ],
+      "preventiveActions": [
+        "Calibrate mast-head wind sensors quarterly and verify audible cab alarms at 70% cutoff threshold",
+        "Enforce Appointed Person critical lift stop-work authority when gust velocities exceed plan limits"
+      ],
+      "recommendedControls": [
+        "Calibrate mast-head wind sensors quarterly and verify audible cab alarms at 70% cutoff threshold",
+        "Enforce Appointed Person critical lift stop-work authority when gust velocities exceed plan limits"
+      ],
+      "trainingRecommendations": [
+        "Complete دبلوم تطبيقات السلامة المهنية المتقدمة OSHA & ISO 45001"
+      ],
+      "awarenessRecommendations": [
+        "Deliver 15-minute bilingual crew toolbox briefing prior to task authorization"
+      ],
+      "policyImprovements": [
+        "Integrate digital PTW and verified helmet sticker validation into site entry workflows"
+      ],
+      "managementRecommendations": [
+        "Review leading hazard indicators weekly during leadership HSE walkdowns"
+      ]
+    },
+    "knowledgeEnrichment": {
+      "linkedCourses": [
+        {
+          "id": "ac-1",
+          "title": "دبلوم تطبيقات السلامة المهنية المتقدمة OSHA & ISO 45001",
+          "route": "/#catalog"
+        },
+        {
+          "id": "ac-3",
+          "title": "تقييم المخاطر الكيميائية ومناولة المواد الخطرة HAZMAT & COSHH",
+          "route": "/#catalog"
+        },
+        {
+          "id": "fp-3",
+          "title": "الحلقة ٣: العمل على المرتفعات وفحص السقالات بأمان",
+          "route": "/#catalog"
+        }
+      ],
+      "linkedStickers": [
+        {
+          "key": "iso-45001-internal-auditor",
+          "code": "ISO-45",
+          "name": "ISO 45001 Internal Auditor"
+        },
+        {
+          "key": "chemical-safety",
+          "code": "CHM-01",
+          "name": "Chemical Safety"
+        },
+        {
+          "key": "working-at-height",
+          "code": "WAH-01",
+          "name": "Working At Height"
+        }
+      ],
+      "helmetCompetencies": [
+        "ISO 45001 Auditing & Site HSE Governance",
+        "HAZMAT Containment & Environmental Risk Control",
+        "Fall Protection & Elevated Work Inspection"
+      ],
+      "recommendedLearningPaths": [
+        "Certified Safety Lead & ISO 45001 Auditor Track",
+        "Chemical & Environmental Process Safety Track",
+        "Construction & Heavy Operations Field Safety Track"
+      ],
+      "careerPaths": [
+        "Site HSE Officer",
+        "Rigging & Working-at-Height Supervisor",
+        "EPC HSE Manager"
+      ],
+      "relatedStandards": [
+        {
+          "code": "OSHA 1926 CFR",
+          "title": "OSHA 1926 CFR — مواصفة أوشا للإنشاءات والتشييد",
+          "route": "/#standards"
+        },
+        {
+          "code": "OSHA 1910 CFR",
+          "title": "OSHA 1910 CFR — مواصفة أوشا للصناعات العامة",
+          "route": "/#standards"
+        }
+      ]
+    },
+    "outputs": {
+      "executiveSummary": "Tower Crane Weather Vane & Slewing Brake Control Review in High-Wind Corridors: Technical investigation study examining out-of-service crane weathervaning procedures, wind-speed telemetry interlocks, and lifting plan hold points. Key focus: Leave tower cranes in free-slew out-of-service mode outside active lifting windows per OEM limits.",
+      "professionalArticle": "Tower Crane Weather Vane & Slewing Brake Control Review in High-Wind Corridors\n\nTechnical investigation study examining out-of-service crane weathervaning procedures, wind-speed telemetry interlocks, and lifting plan hold points.\n\nRoot Causes:\n- Absence of automated anemometer pre-shift calibration audit and weathervaning verification log\n\nRecommended Controls:\n- Calibrate mast-head wind sensors quarterly and verify audible cab alarms at 70% cutoff threshold\n- Enforce Appointed Person critical lift stop-work authority when gust velocities exceed plan limits",
+      "arabicArticle": "مراجعة ضوابط مكابح دوران الأوناش البرجية في ممرات الرياح العالية\n\nدراسة فنية تبحث إجراءات ترك الونش حراً مع الرياح بعد انتهاء الوردية، وأجهزة قياس سرعة الرياح، ونقاط التوقف في خطط الرفع.\n\nالدروس المستفادة:\n- Leave tower cranes in free-slew out-of-service mode outside active lifting windows per OEM limits\n- Pair anemometer telemetry with independent daily crane operator handover sign-off",
+      "englishArticle": "Tower Crane Weather Vane & Slewing Brake Control Review in High-Wind Corridors\n\nTechnical investigation study examining out-of-service crane weathervaning procedures, wind-speed telemetry interlocks, and lifting plan hold points.\n\nLessons Learned:\n- Leave tower cranes in free-slew out-of-service mode outside active lifting windows per OEM limits\n- Pair anemometer telemetry with independent daily crane operator handover sign-off\n\nRecommended Controls:\n- Calibrate mast-head wind sensors quarterly and verify audible cab alarms at 70% cutoff threshold\n- Enforce Appointed Person critical lift stop-work authority when gust velocities exceed plan limits",
+      "safetyAlertVersion": "SAFETY ADVISORY (Construction): Technical investigation study examining out-of-service crane weathervaning procedures, wind-speed telemetry interlocks, and lifting plan hold points. Immediate Control: Calibrate mast-head wind sensors quarterly and verify audible cab alarms at 70% cutoff threshold",
+      "facebookTeaser": "Safety Briefing: Tower Crane Weather Vane & Slewing Brake Control Review in High-Wind Corridors\nInvestigation identified key contributing factors and preventive engineering controls.\nRead Full Investigation: https://safe-era.com/research?utm_source=facebook&utm_medium=social&utm_campaign=investigation_report&utm_content=res_hse_crane_wind_01",
+      "linkedInPostVersion": "HSE Technical Insight: Tower Crane Weather Vane & Slewing Brake Control Review in High-Wind Corridors\n\nTechnical investigation study examining out-of-service crane weathervaning procedures, wind-speed telemetry interlocks, and lifting plan hold points.\n\nExplore Safe Era Research Library: https://safe-era.com/research",
+      "newsletterVersion": "This week in Safe Era Safety Research: Tower Crane Weather Vane & Slewing Brake Control Review in High-Wind Corridors. Technical investigation study examining out-of-service crane weathervaning procedures, wind-speed telemetry interlocks, and lifting plan hold points."
+    },
+    "sourceValidation": {
+      "tier": "Verified",
+      "domain": "www.hse.gov.uk",
+      "score": 97,
+      "notes": "Official government occupational safety agency or accredited standards authority."
+    },
+    "qualityCheck": {
+      "educationalOnly": true,
+      "nonGraphic": true,
+      "nonSensational": true,
+      "nonPolitical": true,
+      "score": 96
+    },
+    "facebookTeaserPreview": {
+      "mode": "teaser",
+      "language": "bilingual",
+      "headline": "Safety Briefing: Tower Crane Weather Vane & Slewing Brake Control Review in High-Wind Corridors",
+      "headlineAr": "ملخص توعوي لحادث سلامة: مراجعة ضوابط مكابح دوران الأوناش البرجية في ممرات الرياح العالية",
+      "summary": "Technical investigation study examining out-of-service crane weathervaning procedures, wind-speed telemetry interlocks, and lifting plan hold points.",
+      "summaryAr": "دراسة فنية تبحث إجراءات ترك الونش حراً مع الرياح بعد انتهاء الوردية، وأجهزة قياس سرعة الرياح، ونقاط التوقف في خطط الرفع.",
+      "keyTakeaway": "Non-graphic executive digest focused on root causes and preventive controls on Safe Era.",
+      "curiosityTrigger": "Investigation identified key contributing factors and preventive engineering controls.",
+      "ctaLabel": "Read Full Investigation",
+      "ctaLabelAr": "اقرأ التحليل والدروس المستفادة",
+      "hashtags": [
+        "#SafetyLessons",
+        "#RootCauseAnalysis",
+        "#ZeroIncidents",
+        "#دروس_السلامة",
+        "#الوقاية_من_الحوادث"
+      ],
+      "canonicalUrl": "https://safe-era.com/research",
+      "trackingUrl": "https://safe-era.com/research?utm_source=facebook&utm_medium=social&utm_campaign=investigation_report&utm_content=res_hse_crane_wind_01",
+      "utm": {
+        "source": "facebook",
+        "medium": "social",
+        "campaign": "investigation_report",
+        "content": "res_hse_crane_wind_01"
+      }
+    },
+    "views": 42,
+    "createdAt": "2026-12-15T07:44:53.889Z",
+    "updatedAt": "2026-12-15T07:44:53.889Z"
+  },
+  {
+    "researchId": "res_osha_loto_energy_02",
+    "inputMethod": "Standard Update",
+    "contentType": "OSHA Update",
+    "sourceUrl": "https://www.osha.gov/control-hazardous-energy",
+    "rawExcerpt": "Regulatory research study analyzing machine servicing near-misses linked to residual pneumatic actuators and single-lock group isolation gaps.",
+    "extracted": {
+      "title": "Hazardous Energy Isolation (LOTO) & Stored Pneumatic Pressure Control Analysis",
+      "titleAr": "تحليل ضوابط عزل الطاقة الخطرة LOTO والطاقة الهوائية المخزنة",
+      "summary": "Regulatory research study analyzing machine servicing near-misses linked to residual pneumatic actuators and single-lock group isolation gaps.",
+      "summaryAr": "دراسة تنظيمية تحلل حوادث وشيكة أثناء صيانة خطوط الإنتاج بسبب الطاقة الهوائية المتبقية وثغرات أقفال المجموعة الواحدة.",
+      "country": "Saudi Arabia",
+      "industry": "Manufacturing",
+      "category": "OSHA Update",
+      "date": "2026-12-15",
+      "organization": "US OSHA 1910.147 Technical Bulletin"
+    },
+    "analysis": {
+      "riskFactors": [
+        "Manufacturing high-consequence hazard exposure",
+        "Verification hold-point bypass"
+      ],
+      "contributingFactors": [
+        "Shift handover communication variability",
+        "Multi-contractor coordination complexity"
+      ],
+      "immediateCauses": [
+        "Clearing material jam without bleeding downstream pneumatic accumulators and verifying zero energy"
+      ],
+      "rootCauses": [
+        "Missing machine-specific energy isolation placard and annual observed LOTO audit cycle"
+      ],
+      "systemFailures": [
+        "Absence of digital pre-start verification gate"
+      ],
+      "controlFailures": [
+        "Engineering interlock inspection cadence gap"
+      ],
+      "humanFactors": [
+        "Time pressure during peak operational windows"
+      ],
+      "managementFactors": [
+        "Audit close-out tracking consistency"
+      ],
+      "rootCauseCategories": [
+        "Procedural Failure",
+        "Training Deficiency",
+        "Communication Failure"
+      ]
+    },
+    "lessonsEngine": {
+      "lessonsLearned": [
+        "Every authorized technician entering a guarded zone must apply a personal lock on a group lockbox",
+        "Zero-energy verification (Try-Step) must test both primary electrical and secondary stored energy"
+      ],
+      "preventiveActions": [
+        "Install lockable pressure-dump manifolds and transparent isolation schematics at every line entry",
+        "Audit 100% of machine-specific LOTO procedures annually with observed field simulations"
+      ],
+      "recommendedControls": [
+        "Install lockable pressure-dump manifolds and transparent isolation schematics at every line entry",
+        "Audit 100% of machine-specific LOTO procedures annually with observed field simulations"
+      ],
+      "trainingRecommendations": [
+        "Complete دبلوم تطبيقات السلامة المهنية المتقدمة OSHA & ISO 45001"
+      ],
+      "awarenessRecommendations": [
+        "Deliver 15-minute bilingual crew toolbox briefing prior to task authorization"
+      ],
+      "policyImprovements": [
+        "Integrate digital PTW and verified helmet sticker validation into site entry workflows"
+      ],
+      "managementRecommendations": [
+        "Review leading hazard indicators weekly during leadership HSE walkdowns"
+      ]
+    },
+    "knowledgeEnrichment": {
+      "linkedCourses": [
+        {
+          "id": "ac-1",
+          "title": "دبلوم تطبيقات السلامة المهنية المتقدمة OSHA & ISO 45001",
+          "route": "/#catalog"
+        },
+        {
+          "id": "pp-1",
+          "title": "الحلقة المعمقة ١: نظام تصاريح العمل PTW وعزل الطاقة LOTO",
+          "route": "/#catalog"
+        }
+      ],
+      "linkedStickers": [
+        {
+          "key": "iso-45001-internal-auditor",
+          "code": "ISO-45",
+          "name": "ISO 45001 Internal Auditor"
+        },
+        {
+          "key": "electrical-safety",
+          "code": "ES-01",
+          "name": "Electrical Safety"
+        }
+      ],
+      "helmetCompetencies": [
+        "ISO 45001 Auditing & Site HSE Governance",
+        "Permit-to-Work & Zero-Energy LOTO Isolation"
+      ],
+      "recommendedLearningPaths": [
+        "Certified Safety Lead & ISO 45001 Auditor Track",
+        "Industrial Plant & Energy Isolation Track"
+      ],
+      "careerPaths": [
+        "Plant Safety Specialist",
+        "LOTO & Machine Guarding Auditor",
+        "Operations HSE Lead"
+      ],
+      "relatedStandards": [
+        {
+          "code": "OSHA 1926 CFR",
+          "title": "OSHA 1926 CFR — مواصفة أوشا للإنشاءات والتشييد",
+          "route": "/#standards"
+        },
+        {
+          "code": "OSHA 1910 CFR",
+          "title": "OSHA 1910 CFR — مواصفة أوشا للصناعات العامة",
+          "route": "/#standards"
+        }
+      ]
+    },
+    "outputs": {
+      "executiveSummary": "Hazardous Energy Isolation (LOTO) & Stored Pneumatic Pressure Control Analysis: Regulatory research study analyzing machine servicing near-misses linked to residual pneumatic actuators and single-lock group isolation gaps. Key focus: Every authorized technician entering a guarded zone must apply a personal lock on a group lockbox.",
+      "professionalArticle": "Hazardous Energy Isolation (LOTO) & Stored Pneumatic Pressure Control Analysis\n\nRegulatory research study analyzing machine servicing near-misses linked to residual pneumatic actuators and single-lock group isolation gaps.\n\nRoot Causes:\n- Missing machine-specific energy isolation placard and annual observed LOTO audit cycle\n\nRecommended Controls:\n- Install lockable pressure-dump manifolds and transparent isolation schematics at every line entry\n- Audit 100% of machine-specific LOTO procedures annually with observed field simulations",
+      "arabicArticle": "تحليل ضوابط عزل الطاقة الخطرة LOTO والطاقة الهوائية المخزنة\n\nدراسة تنظيمية تحلل حوادث وشيكة أثناء صيانة خطوط الإنتاج بسبب الطاقة الهوائية المتبقية وثغرات أقفال المجموعة الواحدة.\n\nالدروس المستفادة:\n- Every authorized technician entering a guarded zone must apply a personal lock on a group lockbox\n- Zero-energy verification (Try-Step) must test both primary electrical and secondary stored energy",
+      "englishArticle": "Hazardous Energy Isolation (LOTO) & Stored Pneumatic Pressure Control Analysis\n\nRegulatory research study analyzing machine servicing near-misses linked to residual pneumatic actuators and single-lock group isolation gaps.\n\nLessons Learned:\n- Every authorized technician entering a guarded zone must apply a personal lock on a group lockbox\n- Zero-energy verification (Try-Step) must test both primary electrical and secondary stored energy\n\nRecommended Controls:\n- Install lockable pressure-dump manifolds and transparent isolation schematics at every line entry\n- Audit 100% of machine-specific LOTO procedures annually with observed field simulations",
+      "safetyAlertVersion": "SAFETY ADVISORY (Manufacturing): Regulatory research study analyzing machine servicing near-misses linked to residual pneumatic actuators and single-lock group isolation gaps. Immediate Control: Install lockable pressure-dump manifolds and transparent isolation schematics at every line entry",
+      "facebookTeaser": "Hazardous Energy Isolation (LOTO) & Stored Pneumatic Pressure Control Analysis\nExplore full technical breakdown and linked Safe Era training.\nRead Full Report: https://safe-era.com/research?utm_source=facebook&utm_medium=social&utm_campaign=osha_update&utm_content=res_osha_loto_energy_02",
+      "linkedInPostVersion": "HSE Technical Insight: Hazardous Energy Isolation (LOTO) & Stored Pneumatic Pressure Control Analysis\n\nRegulatory research study analyzing machine servicing near-misses linked to residual pneumatic actuators and single-lock group isolation gaps.\n\nExplore Safe Era Research Library: https://safe-era.com/research",
+      "newsletterVersion": "This week in Safe Era Safety Research: Hazardous Energy Isolation (LOTO) & Stored Pneumatic Pressure Control Analysis. Regulatory research study analyzing machine servicing near-misses linked to residual pneumatic actuators and single-lock group isolation gaps."
+    },
+    "sourceValidation": {
+      "tier": "Verified",
+      "domain": "www.osha.gov",
+      "score": 97,
+      "notes": "Official government occupational safety agency or accredited standards authority."
+    },
+    "qualityCheck": {
+      "educationalOnly": true,
+      "nonGraphic": true,
+      "nonSensational": true,
+      "nonPolitical": true,
+      "score": 96
+    },
+    "facebookTeaserPreview": {
+      "mode": "teaser",
+      "language": "bilingual",
+      "headline": "Hazardous Energy Isolation (LOTO) & Stored Pneumatic Pressure Control Analysis",
+      "headlineAr": "تحليل ضوابط عزل الطاقة الخطرة LOTO والطاقة الهوائية المخزنة",
+      "summary": "Regulatory research study analyzing machine servicing near-misses linked to residual pneumatic actuators and single-lock group isolation gaps.",
+      "summaryAr": "دراسة تنظيمية تحلل حوادث وشيكة أثناء صيانة خطوط الإنتاج بسبب الطاقة الهوائية المتبقية وثغرات أقفال المجموعة الواحدة.",
+      "keyTakeaway": "Non-graphic executive digest focused on root causes and preventive controls on Safe Era.",
+      "curiosityTrigger": "Explore full technical breakdown and linked Safe Era training.",
+      "ctaLabel": "Read Full Report",
+      "ctaLabelAr": "اقرأ التقرير على المنصة",
+      "hashtags": [
+        "#SafeEra",
+        "#HSE",
+        "#SafetyIntelligence",
+        "#السلامة_المهنية"
+      ],
+      "canonicalUrl": "https://safe-era.com/research",
+      "trackingUrl": "https://safe-era.com/research?utm_source=facebook&utm_medium=social&utm_campaign=osha_update&utm_content=res_osha_loto_energy_02",
+      "utm": {
+        "source": "facebook",
+        "medium": "social",
+        "campaign": "osha_update",
+        "content": "res_osha_loto_energy_02"
+      }
+    },
+    "views": 42,
+    "createdAt": "2026-12-15T07:44:53.889Z",
+    "updatedAt": "2026-12-15T07:44:53.889Z"
+  },
+  {
+    "researchId": "res_iso45001_contractor_03",
+    "inputMethod": "Standard Update",
+    "contentType": "ISO Update",
+    "sourceUrl": "https://www.iso.org/standard/63787.html",
+    "rawExcerpt": "Standards intelligence review detailing Clause 8.1.4 procurement controls, contractor competency verification, and joint daily site walkdowns.",
+    "extracted": {
+      "title": "ISO 45001 Contractor Pre-Qualification & Permit-to-Work Governance Framework",
+      "titleAr": "إطار تأهيل المقاولين وحوكمة تصاريح العمل وفق معيار ISO 45001",
+      "summary": "Standards intelligence review detailing Clause 8.1.4 procurement controls, contractor competency verification, and joint daily site walkdowns.",
+      "summaryAr": "مراجعة معيارية تفصّل ضوابط البند 8.1.4 لتأهيل المقاولين والتحقق من الكفاءات الميدانية وجولات التفتيش المشتركة.",
+      "country": "Egypt",
+      "industry": "Oil & Gas",
+      "category": "ISO Update",
+      "date": "2026-12-15",
+      "organization": "ISO Technical Committee 283"
+    },
+    "analysis": {
+      "riskFactors": [
+        "Oil & Gas high-consequence hazard exposure",
+        "Verification hold-point bypass"
+      ],
+      "contributingFactors": [
+        "Shift handover communication variability",
+        "Multi-contractor coordination complexity"
+      ],
+      "immediateCauses": [
+        "Sub-tier contractor crews mobilizing to live process areas prior to competency induction verification"
+      ],
+      "rootCauses": [
+        "Fragmented contractor pre-qualification scorecard without verified digital passport validation"
+      ],
+      "systemFailures": [
+        "Absence of digital pre-start verification gate"
+      ],
+      "controlFailures": [
+        "Engineering interlock inspection cadence gap"
+      ],
+      "humanFactors": [
+        "Time pressure during peak operational windows"
+      ],
+      "managementFactors": [
+        "Audit close-out tracking consistency"
+      ],
+      "rootCauseCategories": [
+        "Management Failure",
+        "Poor Planning",
+        "Communication Failure"
+      ]
+    },
+    "lessonsEngine": {
+      "lessonsLearned": [
+        "Link site gate access and PTW issuance directly to verified worker safety training and stickers",
+        "Conduct joint principal-contractor risk reviews before non-routine maintenance shutdowns"
+      ],
+      "preventiveActions": [
+        "Verify contractor Safe Era Helmet Passport & ISO 45001 compliance scores prior to mobilization",
+        "Standardize bilingual toolbox talks and stop-work escalation across all subcontractor tiers"
+      ],
+      "recommendedControls": [
+        "Verify contractor Safe Era Helmet Passport & ISO 45001 compliance scores prior to mobilization",
+        "Standardize bilingual toolbox talks and stop-work escalation across all subcontractor tiers"
+      ],
+      "trainingRecommendations": [
+        "Complete دبلوم تطبيقات السلامة المهنية المتقدمة OSHA & ISO 45001"
+      ],
+      "awarenessRecommendations": [
+        "Deliver 15-minute bilingual crew toolbox briefing prior to task authorization"
+      ],
+      "policyImprovements": [
+        "Integrate digital PTW and verified helmet sticker validation into site entry workflows"
+      ],
+      "managementRecommendations": [
+        "Review leading hazard indicators weekly during leadership HSE walkdowns"
+      ]
+    },
+    "knowledgeEnrichment": {
+      "linkedCourses": [
+        {
+          "id": "ac-1",
+          "title": "دبلوم تطبيقات السلامة المهنية المتقدمة OSHA & ISO 45001",
+          "route": "/#catalog"
+        },
+        {
+          "id": "ac-3",
+          "title": "تقييم المخاطر الكيميائية ومناولة المواد الخطرة HAZMAT & COSHH",
+          "route": "/#catalog"
+        }
+      ],
+      "linkedStickers": [
+        {
+          "key": "iso-45001-internal-auditor",
+          "code": "ISO-45",
+          "name": "ISO 45001 Internal Auditor"
+        },
+        {
+          "key": "chemical-safety",
+          "code": "CHM-01",
+          "name": "Chemical Safety"
+        }
+      ],
+      "helmetCompetencies": [
+        "ISO 45001 Auditing & Site HSE Governance",
+        "HAZMAT Containment & Environmental Risk Control"
+      ],
+      "recommendedLearningPaths": [
+        "Certified Safety Lead & ISO 45001 Auditor Track",
+        "Chemical & Environmental Process Safety Track"
+      ],
+      "careerPaths": [
+        "Permit-to-Work Coordinator",
+        "Process Safety Engineer",
+        "Corporate HSE Director"
+      ],
+      "relatedStandards": [
+        {
+          "code": "ISO 45001",
+          "title": "ISO 45001 — نظام إدارة السلامة والصحة المهنية",
+          "route": "/#standards"
+        }
+      ]
+    },
+    "outputs": {
+      "executiveSummary": "ISO 45001 Contractor Pre-Qualification & Permit-to-Work Governance Framework: Standards intelligence review detailing Clause 8.1.4 procurement controls, contractor competency verification, and joint daily site walkdowns. Key focus: Link site gate access and PTW issuance directly to verified worker safety training and stickers.",
+      "professionalArticle": "ISO 45001 Contractor Pre-Qualification & Permit-to-Work Governance Framework\n\nStandards intelligence review detailing Clause 8.1.4 procurement controls, contractor competency verification, and joint daily site walkdowns.\n\nRoot Causes:\n- Fragmented contractor pre-qualification scorecard without verified digital passport validation\n\nRecommended Controls:\n- Verify contractor Safe Era Helmet Passport & ISO 45001 compliance scores prior to mobilization\n- Standardize bilingual toolbox talks and stop-work escalation across all subcontractor tiers",
+      "arabicArticle": "إطار تأهيل المقاولين وحوكمة تصاريح العمل وفق معيار ISO 45001\n\nمراجعة معيارية تفصّل ضوابط البند 8.1.4 لتأهيل المقاولين والتحقق من الكفاءات الميدانية وجولات التفتيش المشتركة.\n\nالدروس المستفادة:\n- Link site gate access and PTW issuance directly to verified worker safety training and stickers\n- Conduct joint principal-contractor risk reviews before non-routine maintenance shutdowns",
+      "englishArticle": "ISO 45001 Contractor Pre-Qualification & Permit-to-Work Governance Framework\n\nStandards intelligence review detailing Clause 8.1.4 procurement controls, contractor competency verification, and joint daily site walkdowns.\n\nLessons Learned:\n- Link site gate access and PTW issuance directly to verified worker safety training and stickers\n- Conduct joint principal-contractor risk reviews before non-routine maintenance shutdowns\n\nRecommended Controls:\n- Verify contractor Safe Era Helmet Passport & ISO 45001 compliance scores prior to mobilization\n- Standardize bilingual toolbox talks and stop-work escalation across all subcontractor tiers",
+      "safetyAlertVersion": "SAFETY ADVISORY (Oil & Gas): Standards intelligence review detailing Clause 8.1.4 procurement controls, contractor competency verification, and joint daily site walkdowns. Immediate Control: Verify contractor Safe Era Helmet Passport & ISO 45001 compliance scores prior to mobilization",
+      "facebookTeaser": "ISO 45001 Contractor Pre-Qualification & Permit-to-Work Governance Framework\nExplore full technical breakdown and linked Safe Era training.\nRead Full Report: https://safe-era.com/research?utm_source=facebook&utm_medium=social&utm_campaign=iso_update&utm_content=res_iso45001_contractor_03",
+      "linkedInPostVersion": "HSE Technical Insight: ISO 45001 Contractor Pre-Qualification & Permit-to-Work Governance Framework\n\nStandards intelligence review detailing Clause 8.1.4 procurement controls, contractor competency verification, and joint daily site walkdowns.\n\nExplore Safe Era Research Library: https://safe-era.com/research",
+      "newsletterVersion": "This week in Safe Era Safety Research: ISO 45001 Contractor Pre-Qualification & Permit-to-Work Governance Framework. Standards intelligence review detailing Clause 8.1.4 procurement controls, contractor competency verification, and joint daily site walkdowns."
+    },
+    "sourceValidation": {
+      "tier": "Verified",
+      "domain": "www.iso.org",
+      "score": 97,
+      "notes": "Official government occupational safety agency or accredited standards authority."
+    },
+    "qualityCheck": {
+      "educationalOnly": true,
+      "nonGraphic": true,
+      "nonSensational": true,
+      "nonPolitical": true,
+      "score": 96
+    },
+    "facebookTeaserPreview": {
+      "mode": "teaser",
+      "language": "bilingual",
+      "headline": "ISO 45001 Contractor Pre-Qualification & Permit-to-Work Governance Framework",
+      "headlineAr": "إطار تأهيل المقاولين وحوكمة تصاريح العمل وفق معيار ISO 45001",
+      "summary": "Standards intelligence review detailing Clause 8.1.4 procurement controls, contractor competency verification, and joint daily site walkdowns.",
+      "summaryAr": "مراجعة معيارية تفصّل ضوابط البند 8.1.4 لتأهيل المقاولين والتحقق من الكفاءات الميدانية وجولات التفتيش المشتركة.",
+      "keyTakeaway": "Non-graphic executive digest focused on root causes and preventive controls on Safe Era.",
+      "curiosityTrigger": "Explore full technical breakdown and linked Safe Era training.",
+      "ctaLabel": "Read Full Report",
+      "ctaLabelAr": "اقرأ التقرير على المنصة",
+      "hashtags": [
+        "#SafeEra",
+        "#HSE",
+        "#SafetyIntelligence",
+        "#السلامة_المهنية"
+      ],
+      "canonicalUrl": "https://safe-era.com/research",
+      "trackingUrl": "https://safe-era.com/research?utm_source=facebook&utm_medium=social&utm_campaign=iso_update&utm_content=res_iso45001_contractor_03",
+      "utm": {
+        "source": "facebook",
+        "medium": "social",
+        "campaign": "iso_update",
+        "content": "res_iso45001_contractor_03"
+      }
+    },
+    "views": 42,
+    "createdAt": "2026-12-15T07:44:53.889Z",
+    "updatedAt": "2026-12-15T07:44:53.889Z"
+  },
+  {
+    "researchId": "res_nfpa_warehouse_fire_04",
+    "inputMethod": "Research Paper",
+    "contentType": "NFPA Update",
+    "sourceUrl": "https://www.nfpa.org/codes-and-standards",
+    "rawExcerpt": "Technical research digest examining thermal runaway containment for electric forklifts and 18-inch sprinkler deflector clearance compliance.",
+    "extracted": {
+      "title": "High-Bay Logistics Fire Readiness: Lithium MHE Charging & Egress Clearance Study",
+      "titleAr": "جاهزية الحرائق في المستودعات اللوجستية: شحن بطاريات الليثيوم ومسارات الإخلاء",
+      "summary": "Technical research digest examining thermal runaway containment for electric forklifts and 18-inch sprinkler deflector clearance compliance.",
+      "summaryAr": "ملخص بحثي فني يتناول احتواء المخاطر الحرارية لمعدات المناولة الكهربائية والالتزام بمسافة الأمان أسفل مرشات الإطفاء.",
+      "country": "Qatar",
+      "industry": "Logistics",
+      "category": "NFPA Update",
+      "date": "2026-12-15",
+      "organization": "NFPA Life Safety & Storage Committee"
+    },
+    "analysis": {
+      "riskFactors": [
+        "Logistics high-consequence hazard exposure",
+        "Verification hold-point bypass"
+      ],
+      "contributingFactors": [
+        "Shift handover communication variability",
+        "Multi-contractor coordination complexity"
+      ],
+      "immediateCauses": [
+        "Palletized packaging stored directly adjacent to MHE charging banks within high-piled racking zones"
+      ],
+      "rootCauses": [
+        "Warehouse layout expansion lacking fire compartmentation review and thermal detection upgrade"
+      ],
+      "systemFailures": [
+        "Absence of digital pre-start verification gate"
+      ],
+      "controlFailures": [
+        "Engineering interlock inspection cadence gap"
+      ],
+      "humanFactors": [
+        "Time pressure during peak operational windows"
+      ],
+      "managementFactors": [
+        "Audit close-out tracking consistency"
+      ],
+      "rootCauseCategories": [
+        "Poor Planning",
+        "Environmental Factors",
+        "Maintenance Failure"
+      ]
+    },
+    "lessonsEngine": {
+      "lessonsLearned": [
+        "Segregate electric forklift charging bays in non-combustible zones with 3-meter perimeter clearance",
+        "Enforce rigid 450mm clearance beneath all ESFR/standard sprinkler heads across seasonal peaks"
+      ],
+      "preventiveActions": [
+        "Deploy early-warning infrared thermal cameras in battery charging bays tied to facility fire panel",
+        "Run quarterly unannounced multi-shift evacuation drills and weekly fire pump churn checks"
+      ],
+      "recommendedControls": [
+        "Deploy early-warning infrared thermal cameras in battery charging bays tied to facility fire panel",
+        "Run quarterly unannounced multi-shift evacuation drills and weekly fire pump churn checks"
+      ],
+      "trainingRecommendations": [
+        "Complete دبلوم تطبيقات السلامة المهنية المتقدمة OSHA & ISO 45001"
+      ],
+      "awarenessRecommendations": [
+        "Deliver 15-minute bilingual crew toolbox briefing prior to task authorization"
+      ],
+      "policyImprovements": [
+        "Integrate digital PTW and verified helmet sticker validation into site entry workflows"
+      ],
+      "managementRecommendations": [
+        "Review leading hazard indicators weekly during leadership HSE walkdowns"
+      ]
+    },
+    "knowledgeEnrichment": {
+      "linkedCourses": [
+        {
+          "id": "ac-1",
+          "title": "دبلوم تطبيقات السلامة المهنية المتقدمة OSHA & ISO 45001",
+          "route": "/#catalog"
+        },
+        {
+          "id": "ac-2",
+          "title": "هندسة الوقاية من الحرائق وخطط الطوارئ والإخلاء الصناعي",
+          "route": "/#catalog"
+        },
+        {
+          "id": "fp-3",
+          "title": "الحلقة ٣: العمل على المرتفعات وفحص السقالات بأمان",
+          "route": "/#catalog"
+        }
+      ],
+      "linkedStickers": [
+        {
+          "key": "iso-45001-internal-auditor",
+          "code": "ISO-45",
+          "name": "ISO 45001 Internal Auditor"
+        },
+        {
+          "key": "fire-safety",
+          "code": "FS-01",
+          "name": "Fire Safety"
+        },
+        {
+          "key": "working-at-height",
+          "code": "WAH-01",
+          "name": "Working At Height"
+        }
+      ],
+      "helmetCompetencies": [
+        "ISO 45001 Auditing & Site HSE Governance",
+        "Industrial Fire Prevention & Emergency Response",
+        "Fall Protection & Elevated Work Inspection"
+      ],
+      "recommendedLearningPaths": [
+        "Certified Safety Lead & ISO 45001 Auditor Track",
+        "Fire Protection & Emergency Readiness Specialist",
+        "Construction & Heavy Operations Field Safety Track"
+      ],
+      "careerPaths": [
+        "Warehouse Safety Officer",
+        "Fleet & Forklift Safety Lead",
+        "Supply Chain HSE Manager"
+      ],
+      "relatedStandards": [
+        {
+          "code": "OSHA 1926 CFR",
+          "title": "OSHA 1926 CFR — مواصفة أوشا للإنشاءات والتشييد",
+          "route": "/#standards"
+        },
+        {
+          "code": "OSHA 1910 CFR",
+          "title": "OSHA 1910 CFR — مواصفة أوشا للصناعات العامة",
+          "route": "/#standards"
+        }
+      ]
+    },
+    "outputs": {
+      "executiveSummary": "High-Bay Logistics Fire Readiness: Lithium MHE Charging & Egress Clearance Study: Technical research digest examining thermal runaway containment for electric forklifts and 18-inch sprinkler deflector clearance compliance. Key focus: Segregate electric forklift charging bays in non-combustible zones with 3-meter perimeter clearance.",
+      "professionalArticle": "High-Bay Logistics Fire Readiness: Lithium MHE Charging & Egress Clearance Study\n\nTechnical research digest examining thermal runaway containment for electric forklifts and 18-inch sprinkler deflector clearance compliance.\n\nRoot Causes:\n- Warehouse layout expansion lacking fire compartmentation review and thermal detection upgrade\n\nRecommended Controls:\n- Deploy early-warning infrared thermal cameras in battery charging bays tied to facility fire panel\n- Run quarterly unannounced multi-shift evacuation drills and weekly fire pump churn checks",
+      "arabicArticle": "جاهزية الحرائق في المستودعات اللوجستية: شحن بطاريات الليثيوم ومسارات الإخلاء\n\nملخص بحثي فني يتناول احتواء المخاطر الحرارية لمعدات المناولة الكهربائية والالتزام بمسافة الأمان أسفل مرشات الإطفاء.\n\nالدروس المستفادة:\n- Segregate electric forklift charging bays in non-combustible zones with 3-meter perimeter clearance\n- Enforce rigid 450mm clearance beneath all ESFR/standard sprinkler heads across seasonal peaks",
+      "englishArticle": "High-Bay Logistics Fire Readiness: Lithium MHE Charging & Egress Clearance Study\n\nTechnical research digest examining thermal runaway containment for electric forklifts and 18-inch sprinkler deflector clearance compliance.\n\nLessons Learned:\n- Segregate electric forklift charging bays in non-combustible zones with 3-meter perimeter clearance\n- Enforce rigid 450mm clearance beneath all ESFR/standard sprinkler heads across seasonal peaks\n\nRecommended Controls:\n- Deploy early-warning infrared thermal cameras in battery charging bays tied to facility fire panel\n- Run quarterly unannounced multi-shift evacuation drills and weekly fire pump churn checks",
+      "safetyAlertVersion": "SAFETY ADVISORY (Logistics): Technical research digest examining thermal runaway containment for electric forklifts and 18-inch sprinkler deflector clearance compliance. Immediate Control: Deploy early-warning infrared thermal cameras in battery charging bays tied to facility fire panel",
+      "facebookTeaser": "High-Bay Logistics Fire Readiness: Lithium MHE Charging & Egress Clearance Study\nExplore full technical breakdown and linked Safe Era training.\nRead Full Report: https://safe-era.com/research?utm_source=facebook&utm_medium=social&utm_campaign=nfpa_update&utm_content=res_nfpa_warehouse_fire_04",
+      "linkedInPostVersion": "HSE Technical Insight: High-Bay Logistics Fire Readiness: Lithium MHE Charging & Egress Clearance Study\n\nTechnical research digest examining thermal runaway containment for electric forklifts and 18-inch sprinkler deflector clearance compliance.\n\nExplore Safe Era Research Library: https://safe-era.com/research",
+      "newsletterVersion": "This week in Safe Era Safety Research: High-Bay Logistics Fire Readiness: Lithium MHE Charging & Egress Clearance Study. Technical research digest examining thermal runaway containment for electric forklifts and 18-inch sprinkler deflector clearance compliance."
+    },
+    "sourceValidation": {
+      "tier": "Verified",
+      "domain": "www.nfpa.org",
+      "score": 97,
+      "notes": "Official government occupational safety agency or accredited standards authority."
+    },
+    "qualityCheck": {
+      "educationalOnly": true,
+      "nonGraphic": true,
+      "nonSensational": true,
+      "nonPolitical": true,
+      "score": 96
+    },
+    "facebookTeaserPreview": {
+      "mode": "teaser",
+      "language": "bilingual",
+      "headline": "High-Bay Logistics Fire Readiness: Lithium MHE Charging & Egress Clearance Study",
+      "headlineAr": "جاهزية الحرائق في المستودعات اللوجستية: شحن بطاريات الليثيوم ومسارات الإخلاء",
+      "summary": "Technical research digest examining thermal runaway containment for electric forklifts and 18-inch sprinkler deflector clearance compliance.",
+      "summaryAr": "ملخص بحثي فني يتناول احتواء المخاطر الحرارية لمعدات المناولة الكهربائية والالتزام بمسافة الأمان أسفل مرشات الإطفاء.",
+      "keyTakeaway": "Non-graphic executive digest focused on root causes and preventive controls on Safe Era.",
+      "curiosityTrigger": "Explore full technical breakdown and linked Safe Era training.",
+      "ctaLabel": "Read Full Report",
+      "ctaLabelAr": "اقرأ التقرير على المنصة",
+      "hashtags": [
+        "#SafeEra",
+        "#HSE",
+        "#SafetyIntelligence",
+        "#السلامة_المهنية"
+      ],
+      "canonicalUrl": "https://safe-era.com/research",
+      "trackingUrl": "https://safe-era.com/research?utm_source=facebook&utm_medium=social&utm_campaign=nfpa_update&utm_content=res_nfpa_warehouse_fire_04",
+      "utm": {
+        "source": "facebook",
+        "medium": "social",
+        "campaign": "nfpa_update",
+        "content": "res_nfpa_warehouse_fire_04"
+      }
+    },
+    "views": 42,
+    "createdAt": "2026-12-15T07:44:53.889Z",
+    "updatedAt": "2026-12-15T07:44:53.889Z"
+  }
+]

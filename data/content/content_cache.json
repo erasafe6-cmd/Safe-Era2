@@ -1,5 +1,676 @@
 [
   {
+    "contentId": "auto_f4b3e612c651c878",
+    "title": "Solar company fined after apprentice ‘robbed of his future’ following devastating fall",
+    "contentType": "Construction Incidents",
+    "publishTarget": "Platform Feed",
+    "language": "en",
+    "summary": "Ross Duffy, from Kilmarnock, fell about 20 feet while installing solar panels on roof in North Yorkshire. The 21-year-old’s mum Theresa says he was the ‘life and soul’ as she tells of impact of his injuries. Ember Energy Ltd faile...",
+    "contentBody": "Official Source: UK Health & Safety Executive (HSE) (hse.gov.uk)\n\nEducational Summary:\nRoss Duffy, from Kilmarnock, fell about 20 feet while installing solar panels on roof in North Yorkshire. The 21-year-old’s mum Theresa says he was the ‘life and soul’ as she tells of impact of his injuries. Ember Energy Ltd failed to protect Ross as he worked at height. A solar energy company has been fined […]\n\nSafe Era extracts non-graphic preventive lessons and regulatory controls from verified public releases so HSE professionals across Egypt, the Gulf, and global operations can apply proactive controls on site.",
+    "bannerTheme": "amber",
+    "externalUrl": "https://press.hse.gov.uk/2026/12/10/solar-company-fined-after-apprentice-robbed-of-his-future-following-devastating-fall/",
+    "status": "published",
+    "facebookPosted": false,
+    "facebookEngagement": {
+      "shares": 0,
+      "reactions": 0,
+      "comments": 0,
+      "clicks": 0,
+      "reach": 0
+    },
+    "platformViews": 11,
+    "platformClicks": 0,
+    "funnelMetrics": {
+      "readMoreClicks": 0,
+      "pageVisits": 11,
+      "completionCount": 10,
+      "courseEnrollments": 0,
+      "podcastPlays": 0,
+      "jobClicks": 0
+    },
+    "authorEmail": "safety-intelligence@safe-era.com",
+    "createdAt": "2026-12-10T10:34:23.000Z",
+    "publishedAt": "2026-12-10T10:34:23.000Z",
+    "country": "Global",
+    "industry": "Construction",
+    "incidentType": "Construction Sites",
+    "severity": "High",
+    "featured": false,
+    "reviewStatus": "Approved",
+    "autoIngested": true,
+    "sourceHash": "f4b3e612c651c878",
+    "incidentDetails": {
+      "whatHappened": "Ross Duffy, from Kilmarnock, fell about 20 feet while installing solar panels on roof in North Yorkshire. The 21-year-old’s mum Theresa says he was the ‘life and soul’ as she tells of impact of his injuries. Ember Energy Ltd faile...",
+      "location": "Global / UK Health & Safety Executive (HSE)",
+      "industry": "Construction",
+      "incidentCategory": "Construction Incidents",
+      "incidentType": "Construction Sites",
+      "potentialCauses": [
+        "Gaps in pre-task Job Safety Analysis (JSA) verification prior to work authorization",
+        "Insufficient verification of engineering and administrative controls at site boundary"
+      ],
+      "contributingFactors": [
+        "Subcontractor onboarding alignment and toolbox briefing consistency",
+        "Environmental and operational tempo pressures during peak activity windows"
+      ],
+      "lessonsLearned": [
+        "Verify physical and procedural barriers before authorizing high-risk tasks",
+        "Embed daily supervisor safety walkdowns with documented close-out verification"
+      ],
+      "recommendedControls": [
+        "Mandate Permit-to-Work (PTW) hold points and independent pre-start inspections",
+        "Reinforce hierarchy of controls (Elimination & Engineering Controls) over PPE alone"
+      ],
+      "relatedSafetyTopics": [
+        "Construction",
+        "Construction Sites",
+        "Construction Incidents",
+        "Working at Height",
+        "Preventive Controls"
+      ]
+    },
+    "educationalLayer": {
+      "educationalSummary": "Safe Era Educational Digest: Ross Duffy, from Kilmarnock, fell about 20 feet while installing solar panels on roof in North Yorkshire. The 21-year-old’s mum Theresa says he was the ‘life and soul’ as she tells of impact of his injuries. Ember Energy Ltd faile... This briefing translates field findings into actionable risk prevention controls for HSE teams across Global.",
+      "rootCauseInsights": [
+        "Gaps in pre-task Job Safety Analysis (JSA) verification prior to work authorization",
+        "Insufficient verification of engineering and administrative controls at site boundary"
+      ],
+      "preventiveActions": [
+        "Mandate Permit-to-Work (PTW) hold points and independent pre-start inspections",
+        "Reinforce hierarchy of controls (Elimination & Engineering Controls) over PPE alone"
+      ],
+      "trainingRecommendations": [
+        "Complete verified competency module linked to Construction hazard controls",
+        "Conduct targeted 15-minute crew toolbox talk covering lessons learned and stop-work authority"
+      ]
+    },
+    "knowledgeEnrichment": {
+      "linkedCourses": [
+        {
+          "id": "ac-1",
+          "title": "دبلوم تطبيقات السلامة المهنية المتقدمة OSHA & ISO 45001",
+          "route": "/#catalog"
+        },
+        {
+          "id": "fp-3",
+          "title": "الحلقة ٣: العمل على المرتفعات وفحص السقالات بأمان",
+          "route": "/#catalog"
+        },
+        {
+          "id": "pp-1",
+          "title": "الحلقة المعمقة ١: نظام تصاريح العمل PTW وعزل الطاقة LOTO",
+          "route": "/#catalog"
+        }
+      ],
+      "linkedStickers": [
+        {
+          "key": "iso-45001-internal-auditor",
+          "code": "ISO-45",
+          "name": "ISO 45001 Internal Auditor"
+        },
+        {
+          "key": "working-at-height",
+          "code": "WAH-01",
+          "name": "Working At Height"
+        },
+        {
+          "key": "electrical-safety",
+          "code": "ES-01",
+          "name": "Electrical Safety"
+        }
+      ],
+      "helmetCompetencies": [
+        "ISO 45001 Auditing & Site HSE Governance",
+        "Fall Protection & Elevated Work Inspection",
+        "Permit-to-Work & Zero-Energy LOTO Isolation"
+      ],
+      "recommendedLearningPaths": [
+        "Certified Safety Lead & ISO 45001 Auditor Track",
+        "Construction & Heavy Operations Field Safety Track",
+        "Industrial Plant & Energy Isolation Track"
+      ],
+      "careerPaths": [
+        "Site HSE Officer",
+        "Rigging & Working-at-Height Supervisor",
+        "EPC HSE Manager"
+      ]
+    },
+    "sourceMeta": {
+      "authorityCategory": "Occupational Safety Agencies",
+      "sourceName": "UK Health & Safety Executive (HSE)",
+      "validationStatus": "Verified",
+      "qualityScore": 99,
+      "nonGraphicCompliant": true
+    },
+    "facebookTeaser": {
+      "mode": "teaser",
+      "language": "en",
+      "headline": "Safety Briefing: Solar company fined after apprentice ‘robbed of his future’ following devastating fall",
+      "headlineAr": "ملخص توعوي لحادث سلامة: Solar company fined after apprentice ‘robbed of his future’ following devastating fall",
+      "summary": "Ross Duffy, from Kilmarnock, fell about 20 feet while installing solar panels on roof in North Yorkshire. The 21-year-old’s mum Theresa says he was the ‘life and soul’ as she tells of impact of his injuries. Ember Energy",
+      "summaryAr": "Ross Duffy, from Kilmarnock, fell about 20 feet while installing solar panels on roof in North Yorkshire. The 21-year-old’s mum Theresa says he was the ‘life and soul’ as she tells of impact of his injuries. Ember Energy",
+      "keyTakeaway": "Non-graphic executive digest focused on root causes and preventive controls on Safe Era.",
+      "curiosityTrigger": "Investigation identified key contributing factors and preventive engineering controls.",
+      "ctaLabel": "Read Full Investigation",
+      "ctaLabelAr": "اقرأ التحليل والدروس المستفادة",
+      "hashtags": [
+        "#SafetyLessons",
+        "#RootCauseAnalysis",
+        "#ZeroIncidents",
+        "#SafeEra"
+      ],
+      "canonicalUrl": "https://safe-era.com/news/auto_f4b3e612c651c878",
+      "trackingUrl": "https://safe-era.com/news/auto_f4b3e612c651c878?utm_source=facebook&utm_medium=social&utm_campaign=construction_incidents&utm_content=auto_f4b3e612c651c878",
+      "utm": {
+        "source": "facebook",
+        "medium": "social",
+        "campaign": "construction_incidents",
+        "content": "auto_f4b3e612c651c878"
+      }
+    },
+    "facebookPublishingMode": "teaser"
+  },
+  {
+    "contentId": "auto_887971db874de9ca",
+    "title": "Construction company fined after worker falls through fragile roof",
+    "contentType": "Construction Incidents",
+    "publishTarget": "Platform Feed",
+    "language": "en",
+    "summary": "Carpenter fell through roof panel of shed in Torrington in Devon The man suffered fractures to his ribs, hand, wrist and skull as well as a bleed on the brain Falls from height remain one of the leading causes of workplace injury ...",
+    "contentBody": "Official Source: UK Health & Safety Executive (HSE) (hse.gov.uk)\n\nEducational Summary:\nCarpenter fell through roof panel of shed in Torrington in Devon The man suffered fractures to his ribs, hand, wrist and skull as well as a bleed on the brain Falls from height remain one of the leading causes of workplace injury A Devon based construction company has been fined after a worker suffered serious […]\n\nSafe Era extracts non-graphic preventive lessons and regulatory controls from verified public releases so HSE professionals across Egypt, the Gulf, and global operations can apply proactive controls on site.",
+    "bannerTheme": "amber",
+    "externalUrl": "https://press.hse.gov.uk/2026/12/09/construction-company-fined-after-worker-falls-through-fragile-roof-2/",
+    "status": "published",
+    "facebookPosted": false,
+    "facebookEngagement": {
+      "shares": 0,
+      "reactions": 0,
+      "comments": 0,
+      "clicks": 0,
+      "reach": 0
+    },
+    "platformViews": 1,
+    "platformClicks": 0,
+    "funnelMetrics": {
+      "readMoreClicks": 0,
+      "pageVisits": 1,
+      "completionCount": 0,
+      "courseEnrollments": 0,
+      "podcastPlays": 0,
+      "jobClicks": 0
+    },
+    "authorEmail": "safety-intelligence@safe-era.com",
+    "createdAt": "2026-12-09T12:36:10.000Z",
+    "publishedAt": "2026-12-09T12:36:10.000Z",
+    "country": "Global",
+    "industry": "Construction",
+    "incidentType": "Construction Sites",
+    "severity": "High",
+    "featured": false,
+    "reviewStatus": "Approved",
+    "autoIngested": true,
+    "sourceHash": "887971db874de9ca",
+    "incidentDetails": {
+      "whatHappened": "Carpenter fell through roof panel of shed in Torrington in Devon The man suffered fractures to his ribs, hand, wrist and skull as well as a bleed on the brain Falls from height remain one of the leading causes of workplace injury ...",
+      "location": "Global / UK Health & Safety Executive (HSE)",
+      "industry": "Construction",
+      "incidentCategory": "Construction Incidents",
+      "incidentType": "Construction Sites",
+      "potentialCauses": [
+        "Gaps in pre-task Job Safety Analysis (JSA) verification prior to work authorization",
+        "Insufficient verification of engineering and administrative controls at site boundary"
+      ],
+      "contributingFactors": [
+        "Subcontractor onboarding alignment and toolbox briefing consistency",
+        "Environmental and operational tempo pressures during peak activity windows"
+      ],
+      "lessonsLearned": [
+        "Verify physical and procedural barriers before authorizing high-risk tasks",
+        "Embed daily supervisor safety walkdowns with documented close-out verification"
+      ],
+      "recommendedControls": [
+        "Mandate Permit-to-Work (PTW) hold points and independent pre-start inspections",
+        "Reinforce hierarchy of controls (Elimination & Engineering Controls) over PPE alone"
+      ],
+      "relatedSafetyTopics": [
+        "Construction",
+        "Construction Sites",
+        "Construction Incidents",
+        "Working at Height",
+        "Preventive Controls"
+      ]
+    },
+    "educationalLayer": {
+      "educationalSummary": "Safe Era Educational Digest: Carpenter fell through roof panel of shed in Torrington in Devon The man suffered fractures to his ribs, hand, wrist and skull as well as a bleed on the brain Falls from height remain one of the leading causes of workplace injury ... This briefing translates field findings into actionable risk prevention controls for HSE teams across Global.",
+      "rootCauseInsights": [
+        "Gaps in pre-task Job Safety Analysis (JSA) verification prior to work authorization",
+        "Insufficient verification of engineering and administrative controls at site boundary"
+      ],
+      "preventiveActions": [
+        "Mandate Permit-to-Work (PTW) hold points and independent pre-start inspections",
+        "Reinforce hierarchy of controls (Elimination & Engineering Controls) over PPE alone"
+      ],
+      "trainingRecommendations": [
+        "Complete verified competency module linked to Construction hazard controls",
+        "Conduct targeted 15-minute crew toolbox talk covering lessons learned and stop-work authority"
+      ]
+    },
+    "knowledgeEnrichment": {
+      "linkedCourses": [
+        {
+          "id": "ac-1",
+          "title": "دبلوم تطبيقات السلامة المهنية المتقدمة OSHA & ISO 45001",
+          "route": "/#catalog"
+        },
+        {
+          "id": "fp-3",
+          "title": "الحلقة ٣: العمل على المرتفعات وفحص السقالات بأمان",
+          "route": "/#catalog"
+        }
+      ],
+      "linkedStickers": [
+        {
+          "key": "iso-45001-internal-auditor",
+          "code": "ISO-45",
+          "name": "ISO 45001 Internal Auditor"
+        },
+        {
+          "key": "working-at-height",
+          "code": "WAH-01",
+          "name": "Working At Height"
+        }
+      ],
+      "helmetCompetencies": [
+        "ISO 45001 Auditing & Site HSE Governance",
+        "Fall Protection & Elevated Work Inspection"
+      ],
+      "recommendedLearningPaths": [
+        "Certified Safety Lead & ISO 45001 Auditor Track",
+        "Construction & Heavy Operations Field Safety Track"
+      ],
+      "careerPaths": [
+        "Site HSE Officer",
+        "Rigging & Working-at-Height Supervisor",
+        "EPC HSE Manager"
+      ]
+    },
+    "sourceMeta": {
+      "authorityCategory": "Occupational Safety Agencies",
+      "sourceName": "UK Health & Safety Executive (HSE)",
+      "validationStatus": "Verified",
+      "qualityScore": 99,
+      "nonGraphicCompliant": true
+    },
+    "facebookTeaser": {
+      "mode": "teaser",
+      "language": "en",
+      "headline": "Safety Briefing: Construction company fined after worker falls through fragile roof",
+      "headlineAr": "ملخص توعوي لحادث سلامة: Construction company fined after worker falls through fragile roof",
+      "summary": "Carpenter fell through roof panel of shed in Torrington in Devon The man suffered fractures to his ribs, hand, wrist and skull as well as a bleed on the brain Falls from height remain one of the leading causes of workpla",
+      "summaryAr": "Carpenter fell through roof panel of shed in Torrington in Devon The man suffered fractures to his ribs, hand, wrist and skull as well as a bleed on the brain Falls from height remain one of the leading causes of workpla",
+      "keyTakeaway": "Non-graphic executive digest focused on root causes and preventive controls on Safe Era.",
+      "curiosityTrigger": "Investigation identified key contributing factors and preventive engineering controls.",
+      "ctaLabel": "Read Full Investigation",
+      "ctaLabelAr": "اقرأ التحليل والدروس المستفادة",
+      "hashtags": [
+        "#SafetyLessons",
+        "#RootCauseAnalysis",
+        "#ZeroIncidents",
+        "#SafeEra"
+      ],
+      "canonicalUrl": "https://safe-era.com/news/auto_887971db874de9ca",
+      "trackingUrl": "https://safe-era.com/news/auto_887971db874de9ca?utm_source=facebook&utm_medium=social&utm_campaign=construction_incidents&utm_content=auto_887971db874de9ca",
+      "utm": {
+        "source": "facebook",
+        "medium": "social",
+        "campaign": "construction_incidents",
+        "content": "auto_887971db874de9ca"
+      }
+    },
+    "facebookPublishingMode": "teaser"
+  },
+  {
+    "contentId": "auto_f9daa8b5c3d4007c",
+    "title": "Tata Steel UK Limited fined £750,000 after workers exposed to toxic blast furnace gas at Port Talbot",
+    "contentType": "Safety Lessons Learned",
+    "publishTarget": "Platform Feed",
+    "language": "en",
+    "summary": "Fifteen people were exposed to blast furnace gas containing up to 25% carbon monoxide. Two people with the highest exposures, of up to 1,800 parts per million, suffered ill health. HSE found the company failed to carry out a risk ...",
+    "contentBody": "Official Source: UK Health & Safety Executive (HSE) (hse.gov.uk)\n\nEducational Summary:\nFifteen people were exposed to blast furnace gas containing up to 25% carbon monoxide. Two people with the highest exposures, of up to 1,800 parts per million, suffered ill health. HSE found the company failed to carry out a risk assessment when the emergency procedure was changed to include the snort valve. One of the […]\n\nSafe Era extracts non-graphic preventive lessons and regulatory controls from verified public releases so HSE professionals across Egypt, the Gulf, and global operations can apply proactive controls on site.",
+    "bannerTheme": "amber",
+    "externalUrl": "https://press.hse.gov.uk/2026/12/08/tata-steel-uk-limited-fined-750000-after-workers-exposed-to-toxic-blast-furnace-gas-at-port-talbot/",
+    "status": "published",
+    "facebookPosted": false,
+    "facebookEngagement": {
+      "shares": 0,
+      "reactions": 0,
+      "comments": 0,
+      "clicks": 0,
+      "reach": 0
+    },
+    "platformViews": 1,
+    "platformClicks": 0,
+    "funnelMetrics": {
+      "readMoreClicks": 0,
+      "pageVisits": 1,
+      "completionCount": 0,
+      "courseEnrollments": 0,
+      "podcastPlays": 0,
+      "jobClicks": 0
+    },
+    "authorEmail": "safety-intelligence@safe-era.com",
+    "createdAt": "2026-12-08T16:10:36.000Z",
+    "publishedAt": "2026-12-08T16:10:36.000Z",
+    "country": "Global",
+    "industry": "Marine",
+    "incidentType": "Ports",
+    "severity": "High",
+    "featured": false,
+    "reviewStatus": "Approved",
+    "autoIngested": true,
+    "sourceHash": "f9daa8b5c3d4007c",
+    "incidentDetails": {
+      "whatHappened": "Fifteen people were exposed to blast furnace gas containing up to 25% carbon monoxide. Two people with the highest exposures, of up to 1,800 parts per million, suffered ill health. HSE found the company failed to carry out a risk ...",
+      "location": "Global / UK Health & Safety Executive (HSE)",
+      "industry": "Marine",
+      "incidentCategory": "Safety Lessons Learned",
+      "incidentType": "Ports",
+      "potentialCauses": [
+        "Gaps in pre-task Job Safety Analysis (JSA) verification prior to work authorization",
+        "Insufficient verification of engineering and administrative controls at site boundary"
+      ],
+      "contributingFactors": [
+        "Subcontractor onboarding alignment and toolbox briefing consistency",
+        "Environmental and operational tempo pressures during peak activity windows"
+      ],
+      "lessonsLearned": [
+        "Verify physical and procedural barriers before authorizing high-risk tasks",
+        "Embed daily supervisor safety walkdowns with documented close-out verification"
+      ],
+      "recommendedControls": [
+        "Mandate Permit-to-Work (PTW) hold points and independent pre-start inspections",
+        "Reinforce hierarchy of controls (Elimination & Engineering Controls) over PPE alone"
+      ],
+      "relatedSafetyTopics": [
+        "Marine",
+        "Ports",
+        "Safety Lessons Learned",
+        "Preventive Controls"
+      ]
+    },
+    "educationalLayer": {
+      "educationalSummary": "Safe Era Educational Digest: Fifteen people were exposed to blast furnace gas containing up to 25% carbon monoxide. Two people with the highest exposures, of up to 1,800 parts per million, suffered ill health. HSE found the company failed to carry out a risk ... This briefing translates field findings into actionable risk prevention controls for HSE teams across Global.",
+      "rootCauseInsights": [
+        "Gaps in pre-task Job Safety Analysis (JSA) verification prior to work authorization",
+        "Insufficient verification of engineering and administrative controls at site boundary"
+      ],
+      "preventiveActions": [
+        "Mandate Permit-to-Work (PTW) hold points and independent pre-start inspections",
+        "Reinforce hierarchy of controls (Elimination & Engineering Controls) over PPE alone"
+      ],
+      "trainingRecommendations": [
+        "Complete verified competency module linked to Marine hazard controls",
+        "Conduct targeted 15-minute crew toolbox talk covering lessons learned and stop-work authority"
+      ]
+    },
+    "knowledgeEnrichment": {
+      "linkedCourses": [
+        {
+          "id": "ac-2",
+          "title": "هندسة الوقاية من الحرائق وخطط الطوارئ والإخلاء الصناعي",
+          "route": "/#catalog"
+        },
+        {
+          "id": "ac-3",
+          "title": "تقييم المخاطر الكيميائية ومناولة المواد الخطرة HAZMAT & COSHH",
+          "route": "/#catalog"
+        },
+        {
+          "id": "fp-2",
+          "title": "الحلقة ٢: تحليل المخاطر الميداني JSA & HIRA من الصفر",
+          "route": "/#catalog"
+        }
+      ],
+      "linkedStickers": [
+        {
+          "key": "fire-safety",
+          "code": "FS-01",
+          "name": "Fire Safety"
+        },
+        {
+          "key": "chemical-safety",
+          "code": "CHM-01",
+          "name": "Chemical Safety"
+        },
+        {
+          "key": "lifting-operations",
+          "code": "LO-01",
+          "name": "Lifting Operations"
+        }
+      ],
+      "helmetCompetencies": [
+        "Industrial Fire Prevention & Emergency Response",
+        "HAZMAT Containment & Environmental Risk Control",
+        "Field HIRA / JSA & Rigging Control Planning"
+      ],
+      "recommendedLearningPaths": [
+        "Fire Protection & Emergency Readiness Specialist",
+        "Chemical & Environmental Process Safety Track",
+        "Safe Era Field Risk Assessment Core Track"
+      ],
+      "careerPaths": [
+        "Port HSE Inspector",
+        "Maritime Lifting & HAZMAT Officer",
+        "Terminal Safety Director"
+      ]
+    },
+    "sourceMeta": {
+      "authorityCategory": "Occupational Safety Agencies",
+      "sourceName": "UK Health & Safety Executive (HSE)",
+      "validationStatus": "Verified",
+      "qualityScore": 99,
+      "nonGraphicCompliant": true
+    },
+    "facebookTeaser": {
+      "mode": "teaser",
+      "language": "en",
+      "headline": "Safety Briefing: Tata Steel UK Limited fined £750,000 after workers exposed to toxic blast furnace gas at Port Talbot",
+      "headlineAr": "ملخص توعوي لحادث سلامة: Tata Steel UK Limited fined £750,000 after workers exposed to toxic blast furnace gas at Port Talbot",
+      "summary": "Fifteen people were exposed to blast furnace gas containing up to 25% carbon monoxide. Two people with the highest exposures, of up to 1,800 parts per million, suffered ill health. HSE found the company failed to carry o",
+      "summaryAr": "Fifteen people were exposed to blast furnace gas containing up to 25% carbon monoxide. Two people with the highest exposures, of up to 1,800 parts per million, suffered ill health. HSE found the company failed to carry o",
+      "keyTakeaway": "Non-graphic executive digest focused on root causes and preventive controls on Safe Era.",
+      "curiosityTrigger": "Investigation identified key contributing factors and preventive engineering controls.",
+      "ctaLabel": "Read Full Investigation",
+      "ctaLabelAr": "اقرأ التحليل والدروس المستفادة",
+      "hashtags": [
+        "#SafetyLessons",
+        "#RootCauseAnalysis",
+        "#ZeroIncidents",
+        "#SafeEra"
+      ],
+      "canonicalUrl": "https://safe-era.com/news/auto_f9daa8b5c3d4007c",
+      "trackingUrl": "https://safe-era.com/news/auto_f9daa8b5c3d4007c?utm_source=facebook&utm_medium=social&utm_campaign=safety_lessons_learned&utm_content=auto_f9daa8b5c3d4007c",
+      "utm": {
+        "source": "facebook",
+        "medium": "social",
+        "campaign": "safety_lessons_learned",
+        "content": "auto_f9daa8b5c3d4007c"
+      }
+    },
+    "facebookPublishingMode": "teaser"
+  },
+  {
+    "contentId": "auto_31f43f3e8de5e7e2",
+    "title": "“My job was my passion”: Morgan Motor Company fined after young coach builder’s cancer diagnosis",
+    "contentType": "Environmental Events",
+    "publishTarget": "Platform Feed",
+    "language": "en",
+    "summary": "HSE investigation launched after young worker develops rare cancer found sports car maker failed to control the risks from wood dust Inspectors found Morgan Motors did not assess the risks from wood dust, train employees or proper...",
+    "contentBody": "Official Source: UK Health & Safety Executive (HSE) (hse.gov.uk)\n\nEducational Summary:\nHSE investigation launched after young worker develops rare cancer found sports car maker failed to control the risks from wood dust Inspectors found Morgan Motors did not assess the risks from wood dust, train employees or properly supervise and monitor dust control – even as second employee was diagnosed with sinonasal cancer Victim describes impact […]\n\nSafe Era extracts non-graphic preventive lessons and regulatory controls from verified public releases so HSE professionals across Egypt, the Gulf, and global operations can apply proactive controls on site.",
+    "bannerTheme": "amber",
+    "externalUrl": "https://press.hse.gov.uk/2026/12/08/my-job-was-my-passion-morgan-motor-company-fined-after-young-coach-builders-cancer-diagnosis/",
+    "status": "published",
+    "facebookPosted": false,
+    "facebookEngagement": {
+      "shares": 0,
+      "reactions": 0,
+      "comments": 0,
+      "clicks": 0,
+      "reach": 0
+    },
+    "platformViews": 1,
+    "platformClicks": 0,
+    "funnelMetrics": {
+      "readMoreClicks": 0,
+      "pageVisits": 1,
+      "completionCount": 0,
+      "courseEnrollments": 0,
+      "podcastPlays": 0,
+      "jobClicks": 0
+    },
+    "authorEmail": "safety-intelligence@safe-era.com",
+    "createdAt": "2026-12-08T15:55:48.000Z",
+    "publishedAt": "2026-12-08T15:55:48.000Z",
+    "country": "Global",
+    "industry": "Marine",
+    "incidentType": "Ports",
+    "severity": "High",
+    "featured": false,
+    "reviewStatus": "Approved",
+    "autoIngested": true,
+    "sourceHash": "31f43f3e8de5e7e2",
+    "incidentDetails": {
+      "whatHappened": "HSE investigation launched after young worker develops rare cancer found sports car maker failed to control the risks from wood dust Inspectors found Morgan Motors did not assess the risks from wood dust, train employees or proper...",
+      "location": "Global / UK Health & Safety Executive (HSE)",
+      "industry": "Marine",
+      "incidentCategory": "Environmental Events",
+      "incidentType": "Ports",
+      "potentialCauses": [
+        "Gaps in pre-task Job Safety Analysis (JSA) verification prior to work authorization",
+        "Insufficient verification of engineering and administrative controls at site boundary"
+      ],
+      "contributingFactors": [
+        "Subcontractor onboarding alignment and toolbox briefing consistency",
+        "Environmental and operational tempo pressures during peak activity windows"
+      ],
+      "lessonsLearned": [
+        "Verify physical and procedural barriers before authorizing high-risk tasks",
+        "Embed daily supervisor safety walkdowns with documented close-out verification"
+      ],
+      "recommendedControls": [
+        "Mandate Permit-to-Work (PTW) hold points and independent pre-start inspections",
+        "Reinforce hierarchy of controls (Elimination & Engineering Controls) over PPE alone"
+      ],
+      "relatedSafetyTopics": [
+        "Marine",
+        "Ports",
+        "Environmental Events",
+        "Exposure Control",
+        "Preventive Controls"
+      ]
+    },
+    "educationalLayer": {
+      "educationalSummary": "Safe Era Educational Digest: HSE investigation launched after young worker develops rare cancer found sports car maker failed to control the risks from wood dust Inspectors found Morgan Motors did not assess the risks from wood dust, train employees or proper... This briefing translates field findings into actionable risk prevention controls for HSE teams across Global.",
+      "rootCauseInsights": [
+        "Gaps in pre-task Job Safety Analysis (JSA) verification prior to work authorization",
+        "Insufficient verification of engineering and administrative controls at site boundary"
+      ],
+      "preventiveActions": [
+        "Mandate Permit-to-Work (PTW) hold points and independent pre-start inspections",
+        "Reinforce hierarchy of controls (Elimination & Engineering Controls) over PPE alone"
+      ],
+      "trainingRecommendations": [
+        "Complete verified competency module linked to Marine hazard controls",
+        "Conduct targeted 15-minute crew toolbox talk covering lessons learned and stop-work authority"
+      ]
+    },
+    "knowledgeEnrichment": {
+      "linkedCourses": [
+        {
+          "id": "ac-3",
+          "title": "تقييم المخاطر الكيميائية ومناولة المواد الخطرة HAZMAT & COSHH",
+          "route": "/#catalog"
+        },
+        {
+          "id": "pp-2",
+          "title": "الحلقة المعمقة ٢: التحقيق في الحوادث والوصول للجذر Root Cause",
+          "route": "/#catalog"
+        },
+        {
+          "id": "fp-2",
+          "title": "الحلقة ٢: تحليل المخاطر الميداني JSA & HIRA من الصفر",
+          "route": "/#catalog"
+        }
+      ],
+      "linkedStickers": [
+        {
+          "key": "chemical-safety",
+          "code": "CHM-01",
+          "name": "Chemical Safety"
+        },
+        {
+          "key": "risk-assessment",
+          "code": "RA-01",
+          "name": "Risk Assessment"
+        },
+        {
+          "key": "lifting-operations",
+          "code": "LO-01",
+          "name": "Lifting Operations"
+        }
+      ],
+      "helmetCompetencies": [
+        "HAZMAT Containment & Environmental Risk Control",
+        "Root Cause Investigation & Systemic Risk Analysis",
+        "Field HIRA / JSA & Rigging Control Planning"
+      ],
+      "recommendedLearningPaths": [
+        "Chemical & Environmental Process Safety Track",
+        "HSE Incident Investigator & Transport Safety Track",
+        "Safe Era Field Risk Assessment Core Track"
+      ],
+      "careerPaths": [
+        "Port HSE Inspector",
+        "Maritime Lifting & HAZMAT Officer",
+        "Terminal Safety Director"
+      ]
+    },
+    "sourceMeta": {
+      "authorityCategory": "Occupational Safety Agencies",
+      "sourceName": "UK Health & Safety Executive (HSE)",
+      "validationStatus": "Verified",
+      "qualityScore": 99,
+      "nonGraphicCompliant": true
+    },
+    "facebookTeaser": {
+      "mode": "teaser",
+      "language": "en",
+      "headline": "Safety Briefing: “My job was my passion”: Morgan Motor Company fined after young coach builder’s cancer diagnosis",
+      "headlineAr": "ملخص توعوي لحادث سلامة: “My job was my passion”: Morgan Motor Company fined after young coach builder’s cancer diagnosis",
+      "summary": "HSE investigation launched after young worker develops rare cancer found sports car maker failed to control the risks from wood dust Inspectors found Morgan Motors did not assess the risks from wood dust, train employees",
+      "summaryAr": "HSE investigation launched after young worker develops rare cancer found sports car maker failed to control the risks from wood dust Inspectors found Morgan Motors did not assess the risks from wood dust, train employees",
+      "keyTakeaway": "Non-graphic executive digest focused on root causes and preventive controls on Safe Era.",
+      "curiosityTrigger": "Investigation identified key contributing factors and preventive engineering controls.",
+      "ctaLabel": "Read Full Investigation",
+      "ctaLabelAr": "اقرأ التحليل والدروس المستفادة",
+      "hashtags": [
+        "#SafetyLessons",
+        "#RootCauseAnalysis",
+        "#ZeroIncidents",
+        "#SafeEra"
+      ],
+      "canonicalUrl": "https://safe-era.com/news/auto_31f43f3e8de5e7e2",
+      "trackingUrl": "https://safe-era.com/news/auto_31f43f3e8de5e7e2?utm_source=facebook&utm_medium=social&utm_campaign=environmental_events&utm_content=auto_31f43f3e8de5e7e2",
+      "utm": {
+        "source": "facebook",
+        "medium": "social",
+        "campaign": "environmental_events",
+        "content": "auto_31f43f3e8de5e7e2"
+      }
+    },
+    "facebookPublishingMode": "teaser"
+  },
+  {
     "contentId": "cnt_fb_test_news",
     "title": "Facebook Integration Test",
     "contentType": "News",
@@ -21,7 +692,131 @@
     "platformClicks": 0,
     "authorEmail": "erasafe6@gmail.com",
     "createdAt": "2026-12-12T21:45:00.000Z",
-    "publishedAt": "2026-12-12T21:45:00.000Z"
+    "publishedAt": "2026-12-12T21:45:00.000Z",
+    "country": "Global",
+    "industry": "Construction",
+    "incidentType": "Construction Sites",
+    "severity": "Advisory",
+    "featured": false,
+    "reviewStatus": "Approved",
+    "incidentDetails": {
+      "whatHappened": "Official test broadcast validating Safe Era Meta Facebook Page Publishing Graph API integration for platform news.",
+      "location": "MENA & GCC Operations",
+      "industry": "Construction",
+      "incidentCategory": "News",
+      "incidentType": "Construction Sites",
+      "potentialCauses": [
+        "Gaps in pre-task Job Safety Analysis (JSA) verification prior to work authorization",
+        "Insufficient verification of engineering and administrative controls at site boundary"
+      ],
+      "contributingFactors": [
+        "Subcontractor onboarding alignment and toolbox briefing consistency",
+        "Environmental and operational tempo pressures during peak activity windows"
+      ],
+      "lessonsLearned": [
+        "Verify physical and procedural barriers before authorizing high-risk tasks",
+        "Embed daily supervisor safety walkdowns with documented close-out verification"
+      ],
+      "recommendedControls": [
+        "Mandate Permit-to-Work (PTW) hold points and independent pre-start inspections",
+        "Reinforce hierarchy of controls (Elimination & Engineering Controls) over PPE alone"
+      ],
+      "relatedSafetyTopics": [
+        "News",
+        "Construction",
+        "Risk Prevention",
+        "ISO 45001"
+      ]
+    },
+    "educationalLayer": {
+      "educationalSummary": "Safe Era Educational Digest: Official test broadcast validating Safe Era Meta Facebook Page Publishing Graph API integration for platform news. This briefing translates field findings into actionable risk prevention controls for HSE teams across Egypt and the Gulf.",
+      "rootCauseInsights": [
+        "Gaps in pre-task Job Safety Analysis (JSA) verification prior to work authorization",
+        "Insufficient verification of engineering and administrative controls at site boundary"
+      ],
+      "preventiveActions": [
+        "Mandate Permit-to-Work (PTW) hold points and independent pre-start inspections",
+        "Reinforce hierarchy of controls (Elimination & Engineering Controls) over PPE alone"
+      ],
+      "trainingRecommendations": [
+        "Complete verified competency module linked to Construction hazard controls",
+        "Conduct targeted 15-minute crew toolbox talk covering lessons learned and stop-work authority"
+      ]
+    },
+    "knowledgeEnrichment": {
+      "linkedCourses": [
+        {
+          "id": "pp-2",
+          "title": "الحلقة المعمقة ٢: التحقيق في الحوادث والوصول للجذر Root Cause",
+          "route": "/#catalog"
+        }
+      ],
+      "linkedStickers": [
+        {
+          "key": "risk-assessment",
+          "code": "RA-01",
+          "name": "Risk Assessment"
+        },
+        {
+          "key": "general-safety",
+          "code": "GS-01",
+          "name": "General Safety"
+        }
+      ],
+      "helmetCompetencies": [
+        "Root Cause Investigation & Systemic Risk Analysis"
+      ],
+      "recommendedLearningPaths": [
+        "HSE Incident Investigator & Transport Safety Track"
+      ],
+      "careerPaths": [
+        "Site HSE Officer",
+        "Rigging & Working-at-Height Supervisor",
+        "EPC HSE Manager"
+      ]
+    },
+    "sourceMeta": {
+      "authorityCategory": "Safe Era Editorial",
+      "sourceName": "Safe Era Global Safety Intelligence Desk",
+      "validationStatus": "Verified",
+      "qualityScore": 99,
+      "nonGraphicCompliant": true
+    },
+    "language": "en",
+    "facebookPublishingMode": "teaser",
+    "facebookTeaser": {
+      "mode": "teaser",
+      "language": "en",
+      "headline": "Facebook Integration Test",
+      "headlineAr": "Facebook Integration Test",
+      "summary": "Official test broadcast validating Safe Era Meta Facebook Page Publishing Graph API integration for platform news.",
+      "summaryAr": "Official test broadcast validating Safe Era Meta Facebook Page Publishing Graph API integration for platform news.",
+      "keyTakeaway": "Non-graphic executive digest focused on root causes and preventive controls on Safe Era.",
+      "curiosityTrigger": "Explore full technical breakdown and linked Safe Era training.",
+      "ctaLabel": "Read Full Report",
+      "ctaLabelAr": "اقرأ التقرير على المنصة",
+      "hashtags": [
+        "#SafeEra",
+        "#HSE",
+        "#SafetyIntelligence"
+      ],
+      "canonicalUrl": "https://safe-era.com/news/cnt_fb_test_news",
+      "trackingUrl": "https://safe-era.com/news/cnt_fb_test_news?utm_source=facebook&utm_medium=social&utm_campaign=news&utm_content=cnt_fb_test_news",
+      "utm": {
+        "source": "facebook",
+        "medium": "social",
+        "campaign": "news",
+        "content": "cnt_fb_test_news"
+      }
+    },
+    "funnelMetrics": {
+      "readMoreClicks": 0,
+      "pageVisits": 0,
+      "completionCount": 0,
+      "courseEnrollments": 0,
+      "podcastPlays": 0,
+      "jobClicks": 0
+    }
   },
   {
     "contentId": "cnt_init_01",
@@ -41,11 +836,143 @@
       "comments": 14,
       "clicks": 310
     },
-    "platformViews": 1240,
+    "platformViews": 1242,
     "platformClicks": 415,
     "authorEmail": "erasafe6@gmail.com",
     "createdAt": "2026-12-10T21:29:47.099Z",
-    "publishedAt": "2026-12-10T21:29:47.100Z"
+    "publishedAt": "2026-12-10T21:29:47.100Z",
+    "country": "Global",
+    "industry": "Construction",
+    "incidentType": "Standards & Policy",
+    "severity": "Advisory",
+    "featured": true,
+    "reviewStatus": "Approved",
+    "incidentDetails": {
+      "whatHappened": "Essential compliance updates for implementing occupational health and safety management systems in high-risk mega infrastructure projects.",
+      "location": "MENA & GCC Operations",
+      "industry": "Construction",
+      "incidentCategory": "Standard Update",
+      "incidentType": "Standards & Policy",
+      "potentialCauses": [
+        "Gaps in pre-task Job Safety Analysis (JSA) verification prior to work authorization",
+        "Insufficient verification of engineering and administrative controls at site boundary"
+      ],
+      "contributingFactors": [
+        "Subcontractor onboarding alignment and toolbox briefing consistency",
+        "Environmental and operational tempo pressures during peak activity windows"
+      ],
+      "lessonsLearned": [
+        "Verify physical and procedural barriers before authorizing high-risk tasks",
+        "Embed daily supervisor safety walkdowns with documented close-out verification"
+      ],
+      "recommendedControls": [
+        "Mandate Permit-to-Work (PTW) hold points and independent pre-start inspections",
+        "Reinforce hierarchy of controls (Elimination & Engineering Controls) over PPE alone"
+      ],
+      "relatedSafetyTopics": [
+        "Standard Update",
+        "Construction",
+        "Risk Prevention",
+        "ISO 45001"
+      ]
+    },
+    "educationalLayer": {
+      "educationalSummary": "Safe Era Educational Digest: Essential compliance updates for implementing occupational health and safety management systems in high-risk mega infrastructure projects. This briefing translates field findings into actionable risk prevention controls for HSE teams across Egypt and the Gulf.",
+      "rootCauseInsights": [
+        "Gaps in pre-task Job Safety Analysis (JSA) verification prior to work authorization",
+        "Insufficient verification of engineering and administrative controls at site boundary"
+      ],
+      "preventiveActions": [
+        "Mandate Permit-to-Work (PTW) hold points and independent pre-start inspections",
+        "Reinforce hierarchy of controls (Elimination & Engineering Controls) over PPE alone"
+      ],
+      "trainingRecommendations": [
+        "Complete verified competency module linked to Construction hazard controls",
+        "Conduct targeted 15-minute crew toolbox talk covering lessons learned and stop-work authority"
+      ]
+    },
+    "knowledgeEnrichment": {
+      "linkedCourses": [
+        {
+          "id": "ac-1",
+          "title": "دبلوم تطبيقات السلامة المهنية المتقدمة OSHA & ISO 45001",
+          "route": "/#catalog"
+        },
+        {
+          "id": "fp-2",
+          "title": "الحلقة ٢: تحليل المخاطر الميداني JSA & HIRA من الصفر",
+          "route": "/#catalog"
+        }
+      ],
+      "linkedStickers": [
+        {
+          "key": "iso-45001-internal-auditor",
+          "code": "ISO-45",
+          "name": "ISO 45001 Internal Auditor"
+        },
+        {
+          "key": "lifting-operations",
+          "code": "LO-01",
+          "name": "Lifting Operations"
+        }
+      ],
+      "helmetCompetencies": [
+        "ISO 45001 Auditing & Site HSE Governance",
+        "Field HIRA / JSA & Rigging Control Planning"
+      ],
+      "recommendedLearningPaths": [
+        "Certified Safety Lead & ISO 45001 Auditor Track",
+        "Safe Era Field Risk Assessment Core Track"
+      ],
+      "careerPaths": [
+        "Site HSE Officer",
+        "Rigging & Working-at-Height Supervisor",
+        "EPC HSE Manager"
+      ]
+    },
+    "sourceMeta": {
+      "authorityCategory": "Standards Organizations",
+      "sourceName": "Safe Era Global Safety Intelligence Desk",
+      "validationStatus": "Verified",
+      "qualityScore": 99,
+      "nonGraphicCompliant": true
+    },
+    "language": "en",
+    "facebookPublishingMode": "teaser",
+    "facebookTeaser": {
+      "mode": "teaser",
+      "language": "en",
+      "headline": "Standards & Compliance Update: ISO 45001:2026 Transition Guidelines for MENA & GCC EPC Projects",
+      "headlineAr": "تحديث المعايير واللوائح: ISO 45001:2026 Transition Guidelines for MENA & GCC EPC Projects",
+      "summary": "Essential compliance updates for implementing occupational health and safety management systems in high-risk mega infrastructure projects.",
+      "summaryAr": "Essential compliance updates for implementing occupational health and safety management systems in high-risk mega infrastructure projects.",
+      "keyTakeaway": "Non-graphic executive digest focused on root causes and preventive controls on Safe Era.",
+      "curiosityTrigger": "New regulatory update may impact site safety programs and audit readiness.",
+      "ctaLabel": "Read Standards Analysis",
+      "ctaLabelAr": "اقرأ تحليل المعيار الكامل",
+      "hashtags": [
+        "#ISO45001",
+        "#OSHA",
+        "#NFPA",
+        "#SafetyCompliance"
+      ],
+      "canonicalUrl": "https://safe-era.com/news/cnt_init_01",
+      "trackingUrl": "https://safe-era.com/news/cnt_init_01?utm_source=facebook&utm_medium=social&utm_campaign=standard_update&utm_content=cnt_init_01",
+      "utm": {
+        "source": "facebook",
+        "medium": "social",
+        "campaign": "standard_update",
+        "content": "cnt_init_01"
+      }
+    },
+    "funnelMetrics": {
+      "readMoreClicks": 415,
+      "pageVisits": 1242,
+      "completionCount": 845,
+      "courseEnrollments": 58,
+      "podcastPlays": 0,
+      "jobClicks": 0
+    }
   },
   {
     "contentId": "cnt_init_02",
@@ -68,7 +995,139 @@
     "platformClicks": 290,
     "authorEmail": "erasafe6@gmail.com",
     "createdAt": "2026-12-11T21:29:47.100Z",
-    "publishedAt": "2026-12-11T21:29:47.100Z"
+    "publishedAt": "2026-12-11T21:29:47.100Z",
+    "country": "Global",
+    "industry": "Construction",
+    "incidentType": "Training & Awareness",
+    "severity": "Advisory",
+    "featured": false,
+    "reviewStatus": "Approved",
+    "incidentDetails": {
+      "whatHappened": "Master tandem crane operations, crane inspection protocols, and critical lift plan approvals.",
+      "location": "MENA & GCC Operations",
+      "industry": "Construction",
+      "incidentCategory": "Course",
+      "incidentType": "Training & Awareness",
+      "potentialCauses": [
+        "Gaps in pre-task Job Safety Analysis (JSA) verification prior to work authorization",
+        "Insufficient verification of engineering and administrative controls at site boundary"
+      ],
+      "contributingFactors": [
+        "Subcontractor onboarding alignment and toolbox briefing consistency",
+        "Environmental and operational tempo pressures during peak activity windows"
+      ],
+      "lessonsLearned": [
+        "Verify physical and procedural barriers before authorizing high-risk tasks",
+        "Embed daily supervisor safety walkdowns with documented close-out verification"
+      ],
+      "recommendedControls": [
+        "Mandate Permit-to-Work (PTW) hold points and independent pre-start inspections",
+        "Reinforce hierarchy of controls (Elimination & Engineering Controls) over PPE alone"
+      ],
+      "relatedSafetyTopics": [
+        "Course",
+        "Construction",
+        "Risk Prevention",
+        "ISO 45001"
+      ]
+    },
+    "educationalLayer": {
+      "educationalSummary": "Safe Era Educational Digest: Master tandem crane operations, crane inspection protocols, and critical lift plan approvals. This briefing translates field findings into actionable risk prevention controls for HSE teams across Egypt and the Gulf.",
+      "rootCauseInsights": [
+        "Gaps in pre-task Job Safety Analysis (JSA) verification prior to work authorization",
+        "Insufficient verification of engineering and administrative controls at site boundary"
+      ],
+      "preventiveActions": [
+        "Mandate Permit-to-Work (PTW) hold points and independent pre-start inspections",
+        "Reinforce hierarchy of controls (Elimination & Engineering Controls) over PPE alone"
+      ],
+      "trainingRecommendations": [
+        "Complete verified competency module linked to Construction hazard controls",
+        "Conduct targeted 15-minute crew toolbox talk covering lessons learned and stop-work authority"
+      ]
+    },
+    "knowledgeEnrichment": {
+      "linkedCourses": [
+        {
+          "id": "fp-3",
+          "title": "الحلقة ٣: العمل على المرتفعات وفحص السقالات بأمان",
+          "route": "/#catalog"
+        },
+        {
+          "id": "fp-2",
+          "title": "الحلقة ٢: تحليل المخاطر الميداني JSA & HIRA من الصفر",
+          "route": "/#catalog"
+        }
+      ],
+      "linkedStickers": [
+        {
+          "key": "working-at-height",
+          "code": "WAH-01",
+          "name": "Working At Height"
+        },
+        {
+          "key": "lifting-operations",
+          "code": "LO-01",
+          "name": "Lifting Operations"
+        }
+      ],
+      "helmetCompetencies": [
+        "Fall Protection & Elevated Work Inspection",
+        "Field HIRA / JSA & Rigging Control Planning"
+      ],
+      "recommendedLearningPaths": [
+        "Construction & Heavy Operations Field Safety Track",
+        "Safe Era Field Risk Assessment Core Track"
+      ],
+      "careerPaths": [
+        "Site HSE Officer",
+        "Rigging & Working-at-Height Supervisor",
+        "EPC HSE Manager"
+      ]
+    },
+    "sourceMeta": {
+      "authorityCategory": "Safe Era Editorial",
+      "sourceName": "Safe Era Global Safety Intelligence Desk",
+      "validationStatus": "Verified",
+      "qualityScore": 99,
+      "nonGraphicCompliant": true
+    },
+    "language": "en",
+    "facebookPublishingMode": "teaser",
+    "facebookTeaser": {
+      "mode": "teaser",
+      "language": "en",
+      "headline": "New Safe Era Certification: Advanced Rigging & Heavy Lift Safety Masterclass",
+      "headlineAr": "دورة تدريبية جديدة من Safe Era: Advanced Rigging & Heavy Lift Safety Masterclass",
+      "summary": "Master tandem crane operations, crane inspection protocols, and critical lift plan approvals. Advance your verified HSE competencies and unlock an official Helmet Safety Sticker.",
+      "summaryAr": "Master tandem crane operations, crane inspection protocols, and critical lift plan approvals. طوّر كفاءاتك المعتمدة في السلامة المهنية واحصل على ملصق الخوذة الموثق.",
+      "keyTakeaway": "Non-graphic executive digest focused on root causes and preventive controls on Safe Era.",
+      "curiosityTrigger": "Earn a new Safety Sticker and verify your field readiness.",
+      "ctaLabel": "View Course Details",
+      "ctaLabelAr": "عرض تفاصيل الدورة",
+      "hashtags": [
+        "#SafeEra",
+        "#HSETraining",
+        "#SafetyCertification",
+        "#SafetyCulture"
+      ],
+      "canonicalUrl": "https://safe-era.com/#catalog",
+      "trackingUrl": "https://safe-era.com/#catalog?utm_source=facebook&utm_medium=social&utm_campaign=course&utm_content=cnt_init_02",
+      "utm": {
+        "source": "facebook",
+        "medium": "social",
+        "campaign": "course",
+        "content": "cnt_init_02"
+      }
+    },
+    "funnelMetrics": {
+      "readMoreClicks": 290,
+      "pageVisits": 850,
+      "completionCount": 578,
+      "courseEnrollments": 41,
+      "podcastPlays": 0,
+      "jobClicks": 0
+    }
   },
   {
     "contentId": "cnt_init_03",
@@ -92,6 +1151,1788 @@
     "platformClicks": 680,
     "authorEmail": "erasafe6@gmail.com",
     "createdAt": "2026-12-12T16:29:47.100Z",
-    "publishedAt": "2026-12-12T16:29:47.100Z"
+    "publishedAt": "2026-12-12T16:29:47.100Z",
+    "country": "Global",
+    "industry": "Construction",
+    "incidentType": "Training & Awareness",
+    "severity": "Advisory",
+    "featured": true,
+    "reviewStatus": "Approved",
+    "incidentDetails": {
+      "whatHappened": "An in-depth discussion with leading HSE directors on eliminating dropped objects and lifting hazards on giga-projects.",
+      "location": "MENA & GCC Operations",
+      "industry": "Construction",
+      "incidentCategory": "Podcast",
+      "incidentType": "Training & Awareness",
+      "potentialCauses": [
+        "Gaps in pre-task Job Safety Analysis (JSA) verification prior to work authorization",
+        "Insufficient verification of engineering and administrative controls at site boundary"
+      ],
+      "contributingFactors": [
+        "Subcontractor onboarding alignment and toolbox briefing consistency",
+        "Environmental and operational tempo pressures during peak activity windows"
+      ],
+      "lessonsLearned": [
+        "Verify physical and procedural barriers before authorizing high-risk tasks",
+        "Embed daily supervisor safety walkdowns with documented close-out verification"
+      ],
+      "recommendedControls": [
+        "Mandate Permit-to-Work (PTW) hold points and independent pre-start inspections",
+        "Reinforce hierarchy of controls (Elimination & Engineering Controls) over PPE alone"
+      ],
+      "relatedSafetyTopics": [
+        "Podcast",
+        "Construction",
+        "Risk Prevention",
+        "ISO 45001"
+      ]
+    },
+    "educationalLayer": {
+      "educationalSummary": "Safe Era Educational Digest: An in-depth discussion with leading HSE directors on eliminating dropped objects and lifting hazards on giga-projects. This briefing translates field findings into actionable risk prevention controls for HSE teams across Egypt and the Gulf.",
+      "rootCauseInsights": [
+        "Gaps in pre-task Job Safety Analysis (JSA) verification prior to work authorization",
+        "Insufficient verification of engineering and administrative controls at site boundary"
+      ],
+      "preventiveActions": [
+        "Mandate Permit-to-Work (PTW) hold points and independent pre-start inspections",
+        "Reinforce hierarchy of controls (Elimination & Engineering Controls) over PPE alone"
+      ],
+      "trainingRecommendations": [
+        "Complete verified competency module linked to Construction hazard controls",
+        "Conduct targeted 15-minute crew toolbox talk covering lessons learned and stop-work authority"
+      ]
+    },
+    "knowledgeEnrichment": {
+      "linkedCourses": [
+        {
+          "id": "ac-1",
+          "title": "دبلوم تطبيقات السلامة المهنية المتقدمة OSHA & ISO 45001",
+          "route": "/#catalog"
+        },
+        {
+          "id": "fp-3",
+          "title": "الحلقة ٣: العمل على المرتفعات وفحص السقالات بأمان",
+          "route": "/#catalog"
+        },
+        {
+          "id": "pp-1",
+          "title": "الحلقة المعمقة ١: نظام تصاريح العمل PTW وعزل الطاقة LOTO",
+          "route": "/#catalog"
+        }
+      ],
+      "linkedStickers": [
+        {
+          "key": "iso-45001-internal-auditor",
+          "code": "ISO-45",
+          "name": "ISO 45001 Internal Auditor"
+        },
+        {
+          "key": "working-at-height",
+          "code": "WAH-01",
+          "name": "Working At Height"
+        },
+        {
+          "key": "electrical-safety",
+          "code": "ES-01",
+          "name": "Electrical Safety"
+        }
+      ],
+      "helmetCompetencies": [
+        "ISO 45001 Auditing & Site HSE Governance",
+        "Fall Protection & Elevated Work Inspection",
+        "Permit-to-Work & Zero-Energy LOTO Isolation"
+      ],
+      "recommendedLearningPaths": [
+        "Certified Safety Lead & ISO 45001 Auditor Track",
+        "Construction & Heavy Operations Field Safety Track",
+        "Industrial Plant & Energy Isolation Track"
+      ],
+      "careerPaths": [
+        "Site HSE Officer",
+        "Rigging & Working-at-Height Supervisor",
+        "EPC HSE Manager"
+      ]
+    },
+    "sourceMeta": {
+      "authorityCategory": "Safe Era Editorial",
+      "sourceName": "Safe Era Global Safety Intelligence Desk",
+      "validationStatus": "Verified",
+      "qualityScore": 99,
+      "nonGraphicCompliant": true
+    },
+    "language": "en",
+    "facebookPublishingMode": "teaser",
+    "facebookTeaser": {
+      "mode": "teaser",
+      "language": "en",
+      "headline": "Safe Era Podcast: Podcast Ep. 14 — Zero Incidents Culture in Gulf Mega Construction",
+      "headlineAr": "بودكاست Safe Era: Podcast Ep. 14 — Zero Incidents Culture in Gulf Mega Construction",
+      "summary": "An in-depth discussion with leading HSE directors on eliminating dropped objects and lifting hazards on giga-projects. Practical insights for HSE leaders across Egypt and the Gulf.",
+      "summaryAr": "An in-depth discussion with leading HSE directors on eliminating dropped objects and lifting hazards on giga-projects. حوار عملي مع خبراء السلامة المهنية في مصر والخليج.",
+      "keyTakeaway": "Non-graphic executive digest focused on root causes and preventive controls on Safe Era.",
+      "curiosityTrigger": "3 practical field takeaways HSE directors apply on high-risk sites.",
+      "ctaLabel": "Listen To Full Podcast",
+      "ctaLabelAr": "استمع للحلقة كاملة",
+      "hashtags": [
+        "#SafeEraPodcast",
+        "#HSELeadership",
+        "#WorkplaceSafety"
+      ],
+      "canonicalUrl": "https://safe-era.com/#insights",
+      "trackingUrl": "https://safe-era.com/#insights?utm_source=facebook&utm_medium=social&utm_campaign=podcast&utm_content=cnt_init_03",
+      "utm": {
+        "source": "facebook",
+        "medium": "social",
+        "campaign": "podcast",
+        "content": "cnt_init_03"
+      }
+    },
+    "funnelMetrics": {
+      "readMoreClicks": 680,
+      "pageVisits": 1590,
+      "completionCount": 1081,
+      "courseEnrollments": 95,
+      "podcastPlays": 442,
+      "jobClicks": 0
+    }
+  },
+  {
+    "contentId": "gsi_const_egypt_01",
+    "title": "Tower Crane Wind-Load & Outrigger Stability Advisory on High-Rise Construction Sites",
+    "contentType": "Construction Incidents",
+    "publishTarget": "Platform Feed",
+    "summary": "Preventive engineering review following an unscheduled crane slewing lock failure during seasonal wind gusts in New Administrative Capital construction corridors.",
+    "contentBody": "An educational engineering review examining crane anemometer calibration, ground bearing capacity checks under outrigger pads, and wind-speed stop-work thresholds. No injuries occurred due to proactive exclusion zoning. Site teams reinforced pre-shift wind-forecast lockouts and independent structural foundation sign-offs.",
+    "bannerTheme": "amber",
+    "externalUrl": "/#catalog",
+    "status": "published",
+    "facebookPosted": false,
+    "facebookEngagement": {
+      "shares": 0,
+      "reactions": 0,
+      "comments": 0,
+      "clicks": 0
+    },
+    "platformViews": 1480,
+    "platformClicks": 520,
+    "authorEmail": "erasafe6@gmail.com",
+    "createdAt": "2026-12-14T08:30:00.000Z",
+    "publishedAt": "2026-12-14T08:30:00.000Z",
+    "country": "Egypt",
+    "industry": "Construction",
+    "incidentType": "Construction Sites",
+    "severity": "High",
+    "featured": true,
+    "reviewStatus": "Approved",
+    "incidentDetails": {
+      "whatHappened": "Unscheduled crane jib rotation occurred during gusting desert winds after an anemometer sensor failed to trigger the automated audible threshold warning.",
+      "location": "New Administrative Capital, Cairo, Egypt",
+      "industry": "Construction",
+      "incidentCategory": "Construction Incidents",
+      "incidentType": "Construction Sites",
+      "potentialCauses": [
+        "Delayed preventive calibration of tower-top anemometer wind sensors",
+        "Outrigger load-spreading timber cribbing inspection skipped after rain saturation"
+      ],
+      "contributingFactors": [
+        "Rapid afternoon crosswind gusts exceeding 42 km/h",
+        "Overlapping lift zones across adjacent subcontractor tower cranes"
+      ],
+      "lessonsLearned": [
+        "Always verify wind-speed alarm thresholds before morning lift briefings",
+        "Establish hard exclusion barriers beneath suspended load corridors"
+      ],
+      "recommendedControls": [
+        "Enforce daily crane anemometer function tests and dual-sensor redundancy",
+        "Require documented geotechnical plate-bearing verification for mobile & tower cranes"
+      ],
+      "relatedSafetyTopics": [
+        "Working at Height",
+        "Lifting Operations",
+        "Heavy Equipment",
+        "Wind Lockout"
+      ]
+    },
+    "educationalLayer": {
+      "educationalSummary": "Safe Era Educational Digest: Preventive engineering review following an unscheduled crane slewing lock failure during seasonal wind gusts in New Administrative Capital construction corridors. This briefing translates field findings into actionable risk prevention controls for HSE teams across Egypt.",
+      "rootCauseInsights": [
+        "Delayed preventive calibration of tower-top anemometer wind sensors",
+        "Outrigger load-spreading timber cribbing inspection skipped after rain saturation"
+      ],
+      "preventiveActions": [
+        "Enforce daily crane anemometer function tests and dual-sensor redundancy",
+        "Require documented geotechnical plate-bearing verification for mobile & tower cranes"
+      ],
+      "trainingRecommendations": [
+        "Complete verified competency module linked to Construction hazard controls",
+        "Conduct targeted 15-minute crew toolbox talk covering lessons learned and stop-work authority"
+      ]
+    },
+    "knowledgeEnrichment": {
+      "linkedCourses": [
+        {
+          "id": "ac-1",
+          "title": "دبلوم تطبيقات السلامة المهنية المتقدمة OSHA & ISO 45001",
+          "route": "/#catalog"
+        },
+        {
+          "id": "fp-3",
+          "title": "الحلقة ٣: العمل على المرتفعات وفحص السقالات بأمان",
+          "route": "/#catalog"
+        },
+        {
+          "id": "pp-3",
+          "title": "الحلقة المعمقة ٣: دخول الأماكن المغلقة واختبار الغازات Confined Spaces",
+          "route": "/#catalog"
+        }
+      ],
+      "linkedStickers": [
+        {
+          "key": "iso-45001-internal-auditor",
+          "code": "ISO-45",
+          "name": "ISO 45001 Internal Auditor"
+        },
+        {
+          "key": "working-at-height",
+          "code": "WAH-01",
+          "name": "Working At Height"
+        },
+        {
+          "key": "confined-space",
+          "code": "CSE-01",
+          "name": "Confined Space"
+        }
+      ],
+      "helmetCompetencies": [
+        "ISO 45001 Auditing & Site HSE Governance",
+        "Fall Protection & Elevated Work Inspection",
+        "Confined Space Entry & Atmospheric Monitoring"
+      ],
+      "recommendedLearningPaths": [
+        "Certified Safety Lead & ISO 45001 Auditor Track",
+        "Construction & Heavy Operations Field Safety Track",
+        "High-Risk Confined Space & Mining Safety Track"
+      ],
+      "careerPaths": [
+        "Site HSE Officer",
+        "Rigging & Working-at-Height Supervisor",
+        "EPC HSE Manager"
+      ]
+    },
+    "sourceMeta": {
+      "authorityCategory": "Safe Era Editorial",
+      "sourceName": "Safe Era Global Safety Intelligence Desk",
+      "validationStatus": "Verified",
+      "qualityScore": 99,
+      "nonGraphicCompliant": true
+    },
+    "language": "en",
+    "facebookPublishingMode": "teaser",
+    "facebookTeaser": {
+      "mode": "teaser",
+      "language": "en",
+      "headline": "Safety Briefing: Tower Crane Wind-Load & Outrigger Stability Advisory on High-Rise Construction Sites",
+      "headlineAr": "ملخص توعوي لحادث سلامة: Tower Crane Wind-Load & Outrigger Stability Advisory on High-Rise Construction Sites",
+      "summary": "Preventive engineering review following an unscheduled crane slewing lock failure during seasonal wind gusts in New Administrative Capital construction corridors.",
+      "summaryAr": "Preventive engineering review following an unscheduled crane slewing lock failure during seasonal wind gusts in New Administrative Capital construction corridors.",
+      "keyTakeaway": "Non-graphic executive digest focused on root causes and preventive controls on Safe Era.",
+      "curiosityTrigger": "Investigation identified key contributing factors and preventive engineering controls.",
+      "ctaLabel": "Read Full Investigation",
+      "ctaLabelAr": "اقرأ التحليل والدروس المستفادة",
+      "hashtags": [
+        "#SafetyLessons",
+        "#RootCauseAnalysis",
+        "#ZeroIncidents",
+        "#SafeEra"
+      ],
+      "canonicalUrl": "https://safe-era.com/#catalog",
+      "trackingUrl": "https://safe-era.com/#catalog?utm_source=facebook&utm_medium=social&utm_campaign=construction_incidents&utm_content=gsi_const_egypt_01",
+      "utm": {
+        "source": "facebook",
+        "medium": "social",
+        "campaign": "construction_incidents",
+        "content": "gsi_const_egypt_01"
+      }
+    },
+    "funnelMetrics": {
+      "readMoreClicks": 520,
+      "pageVisits": 1480,
+      "completionCount": 1006,
+      "courseEnrollments": 73,
+      "podcastPlays": 0,
+      "jobClicks": 0
+    }
+  },
+  {
+    "contentId": "gsi_road_ksa_02",
+    "title": "Heavy Fleet Highway Fatigue & Blind-Spot Mitigation Along Riyadh–Dammam Logistics Corridor",
+    "contentType": "Road & Transport Safety",
+    "publishTarget": "Platform Feed",
+    "summary": "Lessons learned from commercial logistics fleet telematics reviews targeting night-shift driver fatigue and blind-spot collision prevention on intercity highways.",
+    "contentBody": "Transport safety authorities across GCC freight corridors highlight how mandatory 4-hour rest intervals, in-cab fatigue detection alerts, and 360-degree blind-spot radar cut severe highway heavy-vehicle incidents significantly. This briefing provides fleet HSE checklists and defensive driving standards.",
+    "bannerTheme": "navy",
+    "externalUrl": "/#catalog",
+    "status": "published",
+    "facebookPosted": false,
+    "facebookEngagement": {
+      "shares": 0,
+      "reactions": 0,
+      "comments": 0,
+      "clicks": 0
+    },
+    "platformViews": 1320,
+    "platformClicks": 460,
+    "authorEmail": "erasafe6@gmail.com",
+    "createdAt": "2026-12-13T14:20:00.000Z",
+    "publishedAt": "2026-12-13T14:20:00.000Z",
+    "country": "Saudi Arabia",
+    "industry": "Transportation",
+    "incidentType": "Highway Incidents",
+    "severity": "High",
+    "featured": true,
+    "reviewStatus": "Approved",
+    "incidentDetails": {
+      "whatHappened": "A multi-axle logistics transport experienced a lane-departure near-incident during pre-dawn highway transit due to cumulative driver fatigue and obscured right-side mirror zones.",
+      "location": "Riyadh–Dammam Highway Corridor, Saudi Arabia",
+      "industry": "Transportation",
+      "incidentCategory": "Road & Transport Safety",
+      "incidentType": "Highway Incidents",
+      "potentialCauses": [
+        "Extended continuous driving hours without scheduled rest-stop compliance",
+        "Absence of side-radar blind-spot sensors on older trailer chassis"
+      ],
+      "contributingFactors": [
+        "Low-visibility pre-dawn fog patches and glare on desert highway stretches",
+        "Tight delivery window scheduling encouraging minimal buffer time"
+      ],
+      "lessonsLearned": [
+        "Journey Management Plans (JMP) must enforce hard electronic rest-break locks",
+        "Fleet camera & radar retrofits eliminate high-risk lateral blind spots"
+      ],
+      "recommendedControls": [
+        "Implement automated IVMS speed & continuous-driving hour alerts",
+        "Mandate defensive driving certification and realistic transit scheduling"
+      ],
+      "relatedSafetyTopics": [
+        "Road Accidents",
+        "Highway Incidents",
+        "Fleet Management",
+        "Fatigue Risk"
+      ]
+    },
+    "educationalLayer": {
+      "educationalSummary": "Safe Era Educational Digest: Lessons learned from commercial logistics fleet telematics reviews targeting night-shift driver fatigue and blind-spot collision prevention on intercity highways. This briefing translates field findings into actionable risk prevention controls for HSE teams across Saudi Arabia.",
+      "rootCauseInsights": [
+        "Extended continuous driving hours without scheduled rest-stop compliance",
+        "Absence of side-radar blind-spot sensors on older trailer chassis"
+      ],
+      "preventiveActions": [
+        "Implement automated IVMS speed & continuous-driving hour alerts",
+        "Mandate defensive driving certification and realistic transit scheduling"
+      ],
+      "trainingRecommendations": [
+        "Complete verified competency module linked to Transportation hazard controls",
+        "Conduct targeted 15-minute crew toolbox talk covering lessons learned and stop-work authority"
+      ]
+    },
+    "knowledgeEnrichment": {
+      "linkedCourses": [
+        {
+          "id": "ac-1",
+          "title": "دبلوم تطبيقات السلامة المهنية المتقدمة OSHA & ISO 45001",
+          "route": "/#catalog"
+        },
+        {
+          "id": "ac-3",
+          "title": "تقييم المخاطر الكيميائية ومناولة المواد الخطرة HAZMAT & COSHH",
+          "route": "/#catalog"
+        },
+        {
+          "id": "pp-2",
+          "title": "الحلقة المعمقة ٢: التحقيق في الحوادث والوصول للجذر Root Cause",
+          "route": "/#catalog"
+        }
+      ],
+      "linkedStickers": [
+        {
+          "key": "iso-45001-internal-auditor",
+          "code": "ISO-45",
+          "name": "ISO 45001 Internal Auditor"
+        },
+        {
+          "key": "chemical-safety",
+          "code": "CHM-01",
+          "name": "Chemical Safety"
+        },
+        {
+          "key": "risk-assessment",
+          "code": "RA-01",
+          "name": "Risk Assessment"
+        }
+      ],
+      "helmetCompetencies": [
+        "ISO 45001 Auditing & Site HSE Governance",
+        "HAZMAT Containment & Environmental Risk Control",
+        "Root Cause Investigation & Systemic Risk Analysis"
+      ],
+      "recommendedLearningPaths": [
+        "Certified Safety Lead & ISO 45001 Auditor Track",
+        "Chemical & Environmental Process Safety Track",
+        "HSE Incident Investigator & Transport Safety Track"
+      ],
+      "careerPaths": [
+        "Fleet Road Safety Coordinator",
+        "Journey Management Lead",
+        "Transport HSE Manager"
+      ]
+    },
+    "sourceMeta": {
+      "authorityCategory": "Transportation Safety Authorities",
+      "sourceName": "Safe Era Global Safety Intelligence Desk",
+      "validationStatus": "Verified",
+      "qualityScore": 99,
+      "nonGraphicCompliant": true
+    },
+    "language": "en",
+    "facebookPublishingMode": "teaser",
+    "facebookTeaser": {
+      "mode": "teaser",
+      "language": "en",
+      "headline": "Safety Briefing: Heavy Fleet Highway Fatigue & Blind-Spot Mitigation Along Riyadh–Dammam Logistics Corridor",
+      "headlineAr": "ملخص توعوي لحادث سلامة: Heavy Fleet Highway Fatigue & Blind-Spot Mitigation Along Riyadh–Dammam Logistics Corridor",
+      "summary": "Lessons learned from commercial logistics fleet telematics reviews targeting night-shift driver fatigue and blind-spot collision prevention on intercity highways.",
+      "summaryAr": "Lessons learned from commercial logistics fleet telematics reviews targeting night-shift driver fatigue and blind-spot collision prevention on intercity highways.",
+      "keyTakeaway": "Non-graphic executive digest focused on root causes and preventive controls on Safe Era.",
+      "curiosityTrigger": "Investigation identified key contributing factors and preventive engineering controls.",
+      "ctaLabel": "Read Full Investigation",
+      "ctaLabelAr": "اقرأ التحليل والدروس المستفادة",
+      "hashtags": [
+        "#SafetyLessons",
+        "#RootCauseAnalysis",
+        "#ZeroIncidents",
+        "#SafeEra"
+      ],
+      "canonicalUrl": "https://safe-era.com/#catalog",
+      "trackingUrl": "https://safe-era.com/#catalog?utm_source=facebook&utm_medium=social&utm_campaign=road_transport_safety&utm_content=gsi_road_ksa_02",
+      "utm": {
+        "source": "facebook",
+        "medium": "social",
+        "campaign": "road_transport_safety",
+        "content": "gsi_road_ksa_02"
+      }
+    },
+    "funnelMetrics": {
+      "readMoreClicks": 460,
+      "pageVisits": 1320,
+      "completionCount": 898,
+      "courseEnrollments": 64,
+      "podcastPlays": 0,
+      "jobClicks": 0
+    }
+  },
+  {
+    "contentId": "gsi_ind_uae_03",
+    "title": "Lockout/Tagout (LOTO) Verification Protocol for Automated Conveyor Lines in Industrial Plants",
+    "contentType": "Industrial Incidents",
+    "publishTarget": "Platform Feed",
+    "summary": "Technical safety bulletin detailing zero-energy verification steps after an unisolated pneumatic actuator caused a maintenance near-event in a manufacturing facility.",
+    "contentBody": "A clear educational analysis of stored pneumatic and electrical energy hazards inside automated packaging factories. Technicians must isolate all energy sources—electrical, pneumatic, hydraulic, and gravity—and perform a documented Try-Out test before reaching into machine guarding zones.",
+    "bannerTheme": "emerald",
+    "externalUrl": "/#catalog",
+    "status": "published",
+    "facebookPosted": false,
+    "facebookEngagement": {
+      "shares": 0,
+      "reactions": 0,
+      "comments": 0,
+      "clicks": 0
+    },
+    "platformViews": 1190,
+    "platformClicks": 410,
+    "authorEmail": "erasafe6@gmail.com",
+    "createdAt": "2026-12-12T10:15:00.000Z",
+    "publishedAt": "2026-12-12T10:15:00.000Z",
+    "country": "UAE",
+    "industry": "Manufacturing",
+    "incidentType": "Factories",
+    "severity": "High",
+    "featured": true,
+    "reviewStatus": "Approved",
+    "incidentDetails": {
+      "whatHappened": "During routine sensor cleaning on an industrial conveyor plant, residual air pressure activated a diverter arm because only the main electrical breaker was locked out.",
+      "location": "Jebel Ali Industrial Zone, Dubai, UAE",
+      "industry": "Manufacturing",
+      "incidentCategory": "Industrial Incidents",
+      "incidentType": "Factories",
+      "potentialCauses": [
+        "Incomplete multi-energy LOTO matrix omitting stored pneumatic accumulator lines",
+        "Interlock guard bypassed in maintenance jog mode without secondary physical block"
+      ],
+      "contributingFactors": [
+        "Missing localized bleed-valve tags at the line manifold",
+        "Time pressure to restore shift production throughput"
+      ],
+      "lessonsLearned": [
+        "Electrical isolation alone never guarantees zero mechanical energy",
+        "Physical bleed-down verification and personal padlock control save lives"
+      ],
+      "recommendedControls": [
+        "Update machine-specific LOTO placards with all pneumatic and hydraulic bleed points",
+        "Require dual-signature Try-Out verification on every plant maintenance PTW"
+      ],
+      "relatedSafetyTopics": [
+        "LOTO",
+        "Machine Guarding",
+        "Factories",
+        "Industrial Plants"
+      ]
+    },
+    "educationalLayer": {
+      "educationalSummary": "Safe Era Educational Digest: Technical safety bulletin detailing zero-energy verification steps after an unisolated pneumatic actuator caused a maintenance near-event in a manufacturing facility. This briefing translates field findings into actionable risk prevention controls for HSE teams across UAE.",
+      "rootCauseInsights": [
+        "Incomplete multi-energy LOTO matrix omitting stored pneumatic accumulator lines",
+        "Interlock guard bypassed in maintenance jog mode without secondary physical block"
+      ],
+      "preventiveActions": [
+        "Update machine-specific LOTO placards with all pneumatic and hydraulic bleed points",
+        "Require dual-signature Try-Out verification on every plant maintenance PTW"
+      ],
+      "trainingRecommendations": [
+        "Complete verified competency module linked to Manufacturing hazard controls",
+        "Conduct targeted 15-minute crew toolbox talk covering lessons learned and stop-work authority"
+      ]
+    },
+    "knowledgeEnrichment": {
+      "linkedCourses": [
+        {
+          "id": "ac-1",
+          "title": "دبلوم تطبيقات السلامة المهنية المتقدمة OSHA & ISO 45001",
+          "route": "/#catalog"
+        },
+        {
+          "id": "pp-1",
+          "title": "الحلقة المعمقة ١: نظام تصاريح العمل PTW وعزل الطاقة LOTO",
+          "route": "/#catalog"
+        }
+      ],
+      "linkedStickers": [
+        {
+          "key": "iso-45001-internal-auditor",
+          "code": "ISO-45",
+          "name": "ISO 45001 Internal Auditor"
+        },
+        {
+          "key": "electrical-safety",
+          "code": "ES-01",
+          "name": "Electrical Safety"
+        }
+      ],
+      "helmetCompetencies": [
+        "ISO 45001 Auditing & Site HSE Governance",
+        "Permit-to-Work & Zero-Energy LOTO Isolation"
+      ],
+      "recommendedLearningPaths": [
+        "Certified Safety Lead & ISO 45001 Auditor Track",
+        "Industrial Plant & Energy Isolation Track"
+      ],
+      "careerPaths": [
+        "Plant Safety Specialist",
+        "LOTO & Machine Guarding Auditor",
+        "Operations HSE Lead"
+      ]
+    },
+    "sourceMeta": {
+      "authorityCategory": "Industrial Safety Bulletins",
+      "sourceName": "Safe Era Global Safety Intelligence Desk",
+      "validationStatus": "Verified",
+      "qualityScore": 99,
+      "nonGraphicCompliant": true
+    },
+    "language": "en",
+    "facebookPublishingMode": "teaser",
+    "facebookTeaser": {
+      "mode": "teaser",
+      "language": "en",
+      "headline": "Safety Briefing: Lockout/Tagout (LOTO) Verification Protocol for Automated Conveyor Lines in Industrial Plants",
+      "headlineAr": "ملخص توعوي لحادث سلامة: Lockout/Tagout (LOTO) Verification Protocol for Automated Conveyor Lines in Industrial Plants",
+      "summary": "Technical safety bulletin detailing zero-energy verification steps after an unisolated pneumatic actuator caused a maintenance near-event in a manufacturing facility.",
+      "summaryAr": "Technical safety bulletin detailing zero-energy verification steps after an unisolated pneumatic actuator caused a maintenance near-event in a manufacturing facility.",
+      "keyTakeaway": "Non-graphic executive digest focused on root causes and preventive controls on Safe Era.",
+      "curiosityTrigger": "Investigation identified key contributing factors and preventive engineering controls.",
+      "ctaLabel": "Read Full Investigation",
+      "ctaLabelAr": "اقرأ التحليل والدروس المستفادة",
+      "hashtags": [
+        "#SafetyLessons",
+        "#RootCauseAnalysis",
+        "#ZeroIncidents",
+        "#SafeEra"
+      ],
+      "canonicalUrl": "https://safe-era.com/#catalog",
+      "trackingUrl": "https://safe-era.com/#catalog?utm_source=facebook&utm_medium=social&utm_campaign=industrial_incidents&utm_content=gsi_ind_uae_03",
+      "utm": {
+        "source": "facebook",
+        "medium": "social",
+        "campaign": "industrial_incidents",
+        "content": "gsi_ind_uae_03"
+      }
+    },
+    "funnelMetrics": {
+      "readMoreClicks": 410,
+      "pageVisits": 1190,
+      "completionCount": 809,
+      "courseEnrollments": 57,
+      "podcastPlays": 0,
+      "jobClicks": 0
+    }
+  },
+  {
+    "contentId": "gsi_fire_qatar_04",
+    "title": "Lithium-Ion Battery Storage Thermal Runaway & Early Suppression in Logistics Warehouses",
+    "contentType": "Fire & Emergency Events",
+    "publishTarget": "Platform Feed",
+    "summary": "Emergency preparedness review covering infrared thermal monitoring, aisle fire-break clearances, and specialized suppression tactics for high-bay warehouses.",
+    "contentBody": "Modern logistics warehouses handling lithium-ion power modules require dedicated thermal imaging sweeps, isolated charging bays, and NFPA-compliant sprinkler spacing. This bulletin outlines early smoke-detection triggers and safe perimeter evacuation procedures.",
+    "bannerTheme": "crimson",
+    "externalUrl": "/#catalog",
+    "status": "published",
+    "facebookPosted": false,
+    "facebookEngagement": {
+      "shares": 0,
+      "reactions": 0,
+      "comments": 0,
+      "clicks": 0
+    },
+    "platformViews": 1640,
+    "platformClicks": 590,
+    "authorEmail": "erasafe6@gmail.com",
+    "createdAt": "2026-12-11T16:40:00.000Z",
+    "publishedAt": "2026-12-11T16:40:00.000Z",
+    "country": "Qatar",
+    "industry": "Logistics",
+    "incidentType": "Warehouses",
+    "severity": "Critical",
+    "featured": true,
+    "reviewStatus": "Approved",
+    "incidentDetails": {
+      "whatHappened": "Elevated thermal signatures in a palletized storage rack triggered aspirating smoke detectors early, enabling rapid isolation and controlled suppression without structural spread.",
+      "location": "Ras Bufontas Logistics Park, Qatar",
+      "industry": "Logistics",
+      "incidentCategory": "Fire & Emergency Events",
+      "incidentType": "Warehouses",
+      "potentialCauses": [
+        "Damaged battery casing stored near ambient heat source without quarantine inspection",
+        "Over-stacked racking reducing overhead sprinkler deflection clearance"
+      ],
+      "contributingFactors": [
+        "High ambient outdoor temperature increasing HVAC load",
+        "Mixed combustible packaging stored alongside high-density cells"
+      ],
+      "lessonsLearned": [
+        "Aspirating early-warning smoke detection buys critical minutes before thermal runaway",
+        "Dedicated fire-rated quarantine cages prevent warehouse-wide propagation"
+      ],
+      "recommendedControls": [
+        "Enforce 18-inch minimum sprinkler deflector clearance across all warehouse bays",
+        "Install thermal imaging monitors in charging and high-risk storage aisles"
+      ],
+      "relatedSafetyTopics": [
+        "Fire Safety",
+        "Warehouses",
+        "NFPA",
+        "Emergency Evacuation"
+      ]
+    },
+    "educationalLayer": {
+      "educationalSummary": "Safe Era Educational Digest: Emergency preparedness review covering infrared thermal monitoring, aisle fire-break clearances, and specialized suppression tactics for high-bay warehouses. This briefing translates field findings into actionable risk prevention controls for HSE teams across Qatar.",
+      "rootCauseInsights": [
+        "Damaged battery casing stored near ambient heat source without quarantine inspection",
+        "Over-stacked racking reducing overhead sprinkler deflection clearance"
+      ],
+      "preventiveActions": [
+        "Enforce 18-inch minimum sprinkler deflector clearance across all warehouse bays",
+        "Install thermal imaging monitors in charging and high-risk storage aisles"
+      ],
+      "trainingRecommendations": [
+        "Complete verified competency module linked to Logistics hazard controls",
+        "Conduct targeted 15-minute crew toolbox talk covering lessons learned and stop-work authority"
+      ]
+    },
+    "knowledgeEnrichment": {
+      "linkedCourses": [
+        {
+          "id": "ac-1",
+          "title": "دبلوم تطبيقات السلامة المهنية المتقدمة OSHA & ISO 45001",
+          "route": "/#catalog"
+        },
+        {
+          "id": "ac-2",
+          "title": "هندسة الوقاية من الحرائق وخطط الطوارئ والإخلاء الصناعي",
+          "route": "/#catalog"
+        },
+        {
+          "id": "ac-3",
+          "title": "تقييم المخاطر الكيميائية ومناولة المواد الخطرة HAZMAT & COSHH",
+          "route": "/#catalog"
+        }
+      ],
+      "linkedStickers": [
+        {
+          "key": "iso-45001-internal-auditor",
+          "code": "ISO-45",
+          "name": "ISO 45001 Internal Auditor"
+        },
+        {
+          "key": "fire-safety",
+          "code": "FS-01",
+          "name": "Fire Safety"
+        },
+        {
+          "key": "chemical-safety",
+          "code": "CHM-01",
+          "name": "Chemical Safety"
+        }
+      ],
+      "helmetCompetencies": [
+        "ISO 45001 Auditing & Site HSE Governance",
+        "Industrial Fire Prevention & Emergency Response",
+        "HAZMAT Containment & Environmental Risk Control"
+      ],
+      "recommendedLearningPaths": [
+        "Certified Safety Lead & ISO 45001 Auditor Track",
+        "Fire Protection & Emergency Readiness Specialist",
+        "Chemical & Environmental Process Safety Track"
+      ],
+      "careerPaths": [
+        "Warehouse Safety Officer",
+        "Fleet & Forklift Safety Lead",
+        "Supply Chain HSE Manager"
+      ]
+    },
+    "sourceMeta": {
+      "authorityCategory": "Industrial Safety Bulletins",
+      "sourceName": "Safe Era Global Safety Intelligence Desk",
+      "validationStatus": "Verified",
+      "qualityScore": 99,
+      "nonGraphicCompliant": true
+    },
+    "language": "en",
+    "facebookPublishingMode": "teaser",
+    "facebookTeaser": {
+      "mode": "teaser",
+      "language": "en",
+      "headline": "Safety Briefing: Lithium-Ion Battery Storage Thermal Runaway & Early Suppression in Logistics Warehouses",
+      "headlineAr": "ملخص توعوي لحادث سلامة: Lithium-Ion Battery Storage Thermal Runaway & Early Suppression in Logistics Warehouses",
+      "summary": "Emergency preparedness review covering infrared thermal monitoring, aisle fire-break clearances, and specialized suppression tactics for high-bay warehouses.",
+      "summaryAr": "Emergency preparedness review covering infrared thermal monitoring, aisle fire-break clearances, and specialized suppression tactics for high-bay warehouses.",
+      "keyTakeaway": "Non-graphic executive digest focused on root causes and preventive controls on Safe Era.",
+      "curiosityTrigger": "Investigation identified key contributing factors and preventive engineering controls.",
+      "ctaLabel": "Read Full Investigation",
+      "ctaLabelAr": "اقرأ التحليل والدروس المستفادة",
+      "hashtags": [
+        "#SafetyLessons",
+        "#RootCauseAnalysis",
+        "#ZeroIncidents",
+        "#SafeEra"
+      ],
+      "canonicalUrl": "https://safe-era.com/#catalog",
+      "trackingUrl": "https://safe-era.com/#catalog?utm_source=facebook&utm_medium=social&utm_campaign=fire_emergency_events&utm_content=gsi_fire_qatar_04",
+      "utm": {
+        "source": "facebook",
+        "medium": "social",
+        "campaign": "fire_emergency_events",
+        "content": "gsi_fire_qatar_04"
+      }
+    },
+    "funnelMetrics": {
+      "readMoreClicks": 590,
+      "pageVisits": 1640,
+      "completionCount": 1115,
+      "courseEnrollments": 83,
+      "podcastPlays": 0,
+      "jobClicks": 0
+    }
+  },
+  {
+    "contentId": "gsi_env_kuwait_05",
+    "title": "Secondary Containment & Chemical Transfer Integrity at Petrochemical Marine Terminals",
+    "contentType": "Environmental Incidents",
+    "publishTarget": "Platform Feed",
+    "summary": "Environmental protection and spill prevention review focusing on loading-arm flange integrity, bund wall inspection, and marine terminal spill response.",
+    "contentBody": "Port and chemical handling facilities protect coastal ecosystems through double-walled transfer hoses, automated pressure-drop shutoffs, and regular hydro-testing of containment bunds. This educational summary details preventive maintenance standards for marine loading arms.",
+    "bannerTheme": "emerald",
+    "externalUrl": "/#catalog",
+    "status": "published",
+    "facebookPosted": false,
+    "facebookEngagement": {
+      "shares": 0,
+      "reactions": 0,
+      "comments": 0,
+      "clicks": 0
+    },
+    "platformViews": 940,
+    "platformClicks": 310,
+    "authorEmail": "erasafe6@gmail.com",
+    "createdAt": "2026-12-10T09:00:00.000Z",
+    "publishedAt": "2026-12-10T09:00:00.000Z",
+    "country": "Kuwait",
+    "industry": "Marine",
+    "incidentType": "Ports",
+    "severity": "High",
+    "featured": false,
+    "reviewStatus": "Approved",
+    "incidentDetails": {
+      "whatHappened": "A minor weeping gasket on a coastal loading manifold was detected during pre-transfer pressure testing and contained entirely inside drip-tray secondary bunding.",
+      "location": "Shuaiba Marine Terminal, Kuwait",
+      "industry": "Marine",
+      "incidentCategory": "Environmental Incidents",
+      "incidentType": "Ports",
+      "potentialCauses": [
+        "Gasket elastomer degradation from thermal cycling across transfer seasons",
+        "Uneven flange bolt torque pattern during previous turnaround reassembly"
+      ],
+      "contributingFactors": [
+        "Saltwater mist accelerating external flange fastener corrosion"
+      ],
+      "lessonsLearned": [
+        "Pre-transfer hydrostatic leak checks catch flange anomalies before hazardous flow begins",
+        "Cleaned and inspected secondary containment trays prevent marine discharge"
+      ],
+      "recommendedControls": [
+        "Use calibrated torque wrenches with witness-marked flange bolts on chemical lines",
+        "Inspect port spill kits and floating containment booms prior to every vessel berth"
+      ],
+      "relatedSafetyTopics": [
+        "Chemical Safety",
+        "Ports",
+        "Environmental Protection",
+        "Oil & Gas"
+      ]
+    },
+    "educationalLayer": {
+      "educationalSummary": "Safe Era Educational Digest: Environmental protection and spill prevention review focusing on loading-arm flange integrity, bund wall inspection, and marine terminal spill response. This briefing translates field findings into actionable risk prevention controls for HSE teams across Kuwait.",
+      "rootCauseInsights": [
+        "Gasket elastomer degradation from thermal cycling across transfer seasons",
+        "Uneven flange bolt torque pattern during previous turnaround reassembly"
+      ],
+      "preventiveActions": [
+        "Use calibrated torque wrenches with witness-marked flange bolts on chemical lines",
+        "Inspect port spill kits and floating containment booms prior to every vessel berth"
+      ],
+      "trainingRecommendations": [
+        "Complete verified competency module linked to Marine hazard controls",
+        "Conduct targeted 15-minute crew toolbox talk covering lessons learned and stop-work authority"
+      ]
+    },
+    "knowledgeEnrichment": {
+      "linkedCourses": [
+        {
+          "id": "ac-1",
+          "title": "دبلوم تطبيقات السلامة المهنية المتقدمة OSHA & ISO 45001",
+          "route": "/#catalog"
+        },
+        {
+          "id": "ac-3",
+          "title": "تقييم المخاطر الكيميائية ومناولة المواد الخطرة HAZMAT & COSHH",
+          "route": "/#catalog"
+        },
+        {
+          "id": "pp-1",
+          "title": "الحلقة المعمقة ١: نظام تصاريح العمل PTW وعزل الطاقة LOTO",
+          "route": "/#catalog"
+        }
+      ],
+      "linkedStickers": [
+        {
+          "key": "iso-45001-internal-auditor",
+          "code": "ISO-45",
+          "name": "ISO 45001 Internal Auditor"
+        },
+        {
+          "key": "chemical-safety",
+          "code": "CHM-01",
+          "name": "Chemical Safety"
+        },
+        {
+          "key": "electrical-safety",
+          "code": "ES-01",
+          "name": "Electrical Safety"
+        }
+      ],
+      "helmetCompetencies": [
+        "ISO 45001 Auditing & Site HSE Governance",
+        "HAZMAT Containment & Environmental Risk Control",
+        "Permit-to-Work & Zero-Energy LOTO Isolation"
+      ],
+      "recommendedLearningPaths": [
+        "Certified Safety Lead & ISO 45001 Auditor Track",
+        "Chemical & Environmental Process Safety Track",
+        "Industrial Plant & Energy Isolation Track"
+      ],
+      "careerPaths": [
+        "Port HSE Inspector",
+        "Maritime Lifting & HAZMAT Officer",
+        "Terminal Safety Director"
+      ]
+    },
+    "sourceMeta": {
+      "authorityCategory": "Safe Era Editorial",
+      "sourceName": "Safe Era Global Safety Intelligence Desk",
+      "validationStatus": "Verified",
+      "qualityScore": 99,
+      "nonGraphicCompliant": true
+    },
+    "language": "en",
+    "facebookPublishingMode": "teaser",
+    "facebookTeaser": {
+      "mode": "teaser",
+      "language": "en",
+      "headline": "Safety Briefing: Secondary Containment & Chemical Transfer Integrity at Petrochemical Marine Terminals",
+      "headlineAr": "ملخص توعوي لحادث سلامة: Secondary Containment & Chemical Transfer Integrity at Petrochemical Marine Terminals",
+      "summary": "Environmental protection and spill prevention review focusing on loading-arm flange integrity, bund wall inspection, and marine terminal spill response.",
+      "summaryAr": "Environmental protection and spill prevention review focusing on loading-arm flange integrity, bund wall inspection, and marine terminal spill response.",
+      "keyTakeaway": "Non-graphic executive digest focused on root causes and preventive controls on Safe Era.",
+      "curiosityTrigger": "Investigation identified key contributing factors and preventive engineering controls.",
+      "ctaLabel": "Read Full Investigation",
+      "ctaLabelAr": "اقرأ التحليل والدروس المستفادة",
+      "hashtags": [
+        "#SafetyLessons",
+        "#RootCauseAnalysis",
+        "#ZeroIncidents",
+        "#SafeEra"
+      ],
+      "canonicalUrl": "https://safe-era.com/#catalog",
+      "trackingUrl": "https://safe-era.com/#catalog?utm_source=facebook&utm_medium=social&utm_campaign=environmental_incidents&utm_content=gsi_env_kuwait_05",
+      "utm": {
+        "source": "facebook",
+        "medium": "social",
+        "campaign": "environmental_incidents",
+        "content": "gsi_env_kuwait_05"
+      }
+    },
+    "funnelMetrics": {
+      "readMoreClicks": 310,
+      "pageVisits": 940,
+      "completionCount": 639,
+      "courseEnrollments": 43,
+      "podcastPlays": 0,
+      "jobClicks": 0
+    }
+  },
+  {
+    "contentId": "gsi_nearmiss_oman_06",
+    "title": "Near Miss Study: Haul-Truck Proximity Alert & Berm Height Verification in Open-Pit Mining",
+    "contentType": "Near Miss Events",
+    "publishTarget": "Platform Feed",
+    "summary": "Proactive near-miss learning report demonstrating how collision-avoidance radar and standardized safety berms prevent heavy equipment haul-road incidents.",
+    "contentBody": "Mining operations depend on strict traffic separation between light utility pickups and ultra-class haul trucks. This near-miss learning case explains how mandatory positive radio acknowledgment, high-visibility buggy whips, and axle-height safety berms eliminate blind-zone interactions.",
+    "bannerTheme": "amber",
+    "externalUrl": "/#catalog",
+    "status": "published",
+    "facebookPosted": false,
+    "facebookEngagement": {
+      "shares": 0,
+      "reactions": 0,
+      "comments": 0,
+      "clicks": 0
+    },
+    "platformViews": 870,
+    "platformClicks": 295,
+    "authorEmail": "erasafe6@gmail.com",
+    "createdAt": "2026-12-09T11:30:00.000Z",
+    "publishedAt": "2026-12-09T11:30:00.000Z",
+    "country": "Oman",
+    "industry": "Mining",
+    "incidentType": "Mining Operations",
+    "severity": "Moderate",
+    "featured": false,
+    "reviewStatus": "Approved",
+    "incidentDetails": {
+      "whatHappened": "An automated radar proximity alarm alerted both a haul-truck operator and a light inspection vehicle approaching a blind haul-road crest, allowing safe controlled braking.",
+      "location": "Sohar Copper & Mineral Corridor, Oman",
+      "industry": "Mining",
+      "incidentCategory": "Near Miss Events",
+      "incidentType": "Mining Operations",
+      "potentialCauses": [
+        "Light vehicle entered active haul-road segment without obtaining positive radio clearance",
+        "Dust plume reduced line-of-sight visibility at haul crest intersection"
+      ],
+      "contributingFactors": [
+        "Water-truck dust suppression cycle delayed by 45 minutes"
+      ],
+      "lessonsLearned": [
+        "Proximity detection systems serve as vital engineering backup for human communication",
+        "Blame-free near-miss reporting accelerates traffic rule reinforcement"
+      ],
+      "recommendedControls": [
+        "Enforce positive two-way radio confirmation before entering active heavy equipment zones",
+        "Maintain haul-road safety berms at least half the largest tire diameter"
+      ],
+      "relatedSafetyTopics": [
+        "Mining Operations",
+        "Heavy Equipment",
+        "Near Miss",
+        "Risk Assessment"
+      ]
+    },
+    "educationalLayer": {
+      "educationalSummary": "Safe Era Educational Digest: Proactive near-miss learning report demonstrating how collision-avoidance radar and standardized safety berms prevent heavy equipment haul-road incidents. This briefing translates field findings into actionable risk prevention controls for HSE teams across Oman.",
+      "rootCauseInsights": [
+        "Light vehicle entered active haul-road segment without obtaining positive radio clearance",
+        "Dust plume reduced line-of-sight visibility at haul crest intersection"
+      ],
+      "preventiveActions": [
+        "Enforce positive two-way radio confirmation before entering active heavy equipment zones",
+        "Maintain haul-road safety berms at least half the largest tire diameter"
+      ],
+      "trainingRecommendations": [
+        "Complete verified competency module linked to Mining hazard controls",
+        "Conduct targeted 15-minute crew toolbox talk covering lessons learned and stop-work authority"
+      ]
+    },
+    "knowledgeEnrichment": {
+      "linkedCourses": [
+        {
+          "id": "ac-1",
+          "title": "دبلوم تطبيقات السلامة المهنية المتقدمة OSHA & ISO 45001",
+          "route": "/#catalog"
+        },
+        {
+          "id": "ac-2",
+          "title": "هندسة الوقاية من الحرائق وخطط الطوارئ والإخلاء الصناعي",
+          "route": "/#catalog"
+        },
+        {
+          "id": "ac-3",
+          "title": "تقييم المخاطر الكيميائية ومناولة المواد الخطرة HAZMAT & COSHH",
+          "route": "/#catalog"
+        }
+      ],
+      "linkedStickers": [
+        {
+          "key": "iso-45001-internal-auditor",
+          "code": "ISO-45",
+          "name": "ISO 45001 Internal Auditor"
+        },
+        {
+          "key": "fire-safety",
+          "code": "FS-01",
+          "name": "Fire Safety"
+        },
+        {
+          "key": "chemical-safety",
+          "code": "CHM-01",
+          "name": "Chemical Safety"
+        }
+      ],
+      "helmetCompetencies": [
+        "ISO 45001 Auditing & Site HSE Governance",
+        "Industrial Fire Prevention & Emergency Response",
+        "HAZMAT Containment & Environmental Risk Control"
+      ],
+      "recommendedLearningPaths": [
+        "Certified Safety Lead & ISO 45001 Auditor Track",
+        "Fire Protection & Emergency Readiness Specialist",
+        "Chemical & Environmental Process Safety Track"
+      ],
+      "careerPaths": [
+        "Confined Space & Gas Monitoring Officer",
+        "Mining Emergency Response Lead",
+        "Mining HSE Director"
+      ]
+    },
+    "sourceMeta": {
+      "authorityCategory": "Safe Era Editorial",
+      "sourceName": "Safe Era Global Safety Intelligence Desk",
+      "validationStatus": "Verified",
+      "qualityScore": 99,
+      "nonGraphicCompliant": true
+    },
+    "language": "en",
+    "facebookPublishingMode": "teaser",
+    "facebookTeaser": {
+      "mode": "teaser",
+      "language": "en",
+      "headline": "Safety Briefing: Near Miss Study: Haul-Truck Proximity Alert & Berm Height Verification in Open-Pit Mining",
+      "headlineAr": "ملخص توعوي لحادث سلامة: Near Miss Study: Haul-Truck Proximity Alert & Berm Height Verification in Open-Pit Mining",
+      "summary": "Proactive near-miss learning report demonstrating how collision-avoidance radar and standardized safety berms prevent heavy equipment haul-road incidents.",
+      "summaryAr": "Proactive near-miss learning report demonstrating how collision-avoidance radar and standardized safety berms prevent heavy equipment haul-road incidents.",
+      "keyTakeaway": "Non-graphic executive digest focused on root causes and preventive controls on Safe Era.",
+      "curiosityTrigger": "Investigation identified key contributing factors and preventive engineering controls.",
+      "ctaLabel": "Read Full Investigation",
+      "ctaLabelAr": "اقرأ التحليل والدروس المستفادة",
+      "hashtags": [
+        "#SafetyLessons",
+        "#RootCauseAnalysis",
+        "#ZeroIncidents",
+        "#SafeEra"
+      ],
+      "canonicalUrl": "https://safe-era.com/#catalog",
+      "trackingUrl": "https://safe-era.com/#catalog?utm_source=facebook&utm_medium=social&utm_campaign=near_miss_events&utm_content=gsi_nearmiss_oman_06",
+      "utm": {
+        "source": "facebook",
+        "medium": "social",
+        "campaign": "near_miss_events",
+        "content": "gsi_nearmiss_oman_06"
+      }
+    },
+    "funnelMetrics": {
+      "readMoreClicks": 295,
+      "pageVisits": 870,
+      "completionCount": 592,
+      "courseEnrollments": 41,
+      "podcastPlays": 0,
+      "jobClicks": 0
+    }
+  },
+  {
+    "contentId": "gsi_inv_bahrain_07",
+    "title": "Root Cause Investigation: Substation Arc-Flash Switching Protocol & PPE Boundary Audit",
+    "contentType": "Investigation Reports",
+    "publishTarget": "Platform Feed",
+    "summary": "Formal root-cause breakdown of an industrial power plant switchgear rack-out anomaly highlighting remote racking tools and arc-flash boundary verification.",
+    "contentBody": "Electrical utilities and power plants can virtually eliminate arc-flash exposure during medium-voltage breaker racking by mandating remote racking actuators, updated arc-flash incident energy labels, and verified lockout verification.",
+    "bannerTheme": "navy",
+    "externalUrl": "/#catalog",
+    "status": "published",
+    "facebookPosted": false,
+    "facebookEngagement": {
+      "shares": 0,
+      "reactions": 0,
+      "comments": 0,
+      "clicks": 0
+    },
+    "platformViews": 1110,
+    "platformClicks": 390,
+    "authorEmail": "erasafe6@gmail.com",
+    "createdAt": "2026-12-08T13:10:00.000Z",
+    "publishedAt": "2026-12-08T13:10:00.000Z",
+    "country": "Bahrain",
+    "industry": "Utilities",
+    "incidentType": "Power Plants",
+    "severity": "High",
+    "featured": false,
+    "reviewStatus": "Approved",
+    "incidentDetails": {
+      "whatHappened": "During scheduled switchgear maintenance at a coastal utility substation, an interlock misalignment triggered a protective trip while technicians stood behind a remote barrier.",
+      "location": "Al-Hidd Power & Water Complex, Bahrain",
+      "industry": "Utilities",
+      "incidentCategory": "Investigation Reports",
+      "incidentType": "Power Plants",
+      "potentialCauses": [
+        "Mechanical shutter linkage fatigue inside 11 kV breaker cubicle",
+        "Outdated short-circuit study label lagging grid load expansion"
+      ],
+      "contributingFactors": [
+        "High coastal humidity promoting micro-tracking on insulator surfaces"
+      ],
+      "lessonsLearned": [
+        "Remote racking operators keep technicians completely outside the arc-flash boundary",
+        "Update arc-flash engineering studies after every grid transformer upgrade"
+      ],
+      "recommendedControls": [
+        "Mandate remote racking mechanisms for all medium/high-voltage switchgear operations",
+        "Verify infrared thermography scans prior to switching maneuvers"
+      ],
+      "relatedSafetyTopics": [
+        "Electrical Safety",
+        "Power Plants",
+        "Utilities",
+        "Root Cause Analysis"
+      ]
+    },
+    "educationalLayer": {
+      "educationalSummary": "Safe Era Educational Digest: Formal root-cause breakdown of an industrial power plant switchgear rack-out anomaly highlighting remote racking tools and arc-flash boundary verification. This briefing translates field findings into actionable risk prevention controls for HSE teams across Bahrain.",
+      "rootCauseInsights": [
+        "Mechanical shutter linkage fatigue inside 11 kV breaker cubicle",
+        "Outdated short-circuit study label lagging grid load expansion"
+      ],
+      "preventiveActions": [
+        "Mandate remote racking mechanisms for all medium/high-voltage switchgear operations",
+        "Verify infrared thermography scans prior to switching maneuvers"
+      ],
+      "trainingRecommendations": [
+        "Complete verified competency module linked to Utilities hazard controls",
+        "Conduct targeted 15-minute crew toolbox talk covering lessons learned and stop-work authority"
+      ]
+    },
+    "knowledgeEnrichment": {
+      "linkedCourses": [
+        {
+          "id": "ac-1",
+          "title": "دبلوم تطبيقات السلامة المهنية المتقدمة OSHA & ISO 45001",
+          "route": "/#catalog"
+        },
+        {
+          "id": "ac-2",
+          "title": "هندسة الوقاية من الحرائق وخطط الطوارئ والإخلاء الصناعي",
+          "route": "/#catalog"
+        },
+        {
+          "id": "ac-3",
+          "title": "تقييم المخاطر الكيميائية ومناولة المواد الخطرة HAZMAT & COSHH",
+          "route": "/#catalog"
+        }
+      ],
+      "linkedStickers": [
+        {
+          "key": "iso-45001-internal-auditor",
+          "code": "ISO-45",
+          "name": "ISO 45001 Internal Auditor"
+        },
+        {
+          "key": "fire-safety",
+          "code": "FS-01",
+          "name": "Fire Safety"
+        },
+        {
+          "key": "chemical-safety",
+          "code": "CHM-01",
+          "name": "Chemical Safety"
+        }
+      ],
+      "helmetCompetencies": [
+        "ISO 45001 Auditing & Site HSE Governance",
+        "Industrial Fire Prevention & Emergency Response",
+        "HAZMAT Containment & Environmental Risk Control"
+      ],
+      "recommendedLearningPaths": [
+        "Certified Safety Lead & ISO 45001 Auditor Track",
+        "Fire Protection & Emergency Readiness Specialist",
+        "Chemical & Environmental Process Safety Track"
+      ],
+      "careerPaths": [
+        "Substation Electrical Safety Engineer",
+        "High-Voltage Isolation Lead",
+        "Utilities HSE Director"
+      ]
+    },
+    "sourceMeta": {
+      "authorityCategory": "Safe Era Editorial",
+      "sourceName": "Safe Era Global Safety Intelligence Desk",
+      "validationStatus": "Verified",
+      "qualityScore": 99,
+      "nonGraphicCompliant": true
+    },
+    "language": "en",
+    "facebookPublishingMode": "teaser",
+    "facebookTeaser": {
+      "mode": "teaser",
+      "language": "en",
+      "headline": "Safety Briefing: Root Cause Investigation: Substation Arc-Flash Switching Protocol & PPE Boundary Audit",
+      "headlineAr": "ملخص توعوي لحادث سلامة: Root Cause Investigation: Substation Arc-Flash Switching Protocol & PPE Boundary Audit",
+      "summary": "Formal root-cause breakdown of an industrial power plant switchgear rack-out anomaly highlighting remote racking tools and arc-flash boundary verification.",
+      "summaryAr": "Formal root-cause breakdown of an industrial power plant switchgear rack-out anomaly highlighting remote racking tools and arc-flash boundary verification.",
+      "keyTakeaway": "Non-graphic executive digest focused on root causes and preventive controls on Safe Era.",
+      "curiosityTrigger": "Investigation identified key contributing factors and preventive engineering controls.",
+      "ctaLabel": "Read Full Investigation",
+      "ctaLabelAr": "اقرأ التحليل والدروس المستفادة",
+      "hashtags": [
+        "#SafetyLessons",
+        "#RootCauseAnalysis",
+        "#ZeroIncidents",
+        "#SafeEra"
+      ],
+      "canonicalUrl": "https://safe-era.com/#catalog",
+      "trackingUrl": "https://safe-era.com/#catalog?utm_source=facebook&utm_medium=social&utm_campaign=investigation_reports&utm_content=gsi_inv_bahrain_07",
+      "utm": {
+        "source": "facebook",
+        "medium": "social",
+        "campaign": "investigation_reports",
+        "content": "gsi_inv_bahrain_07"
+      }
+    },
+    "funnelMetrics": {
+      "readMoreClicks": 390,
+      "pageVisits": 1110,
+      "completionCount": 755,
+      "courseEnrollments": 55,
+      "podcastPlays": 0,
+      "jobClicks": 0
+    }
+  },
+  {
+    "contentId": "gsi_learn_global_08",
+    "title": "Airport Apron Ground-Handling & Railway Yard Zero-Harm Awareness Framework",
+    "contentType": "Learning & Awareness",
+    "publishTarget": "Platform Feed",
+    "summary": "Cross-industry training guide comparing aviation ramp wing-walker discipline and railway shunting clearance protocols for high-tempo transit hubs.",
+    "contentBody": "Airports and railways share strict time-critical turnaround pressures. This learning digest demonstrates how standardized hand signals, wheel-chock verification, and digital stop-work authority protect ground crews from struck-by hazards.",
+    "bannerTheme": "emerald",
+    "externalUrl": "/#catalog",
+    "status": "published",
+    "facebookPosted": false,
+    "facebookEngagement": {
+      "shares": 0,
+      "reactions": 0,
+      "comments": 0,
+      "clicks": 0
+    },
+    "platformViews": 980,
+    "platformClicks": 350,
+    "authorEmail": "erasafe6@gmail.com",
+    "createdAt": "2026-12-07T15:00:00.000Z",
+    "publishedAt": "2026-12-07T15:00:00.000Z",
+    "country": "Global",
+    "industry": "Aviation",
+    "incidentType": "Airports",
+    "severity": "Advisory",
+    "featured": false,
+    "reviewStatus": "Approved",
+    "incidentDetails": {
+      "whatHappened": "Global aviation and rail safety benchmarks highlight human-factors wins when standardized wing-walker marshaling and chock-first verification are strictly enforced.",
+      "location": "International Aviation & Rail Hubs",
+      "industry": "Aviation",
+      "incidentCategory": "Learning & Awareness",
+      "incidentType": "Airports",
+      "potentialCauses": [
+        "Turnaround schedule pressure causing rushed equipment positioning near aircraft or railcars",
+        "Ambiguous visual marshaling signals in noisy apron environments"
+      ],
+      "contributingFactors": [
+        "Multi-agency ground contractors operating under distinct shift schedules"
+      ],
+      "lessonsLearned": [
+        "Standardized silent hand signals and positive visual contact prevent ground collisions",
+        "No movement begins until wing-walkers confirm full clearance"
+      ],
+      "recommendedControls": [
+        "Enforce designated pedestrian walkways and mandatory high-visibility PPE across aprons and yards",
+        "Run joint multi-contractor ground safety drills every quarter"
+      ],
+      "relatedSafetyTopics": [
+        "Airports",
+        "Railways",
+        "Public Safety Events",
+        "Safety Culture"
+      ]
+    },
+    "educationalLayer": {
+      "educationalSummary": "Safe Era Educational Digest: Cross-industry training guide comparing aviation ramp wing-walker discipline and railway shunting clearance protocols for high-tempo transit hubs. This briefing translates field findings into actionable risk prevention controls for HSE teams across Global.",
+      "rootCauseInsights": [
+        "Turnaround schedule pressure causing rushed equipment positioning near aircraft or railcars",
+        "Ambiguous visual marshaling signals in noisy apron environments"
+      ],
+      "preventiveActions": [
+        "Enforce designated pedestrian walkways and mandatory high-visibility PPE across aprons and yards",
+        "Run joint multi-contractor ground safety drills every quarter"
+      ],
+      "trainingRecommendations": [
+        "Complete verified competency module linked to Aviation hazard controls",
+        "Conduct targeted 15-minute crew toolbox talk covering lessons learned and stop-work authority"
+      ]
+    },
+    "knowledgeEnrichment": {
+      "linkedCourses": [
+        {
+          "id": "ac-1",
+          "title": "دبلوم تطبيقات السلامة المهنية المتقدمة OSHA & ISO 45001",
+          "route": "/#catalog"
+        },
+        {
+          "id": "ac-3",
+          "title": "تقييم المخاطر الكيميائية ومناولة المواد الخطرة HAZMAT & COSHH",
+          "route": "/#catalog"
+        },
+        {
+          "id": "pp-2",
+          "title": "الحلقة المعمقة ٢: التحقيق في الحوادث والوصول للجذر Root Cause",
+          "route": "/#catalog"
+        }
+      ],
+      "linkedStickers": [
+        {
+          "key": "iso-45001-internal-auditor",
+          "code": "ISO-45",
+          "name": "ISO 45001 Internal Auditor"
+        },
+        {
+          "key": "chemical-safety",
+          "code": "CHM-01",
+          "name": "Chemical Safety"
+        },
+        {
+          "key": "risk-assessment",
+          "code": "RA-01",
+          "name": "Risk Assessment"
+        }
+      ],
+      "helmetCompetencies": [
+        "ISO 45001 Auditing & Site HSE Governance",
+        "HAZMAT Containment & Environmental Risk Control",
+        "Root Cause Investigation & Systemic Risk Analysis"
+      ],
+      "recommendedLearningPaths": [
+        "Certified Safety Lead & ISO 45001 Auditor Track",
+        "Chemical & Environmental Process Safety Track",
+        "HSE Incident Investigator & Transport Safety Track"
+      ],
+      "careerPaths": [
+        "Airside Ground Safety Officer",
+        "Aviation Fuel & Fire Lead",
+        "Airport HSE Manager"
+      ]
+    },
+    "sourceMeta": {
+      "authorityCategory": "Safe Era Editorial",
+      "sourceName": "Safe Era Global Safety Intelligence Desk",
+      "validationStatus": "Verified",
+      "qualityScore": 99,
+      "nonGraphicCompliant": true
+    },
+    "language": "en",
+    "facebookPublishingMode": "teaser",
+    "facebookTeaser": {
+      "mode": "teaser",
+      "language": "en",
+      "headline": "Airport Apron Ground-Handling & Railway Yard Zero-Harm Awareness Framework",
+      "headlineAr": "Airport Apron Ground-Handling & Railway Yard Zero-Harm Awareness Framework",
+      "summary": "Cross-industry training guide comparing aviation ramp wing-walker discipline and railway shunting clearance protocols for high-tempo transit hubs.",
+      "summaryAr": "Cross-industry training guide comparing aviation ramp wing-walker discipline and railway shunting clearance protocols for high-tempo transit hubs.",
+      "keyTakeaway": "Non-graphic executive digest focused on root causes and preventive controls on Safe Era.",
+      "curiosityTrigger": "Explore full technical breakdown and linked Safe Era training.",
+      "ctaLabel": "Read Full Report",
+      "ctaLabelAr": "اقرأ التقرير على المنصة",
+      "hashtags": [
+        "#SafeEra",
+        "#HSE",
+        "#SafetyIntelligence"
+      ],
+      "canonicalUrl": "https://safe-era.com/#catalog",
+      "trackingUrl": "https://safe-era.com/#catalog?utm_source=facebook&utm_medium=social&utm_campaign=learning_awareness&utm_content=gsi_learn_global_08",
+      "utm": {
+        "source": "facebook",
+        "medium": "social",
+        "campaign": "learning_awareness",
+        "content": "gsi_learn_global_08"
+      }
+    },
+    "funnelMetrics": {
+      "readMoreClicks": 350,
+      "pageVisits": 980,
+      "completionCount": 666,
+      "courseEnrollments": 49,
+      "podcastPlays": 0,
+      "jobClicks": 0
+    }
+  },
+  {
+    "contentId": "gsi_std_global_09",
+    "title": "Standards & Regulations Briefing: Healthcare Bio-Safety, Chemical Facilities & Public Venue Readiness",
+    "contentType": "Standards & Regulations",
+    "publishTarget": "Platform Feed",
+    "summary": "Updated international safety governance covering healthcare sterilization ventilation, chemical facility PSM audits, and public event crowd-flow capacities.",
+    "contentBody": "Regulatory bodies updated compliance guidance across three critical non-construction sectors: clinical facilities management (negative-pressure HVAC verification), chemical plants (Management of Change audits), and public assembly venues (egress width & emergency signage testing).",
+    "bannerTheme": "navy",
+    "externalUrl": "/#standards",
+    "status": "published",
+    "facebookPosted": false,
+    "facebookEngagement": {
+      "shares": 0,
+      "reactions": 0,
+      "comments": 0,
+      "clicks": 0
+    },
+    "platformViews": 1050,
+    "platformClicks": 380,
+    "authorEmail": "erasafe6@gmail.com",
+    "createdAt": "2026-12-06T12:00:00.000Z",
+    "publishedAt": "2026-12-06T12:00:00.000Z",
+    "country": "Global",
+    "industry": "Healthcare",
+    "incidentType": "Public Safety Events",
+    "severity": "Advisory",
+    "featured": false,
+    "reviewStatus": "Approved",
+    "incidentDetails": {
+      "whatHappened": "Updated multi-sector compliance circulars standardize facility life-safety inspections across hospitals, chemical plants, and public gathering venues.",
+      "location": "MENA & International Jurisdictions",
+      "industry": "Healthcare",
+      "incidentCategory": "Standards & Regulations",
+      "incidentType": "Public Safety Events",
+      "potentialCauses": [
+        "Unreviewed facility layout modifications obstructing emergency egress routes",
+        "Delayed Management of Change (MOC) sign-offs on chemical ventilation interlocks"
+      ],
+      "contributingFactors": [
+        "Seasonal occupancy surges in public venues and healthcare complexes"
+      ],
+      "lessonsLearned": [
+        "Every building or process change requires formal Management of Change (MOC) safety sign-off",
+        "Monthly emergency lighting and exit-door hardware checks ensure rapid evacuation"
+      ],
+      "recommendedControls": [
+        "Maintain digital Facility Safety Audit logs covering HVAC, fire doors, and SDS registers",
+        "Conduct unannounced quarterly evacuation table-top and field drills"
+      ],
+      "relatedSafetyTopics": [
+        "ISO 45001",
+        "Healthcare",
+        "Chemical Facilities",
+        "Public Safety Events"
+      ]
+    },
+    "educationalLayer": {
+      "educationalSummary": "Safe Era Educational Digest: Updated international safety governance covering healthcare sterilization ventilation, chemical facility PSM audits, and public event crowd-flow capacities. This briefing translates field findings into actionable risk prevention controls for HSE teams across Global.",
+      "rootCauseInsights": [
+        "Unreviewed facility layout modifications obstructing emergency egress routes",
+        "Delayed Management of Change (MOC) sign-offs on chemical ventilation interlocks"
+      ],
+      "preventiveActions": [
+        "Maintain digital Facility Safety Audit logs covering HVAC, fire doors, and SDS registers",
+        "Conduct unannounced quarterly evacuation table-top and field drills"
+      ],
+      "trainingRecommendations": [
+        "Complete verified competency module linked to Healthcare hazard controls",
+        "Conduct targeted 15-minute crew toolbox talk covering lessons learned and stop-work authority"
+      ]
+    },
+    "knowledgeEnrichment": {
+      "linkedCourses": [
+        {
+          "id": "ac-1",
+          "title": "دبلوم تطبيقات السلامة المهنية المتقدمة OSHA & ISO 45001",
+          "route": "/#catalog"
+        },
+        {
+          "id": "ac-2",
+          "title": "هندسة الوقاية من الحرائق وخطط الطوارئ والإخلاء الصناعي",
+          "route": "/#catalog"
+        },
+        {
+          "id": "ac-3",
+          "title": "تقييم المخاطر الكيميائية ومناولة المواد الخطرة HAZMAT & COSHH",
+          "route": "/#catalog"
+        }
+      ],
+      "linkedStickers": [
+        {
+          "key": "iso-45001-internal-auditor",
+          "code": "ISO-45",
+          "name": "ISO 45001 Internal Auditor"
+        },
+        {
+          "key": "fire-safety",
+          "code": "FS-01",
+          "name": "Fire Safety"
+        },
+        {
+          "key": "chemical-safety",
+          "code": "CHM-01",
+          "name": "Chemical Safety"
+        }
+      ],
+      "helmetCompetencies": [
+        "ISO 45001 Auditing & Site HSE Governance",
+        "Industrial Fire Prevention & Emergency Response",
+        "HAZMAT Containment & Environmental Risk Control"
+      ],
+      "recommendedLearningPaths": [
+        "Certified Safety Lead & ISO 45001 Auditor Track",
+        "Fire Protection & Emergency Readiness Specialist",
+        "Chemical & Environmental Process Safety Track"
+      ],
+      "careerPaths": [
+        "Healthcare Biosafety & Fire Officer",
+        "Facility Risk Coordinator",
+        "Clinical HSE Lead"
+      ]
+    },
+    "sourceMeta": {
+      "authorityCategory": "Standards Organizations",
+      "sourceName": "Safe Era Global Safety Intelligence Desk",
+      "validationStatus": "Verified",
+      "qualityScore": 99,
+      "nonGraphicCompliant": true
+    },
+    "language": "en",
+    "facebookPublishingMode": "teaser",
+    "facebookTeaser": {
+      "mode": "teaser",
+      "language": "en",
+      "headline": "Standards & Compliance Update: Standards & Regulations Briefing: Healthcare Bio-Safety, Chemical Facilities & Public Venue Readiness",
+      "headlineAr": "تحديث المعايير واللوائح: Standards & Regulations Briefing: Healthcare Bio-Safety, Chemical Facilities & Public Venue Readiness",
+      "summary": "Updated international safety governance covering healthcare sterilization ventilation, chemical facility PSM audits, and public event crowd-flow capacities.",
+      "summaryAr": "Updated international safety governance covering healthcare sterilization ventilation, chemical facility PSM audits, and public event crowd-flow capacities.",
+      "keyTakeaway": "Non-graphic executive digest focused on root causes and preventive controls on Safe Era.",
+      "curiosityTrigger": "New regulatory update may impact site safety programs and audit readiness.",
+      "ctaLabel": "Read Standards Analysis",
+      "ctaLabelAr": "اقرأ تحليل المعيار الكامل",
+      "hashtags": [
+        "#ISO45001",
+        "#OSHA",
+        "#NFPA",
+        "#SafetyCompliance"
+      ],
+      "canonicalUrl": "https://safe-era.com/#standards",
+      "trackingUrl": "https://safe-era.com/#standards?utm_source=facebook&utm_medium=social&utm_campaign=standards_regulations&utm_content=gsi_std_global_09",
+      "utm": {
+        "source": "facebook",
+        "medium": "social",
+        "campaign": "standards_regulations",
+        "content": "gsi_std_global_09"
+      }
+    },
+    "funnelMetrics": {
+      "readMoreClicks": 380,
+      "pageVisits": 1050,
+      "completionCount": 714,
+      "courseEnrollments": 53,
+      "podcastPlays": 0,
+      "jobClicks": 0
+    }
+  },
+  {
+    "contentId": "gsi_rail_egypt_10",
+    "title": "Railway Grade-Crossing Signal Redundancy & Utilities Trenching Safety Bulletin",
+    "contentType": "Safety Incidents",
+    "publishTarget": "Platform Feed",
+    "summary": "Infrastructure safety digest reviewing automated railway crossing interlocks and underground utility cable-strike prevention during municipal trenching.",
+    "contentBody": "Municipal utilities teams and railway corridor operators prevent costly service disruptions and severe hazards by combining CAT & Genny underground utility scanning, trial hand-digging pits, and fail-safe railway grade-crossing barrier telemetry.",
+    "bannerTheme": "amber",
+    "externalUrl": "/#catalog",
+    "status": "published",
+    "facebookPosted": false,
+    "facebookEngagement": {
+      "shares": 0,
+      "reactions": 0,
+      "comments": 0,
+      "clicks": 0
+    },
+    "platformViews": 890,
+    "platformClicks": 305,
+    "authorEmail": "erasafe6@gmail.com",
+    "createdAt": "2026-12-05T10:00:00.000Z",
+    "publishedAt": "2026-12-05T10:00:00.000Z",
+    "country": "Egypt",
+    "industry": "Facilities Management",
+    "incidentType": "Railways",
+    "severity": "High",
+    "featured": false,
+    "reviewStatus": "Approved",
+    "incidentDetails": {
+      "whatHappened": "A municipal fiber-optic excavation team detected an unmarked live utility feeder adjacent to a railway signaling duct using pre-dig electromagnetic scanning, avoiding a major service strike.",
+      "location": "Delta Rail & Utilities Corridor, Egypt",
+      "industry": "Facilities Management",
+      "incidentCategory": "Safety Incidents",
+      "incidentType": "Railways",
+      "potentialCauses": [
+        "Legacy as-built utility drawings missing recent municipal duct rerouting",
+        "Mechanical trenching started without prior hand-dug trial holes"
+      ],
+      "contributingFactors": [
+        "Multiple infrastructure contractors sharing narrow road-rail easement widths"
+      ],
+      "lessonsLearned": [
+        "Never rely solely on legacy utility maps; always scan and hand-expose first",
+        "Coordinate railway signaling departments before any adjacent ground disturbance"
+      ],
+      "recommendedControls": [
+        "Require Excavation Permit-to-Work with live CAT & Genny scan sign-off",
+        "Enforce vacuum excavation or hand tools within 1 meter of suspected utility lines"
+      ],
+      "relatedSafetyTopics": [
+        "Railways",
+        "Utilities",
+        "Excavation Safety",
+        "Electrical Safety"
+      ]
+    },
+    "educationalLayer": {
+      "educationalSummary": "Safe Era Educational Digest: Infrastructure safety digest reviewing automated railway crossing interlocks and underground utility cable-strike prevention during municipal trenching. This briefing translates field findings into actionable risk prevention controls for HSE teams across Egypt.",
+      "rootCauseInsights": [
+        "Legacy as-built utility drawings missing recent municipal duct rerouting",
+        "Mechanical trenching started without prior hand-dug trial holes"
+      ],
+      "preventiveActions": [
+        "Require Excavation Permit-to-Work with live CAT & Genny scan sign-off",
+        "Enforce vacuum excavation or hand tools within 1 meter of suspected utility lines"
+      ],
+      "trainingRecommendations": [
+        "Complete verified competency module linked to Facilities Management hazard controls",
+        "Conduct targeted 15-minute crew toolbox talk covering lessons learned and stop-work authority"
+      ]
+    },
+    "knowledgeEnrichment": {
+      "linkedCourses": [
+        {
+          "id": "ac-2",
+          "title": "هندسة الوقاية من الحرائق وخطط الطوارئ والإخلاء الصناعي",
+          "route": "/#catalog"
+        },
+        {
+          "id": "pp-2",
+          "title": "الحلقة المعمقة ٢: التحقيق في الحوادث والوصول للجذر Root Cause",
+          "route": "/#catalog"
+        }
+      ],
+      "linkedStickers": [
+        {
+          "key": "fire-safety",
+          "code": "FS-01",
+          "name": "Fire Safety"
+        },
+        {
+          "key": "risk-assessment",
+          "code": "RA-01",
+          "name": "Risk Assessment"
+        }
+      ],
+      "helmetCompetencies": [
+        "Industrial Fire Prevention & Emergency Response",
+        "Root Cause Investigation & Systemic Risk Analysis"
+      ],
+      "recommendedLearningPaths": [
+        "Fire Protection & Emergency Readiness Specialist",
+        "HSE Incident Investigator & Transport Safety Track"
+      ],
+      "careerPaths": [
+        "Life Safety & NFPA Coordinator",
+        "Building Compliance Auditor",
+        "FM HSE Manager"
+      ]
+    },
+    "sourceMeta": {
+      "authorityCategory": "Safe Era Editorial",
+      "sourceName": "Safe Era Global Safety Intelligence Desk",
+      "validationStatus": "Verified",
+      "qualityScore": 99,
+      "nonGraphicCompliant": true
+    },
+    "language": "en",
+    "facebookPublishingMode": "teaser",
+    "facebookTeaser": {
+      "mode": "teaser",
+      "language": "en",
+      "headline": "Safety Briefing: Railway Grade-Crossing Signal Redundancy & Utilities Trenching Safety Bulletin",
+      "headlineAr": "ملخص توعوي لحادث سلامة: Railway Grade-Crossing Signal Redundancy & Utilities Trenching Safety Bulletin",
+      "summary": "Infrastructure safety digest reviewing automated railway crossing interlocks and underground utility cable-strike prevention during municipal trenching.",
+      "summaryAr": "Infrastructure safety digest reviewing automated railway crossing interlocks and underground utility cable-strike prevention during municipal trenching.",
+      "keyTakeaway": "Non-graphic executive digest focused on root causes and preventive controls on Safe Era.",
+      "curiosityTrigger": "Investigation identified key contributing factors and preventive engineering controls.",
+      "ctaLabel": "Read Full Investigation",
+      "ctaLabelAr": "اقرأ التحليل والدروس المستفادة",
+      "hashtags": [
+        "#SafetyLessons",
+        "#RootCauseAnalysis",
+        "#ZeroIncidents",
+        "#SafeEra"
+      ],
+      "canonicalUrl": "https://safe-era.com/#catalog",
+      "trackingUrl": "https://safe-era.com/#catalog?utm_source=facebook&utm_medium=social&utm_campaign=safety_incidents&utm_content=gsi_rail_egypt_10",
+      "utm": {
+        "source": "facebook",
+        "medium": "social",
+        "campaign": "safety_incidents",
+        "content": "gsi_rail_egypt_10"
+      }
+    },
+    "funnelMetrics": {
+      "readMoreClicks": 305,
+      "pageVisits": 890,
+      "completionCount": 605,
+      "courseEnrollments": 43,
+      "podcastPlays": 0,
+      "jobClicks": 0
+    }
   }
 ]

@@ -2,27 +2,44 @@ import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   CheckCircle2,
-  ExternalLink,
   Facebook,
   FileText,
   Globe,
-  Layers,
   Megaphone,
   PlusCircle,
   RefreshCw,
-  Share2,
   ShieldAlert,
+  ShieldCheck,
   Sparkles,
+  Star,
   TrendingUp,
 } from 'lucide-react';
 import { type User } from '../lib/firebase';
 import type {
+  AutomatedPopulationStatus,
+  ContentLanguage,
   ContentType,
   FacebookConnectionAuditResult,
   FacebookLiveTestResult,
+  IncidentCoverageType,
+  IncidentSeverity,
   PublishTarget,
   PublishedContentItem,
+  SafetyCountry,
+  SafetyIndustry,
+  SafetyIntelligenceMigrationReport,
 } from '../types/platform';
+import {
+  ALL_CONTENT_TYPES,
+  INCIDENT_COVERAGE_TYPES,
+  SAFETY_COUNTRIES,
+  SAFETY_INDUSTRIES,
+} from '../services/safetyIntelligenceService';
+import {
+  buildFacebookTeaserPayload,
+  detectContentLanguage,
+} from '../services/contentTemplateService';
+import { BrandedBannerPreview } from '../components/BrandedBannerPreview';
 
 interface ModuleSourceItem {
   id: string;
@@ -53,6 +70,34 @@ export default function AdminContentCenterPage({ user: _user, onNavigate }: Admi
   const [contentBody, setContentBody] = useState<string>('');
   const [bannerTheme, setBannerTheme] = useState<string>('emerald');
   const [externalUrl, setExternalUrl] = useState<string>('');
+  const [country, setCountry] = useState<SafetyCountry>('Global');
+  const [industry, setIndustry] = useState<SafetyIndustry>('Construction');
+  const [incidentType, setIncidentType] = useState<IncidentCoverageType>('Construction Sites');
+  const [severity, setSeverity] = useState<IncidentSeverity>('Advisory');
+  const [featured, setFeatured] = useState<boolean>(false);
+  const [languagePreference, setLanguagePreference] = useState<'auto' | ContentLanguage>('auto');
+
+  // Governance, Funnel Analytics, Automated 6h Population & Migration Report State
+  const [migrationReport, setMigrationReport] = useState<SafetyIntelligenceMigrationReport | null>(null);
+  const [validationReport, setValidationReport] = useState<{
+    nonGraphicMediaPolicyPassed: boolean;
+    averageQualityScore: number;
+    totalPublicReports: number;
+  } | null>(null);
+  const [funnelAnalytics, setFunnelAnalytics] = useState<{
+    facebookReach: number;
+    facebookClicks: number;
+    facebookCtr: number;
+    readMoreClicks: number;
+    newsPageVisits: number;
+    articleCompletionRate: number;
+    courseEnrollments: number;
+    podcastPlays: number;
+    jobClicks: number;
+  } | null>(null);
+  const [populationStatus, setPopulationStatus] = useState<AutomatedPopulationStatus | null>(null);
+  const [runningPopulation, setRunningPopulation] = useState<boolean>(false);
+  const [updatingItemId, setUpdatingItemId] = useState<string | null>(null);
 
   // Facebook Connection Audit State
   const [audit, setAudit] = useState<FacebookConnectionAuditResult | null>(null);
@@ -117,6 +162,149 @@ export default function AdminContentCenterPage({ user: _user, onNavigate }: Admi
       }
     } catch {
       // Optional source discovery
+    }
+  }
+
+  async function loadIntelligenceSummary() {
+    try {
+      const res = await fetch('/api/content/intelligence-summary');
+      const data = (await res.json()) as {
+        ok?: boolean;
+        summary?: {
+          totalPublicReports?: number;
+          migrationReport?: SafetyIntelligenceMigrationReport | null;
+          validationReport?: {
+            nonGraphicMediaPolicyPassed: boolean;
+            averageQualityScore: number;
+          };
+          funnelAnalytics?: {
+            facebookReach: number;
+            facebookClicks: number;
+            facebookCtr: number;
+            readMoreClicks: number;
+            newsPageVisits: number;
+            articleCompletionRate: number;
+            courseEnrollments: number;
+            podcastPlays: number;
+            jobClicks: number;
+          };
+        };
+      };
+      if (data.ok && data.summary) {
+        setMigrationReport(data.summary.migrationReport ?? null);
+        if (data.summary.funnelAnalytics) {
+          setFunnelAnalytics(data.summary.funnelAnalytics);
+        }
+        if (data.summary.validationReport) {
+          setValidationReport({
+            nonGraphicMediaPolicyPassed: data.summary.validationReport.nonGraphicMediaPolicyPassed,
+            averageQualityScore: data.summary.validationReport.averageQualityScore,
+            totalPublicReports: data.summary.totalPublicReports ?? 0,
+          });
+        }
+      }
+    } catch {
+      // Summary governance data optional
+    }
+  }
+
+  async function loadPopulationStatus() {
+    try {
+      const res = await fetch('/api/content/population-status');
+      const data = (await res.json()) as {
+        ok?: boolean;
+        status?: AutomatedPopulationStatus;
+      };
+      if (data.ok && data.status) {
+        setPopulationStatus(data.status);
+      }
+    } catch {
+      // Optional automated population status
+    }
+  }
+
+  async function handleRunPopulationNow() {
+    setRunningPopulation(true);
+    setFeedback(null);
+    try {
+      let token = '';
+      if (_user) {
+        token = await _user.getIdToken();
+      }
+      const res = await fetch('/api/content/population-run', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        result?: { ingestedCount: number; skippedDuplicates: number };
+        status?: AutomatedPopulationStatus;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || 'Automated safety population run failed.');
+      }
+      if (data.status) setPopulationStatus(data.status);
+      await loadFeed();
+      void loadIntelligenceSummary();
+      setFeedback({
+        type: 'success',
+        text: `Automated Ingestion Run Complete: ${data.result?.ingestedCount ?? 0} verified reports added (${data.result?.skippedDuplicates ?? 0} duplicates skipped).`,
+      });
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Unable to trigger automated ingestion.',
+      });
+    } finally {
+      setRunningPopulation(false);
+    }
+  }
+
+  async function handleUpdateAdminItem(
+    contentId: string,
+    patch: {
+      contentType?: ContentType;
+      featured?: boolean;
+      reviewStatus?: 'Approved' | 'Pending Review' | 'Archived';
+      validationStatus?: 'Verified' | 'Pending Review' | 'Flagged';
+    },
+  ) {
+    setUpdatingItemId(contentId);
+    setFeedback(null);
+    try {
+      let token = '';
+      if (_user) {
+        token = await _user.getIdToken();
+      }
+      const res = await fetch(`/api/content/admin-item/${encodeURIComponent(contentId)}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify(patch),
+      });
+      const data = (await res.json()) as { ok?: boolean; item?: PublishedContentItem; error?: string };
+      if (!res.ok || !data.ok || !data.item) {
+        throw new Error(data.error || 'Failed to update intelligence item.');
+      }
+      setItems((prev) => prev.map((it) => (it.contentId === contentId ? data.item! : it)));
+      void loadIntelligenceSummary();
+      setFeedback({
+        type: 'success',
+        text: `Updated governance controls for "${data.item.title}".`,
+      });
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Unable to update item governance settings.',
+      });
+    } finally {
+      setUpdatingItemId(null);
     }
   }
 
@@ -206,7 +394,24 @@ export default function AdminContentCenterPage({ user: _user, onNavigate }: Admi
     void loadFeed();
     void loadAudit();
     void loadModuleSources();
+    void loadIntelligenceSummary();
+    void loadPopulationStatus();
   }, []);
+
+  const effectiveLanguage: ContentLanguage =
+    languagePreference === 'auto'
+      ? detectContentLanguage(`${title} ${summary} ${contentBody}`)
+      : languagePreference;
+
+  const liveTeaserPreview = buildFacebookTeaserPayload({
+    contentId: 'preview',
+    title: title.trim() || 'Safety Intelligence Briefing Preview',
+    contentType,
+    summary: summary.trim() || 'Short safety summary driving traffic back to Safe Era full analysis.',
+    industry,
+    language: effectiveLanguage,
+    externalUrl: externalUrl.trim() || undefined,
+  });
 
   async function handlePublish(e: React.FormEvent) {
     e.preventDefault();
@@ -234,10 +439,16 @@ export default function AdminContentCenterPage({ user: _user, onNavigate }: Admi
           title: title.trim(),
           contentType,
           publishTarget,
+          language: effectiveLanguage,
           summary: summary.trim(),
           contentBody: contentBody.trim(),
           bannerTheme,
           externalUrl: externalUrl.trim() || undefined,
+          country,
+          industry,
+          incidentType,
+          severity,
+          featured,
           status: 'published',
         }),
       });
@@ -253,10 +464,12 @@ export default function AdminContentCenterPage({ user: _user, onNavigate }: Admi
       }
 
       await loadFeed();
+      void loadIntelligenceSummary();
       setTitle('');
       setSummary('');
       setContentBody('');
       setExternalUrl('');
+      setFeatured(false);
       const targetLabel =
         data.item?.publishTarget === 'Facebook Only' || data.item?.publishTarget === 'Facebook Page'
           ? `Facebook Page (${data.item?.facebookPostId || 'synced'})`
@@ -311,11 +524,60 @@ export default function AdminContentCenterPage({ user: _user, onNavigate }: Admi
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0 overflow-x-auto">
+            <button
+              type="button"
+              onClick={() => onNavigate('/admin/template-library')}
+              className="px-3 py-2 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 text-xs font-bold text-slate-200 whitespace-nowrap cursor-pointer"
+            >
+              Template Library
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('/admin/ai-writer')}
+              className="px-3 py-2 rounded-lg border border-sky-500/40 bg-sky-500/10 hover:bg-sky-500/20 text-xs font-bold text-sky-300 whitespace-nowrap cursor-pointer"
+            >
+              AI Content Writer
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('/admin/ai-research')}
+              className="px-3 py-2 rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-xs font-bold text-amber-300 whitespace-nowrap cursor-pointer"
+            >
+              AI Safety Research
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('/admin/risk-intelligence')}
+              className="px-3 py-2 rounded-lg border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-xs font-bold text-rose-300 whitespace-nowrap cursor-pointer"
+            >
+              Risk Intelligence
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('/admin/podcast')}
+              className="px-3 py-2 rounded-lg border border-purple-500/40 bg-purple-500/10 hover:bg-purple-500/20 text-xs font-bold text-purple-300 whitespace-nowrap cursor-pointer"
+            >
+              Podcast Studio
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('/admin/video-studio')}
+              className="px-3 py-2 rounded-lg border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-xs font-bold text-rose-300 whitespace-nowrap cursor-pointer"
+            >
+              Video Studio
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('/research')}
+              className="px-3 py-2 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 text-xs font-bold text-slate-200 whitespace-nowrap cursor-pointer"
+            >
+              Research Library
+            </button>
             <button
               type="button"
               onClick={() => onNavigate('/news')}
-              className="px-3.5 py-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-xs font-bold text-emerald-300 flex items-center gap-1.5 cursor-pointer"
+              className="px-3.5 py-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-xs font-bold text-emerald-300 flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
             >
               <Globe className="w-3.5 h-3.5" />
               <span>View Public /news Feed</span>
@@ -517,33 +779,169 @@ export default function AdminContentCenterPage({ user: _user, onNavigate }: Admi
           </div>
         </section>
 
-        {/* Analytics KPI Strip */}
-        <section className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <div className="rounded-xl bg-[#0F172A] border border-slate-800 p-4 space-y-1">
-            <div className="text-[11px] text-slate-400">Total Platform Views</div>
-            <div className="text-2xl font-extrabold font-mono text-white tabular-nums">
-              {totals.views}
+        {/* Analytics KPI Strip + Phase 8.3 Facebook Traffic Funnel Analytics */}
+        <section className="space-y-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div className="rounded-xl bg-[#0F172A] border border-slate-800 p-4 space-y-1">
+              <div className="text-[11px] text-slate-400">Total Platform Views</div>
+              <div className="text-2xl font-extrabold font-mono text-white tabular-nums">
+                {totals.views}
+              </div>
+            </div>
+            <div className="rounded-xl bg-[#0F172A] border border-slate-800 p-4 space-y-1">
+              <div className="text-[11px] text-slate-400">Total Platform Clicks</div>
+              <div className="text-2xl font-extrabold font-mono text-emerald-400 tabular-nums">
+                {totals.clicks}
+              </div>
+            </div>
+            <div className="rounded-xl bg-[#0F172A] border border-slate-800 p-4 space-y-1">
+              <div className="text-[11px] text-slate-400">Facebook Shares</div>
+              <div className="text-2xl font-extrabold font-mono text-sky-400 tabular-nums">
+                {totals.fbShares}
+              </div>
+            </div>
+            <div className="rounded-xl bg-[#0F172A] border border-slate-800 p-4 space-y-1">
+              <div className="text-[11px] text-slate-400">Facebook Reactions</div>
+              <div className="text-2xl font-extrabold font-mono text-amber-300 tabular-nums">
+                {totals.fbReactions}
+              </div>
             </div>
           </div>
-          <div className="rounded-xl bg-[#0F172A] border border-slate-800 p-4 space-y-1">
-            <div className="text-[11px] text-slate-400">Total Platform Clicks</div>
-            <div className="text-2xl font-extrabold font-mono text-emerald-400 tabular-nums">
-              {totals.clicks}
+
+          {funnelAnalytics && (
+            <div
+              data-testid="facebook-funnel-analytics"
+              className="rounded-xl bg-[#0F172A] border border-slate-800 p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 text-xs"
+            >
+              <div>
+                <div className="text-[11px] text-slate-400">Facebook Reach</div>
+                <div className="font-mono font-bold text-white tabular-nums text-base">
+                  {funnelAnalytics.facebookReach}
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] text-slate-400">Facebook CTR</div>
+                <div className="font-mono font-bold text-sky-300 tabular-nums text-base">
+                  {funnelAnalytics.facebookCtr}%
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] text-slate-400">Article Completion Rate</div>
+                <div className="font-mono font-bold text-emerald-300 tabular-nums text-base">
+                  {funnelAnalytics.articleCompletionRate}%
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] text-slate-400">Course Enrollments</div>
+                <div className="font-mono font-bold text-white tabular-nums text-base">
+                  {funnelAnalytics.courseEnrollments}
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] text-slate-400">Podcast Plays</div>
+                <div className="font-mono font-bold text-amber-300 tabular-nums text-base">
+                  {funnelAnalytics.podcastPlays}
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] text-slate-400">Job Clicks</div>
+                <div className="font-mono font-bold text-emerald-300 tabular-nums text-base">
+                  {funnelAnalytics.jobClicks}
+                </div>
+              </div>
             </div>
-          </div>
-          <div className="rounded-xl bg-[#0F172A] border border-slate-800 p-4 space-y-1">
-            <div className="text-[11px] text-slate-400">Facebook Shares</div>
-            <div className="text-2xl font-extrabold font-mono text-sky-400 tabular-nums">
-              {totals.fbShares}
-            </div>
-          </div>
-          <div className="rounded-xl bg-[#0F172A] border border-slate-800 p-4 space-y-1">
-            <div className="text-[11px] text-slate-400">Facebook Reactions</div>
-            <div className="text-2xl font-extrabold font-mono text-amber-300 tabular-nums">
-              {totals.fbReactions}
-            </div>
-          </div>
+          )}
         </section>
+
+        {/* Phase 8.2 Automated Safety Intelligence Population Engine & Freshness Monitor */}
+        {populationStatus && (
+          <section
+            data-testid="automated-population-engine-card"
+            className="rounded-2xl bg-[#0F172A] border border-slate-800 p-5 space-y-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-sm font-extrabold text-white">
+                    Automated Safety Intelligence Population Engine
+                  </h2>
+                  <span className="text-[11px] font-bold text-emerald-400">
+                    {populationStatus.scheduleDescription}
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-400">
+                  Trusted public authority feeds (UK HSE, US OSHA, NIOSH/CDC, EU-OSHA, CCOHS) with strict zero-fake-news &amp; non-graphic curation.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={runningPopulation}
+                onClick={() => void handleRunPopulationNow()}
+                className="px-3.5 py-2 rounded-lg bg-[#0B5D4B] hover:bg-[#094d3e] disabled:opacity-50 text-xs font-bold text-white inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${runningPopulation ? 'animate-spin' : ''}`} />
+                <span>{runningPopulation ? 'Ingesting Trusted Feeds...' : 'Run Ingestion Cycle Now'}</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs bg-slate-950/50 border border-slate-800 rounded-xl p-3.5">
+              <div>
+                <div className="text-[11px] text-slate-400">Schedule</div>
+                <div className="font-mono font-bold text-white">Every 6 Hours</div>
+              </div>
+              <div>
+                <div className="text-[11px] text-slate-400">Auto Ingested</div>
+                <div className="font-mono font-bold text-emerald-400 tabular-nums">
+                  {populationStatus.totalAutoIngested}
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] text-slate-400">Freshness Monitor (Fresh)</div>
+                <div className="font-mono font-bold text-emerald-300 tabular-nums">
+                  {populationStatus.freshnessMonitor.freshCount}
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] text-slate-400">Aging / Stale</div>
+                <div className="font-mono font-bold text-amber-300 tabular-nums">
+                  {populationStatus.freshnessMonitor.agingCount} / {populationStatus.freshnessMonitor.staleCount}
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] text-slate-400">Sources Checked</div>
+                <div className="font-mono font-bold text-sky-300 tabular-nums">
+                  {populationStatus.lastRunSourcesChecked}
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                Source Verification Status
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+                {populationStatus.sourceStatuses.slice(0, 6).map((src) => (
+                  <div
+                    key={src.sourceId}
+                    className="rounded-lg bg-slate-900/70 border border-slate-800 p-2.5 flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-bold text-white truncate">{src.name}</div>
+                      <div className="text-[10px] text-slate-400 truncate">{src.domain}</div>
+                    </div>
+                    <span
+                      className={`text-[10px] font-bold shrink-0 ${
+                        src.status === 'Verified' ? 'text-emerald-400' : 'text-amber-300'
+                      }`}
+                    >
+                      {src.status}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* Connected Platform Modules Quick-Load Bar */}
         {moduleSources && (
@@ -629,12 +1027,11 @@ export default function AdminContentCenterPage({ user: _user, onNavigate }: Admi
                     onChange={(e) => setContentType(e.target.value as ContentType)}
                     className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-emerald-500"
                   >
-                    <option value="Course">Course Announcement</option>
-                    <option value="Podcast">Podcast Episode</option>
-                    <option value="News">Platform News</option>
-                    <option value="Safety Incident">Safety Incident Alert</option>
-                    <option value="Standard Update">Standard Update (ISO 45001/OSHA)</option>
-                    <option value="Safety Alert">Urgent Safety Alert</option>
+                    {ALL_CONTENT_TYPES.map((ct) => (
+                      <option key={ct} value={ct}>
+                        {ct}
+                      </option>
+                    ))}
                   </select>
                 </div>
 
@@ -651,6 +1048,77 @@ export default function AdminContentCenterPage({ user: _user, onNavigate }: Admi
                   </select>
                 </div>
               </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-300">Country</label>
+                  <select
+                    value={country}
+                    onChange={(e) => setCountry(e.target.value as SafetyCountry)}
+                    className="w-full px-2.5 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-emerald-500"
+                  >
+                    {SAFETY_COUNTRIES.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-300">Industry</label>
+                  <select
+                    value={industry}
+                    onChange={(e) => setIndustry(e.target.value as SafetyIndustry)}
+                    className="w-full px-2.5 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-emerald-500"
+                  >
+                    {SAFETY_INDUSTRIES.map((ind) => (
+                      <option key={ind} value={ind}>
+                        {ind}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-300">Environment</label>
+                  <select
+                    value={incidentType}
+                    onChange={(e) => setIncidentType(e.target.value as IncidentCoverageType)}
+                    className="w-full px-2.5 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-emerald-500"
+                  >
+                    {INCIDENT_COVERAGE_TYPES.map((cov) => (
+                      <option key={cov} value={cov}>
+                        {cov}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-300">Severity</label>
+                  <select
+                    value={severity}
+                    onChange={(e) => setSeverity(e.target.value as IncidentSeverity)}
+                    className="w-full px-2.5 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-emerald-500"
+                  >
+                    <option value="Advisory">Advisory</option>
+                    <option value="Moderate">Moderate</option>
+                    <option value="High">High</option>
+                    <option value="Critical">Critical</option>
+                  </select>
+                </div>
+              </div>
+
+              <label className="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={featured}
+                  onChange={(e) => setFeatured(e.target.checked)}
+                  className="rounded border-slate-600 bg-slate-900 text-emerald-500"
+                />
+                <span>Pin as Featured Safety Intelligence Report on /news</span>
+              </label>
 
               <div className="space-y-1.5">
                 <label className="font-bold text-slate-300">Short Summary (Preview Card)</label>
@@ -676,7 +1144,7 @@ export default function AdminContentCenterPage({ user: _user, onNavigate }: Admi
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="space-y-1.5">
                   <label className="font-bold text-slate-300">Branded Banner Theme</label>
                   <select
@@ -688,6 +1156,20 @@ export default function AdminContentCenterPage({ user: _user, onNavigate }: Admi
                     <option value="amber">Amber Compliance Gold</option>
                     <option value="navy">Navy Enterprise Slate</option>
                     <option value="crimson">Crimson Emergency Alert</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="font-bold text-slate-300">Language Detection</label>
+                  <select
+                    value={languagePreference}
+                    onChange={(e) => setLanguagePreference(e.target.value as 'auto' | ContentLanguage)}
+                    className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-emerald-500"
+                  >
+                    <option value="auto">Auto Detect ({effectiveLanguage.toUpperCase()})</option>
+                    <option value="en">English Only</option>
+                    <option value="ar">Arabic Only</option>
+                    <option value="bilingual">Arabic + English</option>
                   </select>
                 </div>
 
@@ -714,7 +1196,7 @@ export default function AdminContentCenterPage({ user: _user, onNavigate }: Admi
             </form>
           </div>
 
-          {/* Right: Automatic Branded Banner Generator Preview */}
+          {/* Right: Automatic Branded Banner & Facebook Teaser Funnel Preview */}
           <div className="lg:col-span-5 space-y-5">
             <div className="rounded-2xl bg-[#0F172A] border border-slate-800 p-6 space-y-4">
               <div className="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -723,65 +1205,34 @@ export default function AdminContentCenterPage({ user: _user, onNavigate }: Admi
                   <span>Automatic Branded Banner Preview</span>
                 </div>
                 <span className="text-[10px] font-mono uppercase bg-slate-800 px-2 py-0.5 rounded text-emerald-300">
-                  Safe Era Studio
+                  Teaser Funnel
                 </span>
               </div>
 
-              {/* Dynamic Banner Card */}
-              <div
-                className={`rounded-xl p-6 text-white space-y-4 shadow-xl border ${
-                  bannerTheme === 'emerald'
-                    ? 'bg-gradient-to-br from-[#0B3D30] via-[#0F2420] to-[#0B1120] border-emerald-500/40'
-                    : bannerTheme === 'amber'
-                      ? 'bg-gradient-to-br from-[#4D3809] via-[#2A1F05] to-[#0B1120] border-amber-500/40'
-                      : bannerTheme === 'crimson'
-                        ? 'bg-gradient-to-br from-[#4D0D15] via-[#24060B] to-[#0B1120] border-rose-500/40'
-                        : 'bg-gradient-to-br from-[#1E293B] via-[#0F172A] to-[#0B1120] border-slate-700'
-                }`}
-              >
-                <div className="flex items-center justify-between text-[11px]">
-                  <span className="font-extrabold uppercase tracking-widest text-emerald-400 inline-flex items-center gap-1">
-                    <ShieldAlert className="w-3.5 h-3.5" />
-                    {contentType}
-                  </span>
-                  <span className="font-mono text-slate-300">Safe Era Official</span>
-                </div>
+              <BrandedBannerPreview
+                title={title}
+                summary={summary}
+                contentType={contentType}
+                bannerTheme={bannerTheme}
+                publishTarget={publishTarget}
+                ctaLabel={liveTeaserPreview.ctaLabel}
+                ctaLabelAr={liveTeaserPreview.ctaLabelAr}
+              />
 
-                <div className="space-y-2">
-                  <h3 className="text-lg font-extrabold leading-snug">
-                    {title.trim() || 'Your Safety Announcement Title Appears Here...'}
-                  </h3>
-                  <p className="text-xs text-slate-300 line-clamp-3">
-                    {summary.trim() || 'Provide a short summary to generate an engaging social and platform announcement banner.'}
-                  </p>
-                </div>
-
-                <div className="pt-3 border-t border-white/10 flex items-center justify-between text-[11px] font-semibold text-slate-300">
-                  <span className="inline-flex items-center gap-1">
-                    {publishTarget === 'Facebook Only' || publishTarget === 'Facebook Page' ? (
-                      <>
-                        <Facebook className="w-3.5 h-3.5 text-sky-400" />
-                        <span>Facebook Only Broadcast Ready</span>
-                      </>
-                    ) : publishTarget === 'Platform Only' || publishTarget === 'Platform Feed' ? (
-                      <>
-                        <Globe className="w-3.5 h-3.5 text-emerald-400" />
-                        <span>Platform Feed Ready</span>
-                      </>
-                    ) : (
-                      <>
-                        <Facebook className="w-3.5 h-3.5 text-sky-400" />
-                        <span>Facebook &amp; Platform Feed Ready</span>
-                      </>
-                    )}
+              {/* Facebook Teaser Only Policy Preview */}
+              <div className="rounded-xl bg-slate-950/60 border border-slate-800 p-3.5 space-y-2 text-[11px]">
+                <div className="flex items-center justify-between">
+                  <span className="font-extrabold text-sky-300">
+                    Facebook Teaser Funnel Payload (Full Report Stays on Safe Era)
                   </span>
-                  <span className="text-amber-300">safe-era.com</span>
+                  <span className="font-mono text-emerald-400">{liveTeaserPreview.ctaLabel}</span>
+                </div>
+                <div className="text-slate-200 font-semibold">{liveTeaserPreview.headline}</div>
+                <div className="text-slate-400 line-clamp-2">{liveTeaserPreview.curiosityTrigger}</div>
+                <div className="font-mono text-[10px] text-amber-300 break-all">
+                  {liveTeaserPreview.trackingUrl}
                 </div>
               </div>
-
-              <p className="text-[11px] text-slate-400 leading-relaxed">
-                Safe Era automatically generates high-impact announcement graphics and Meta Graph API payloads optimized for mobile feeds and professional engagement.
-              </p>
             </div>
           </div>
         </section>
@@ -885,6 +1336,173 @@ export default function AdminContentCenterPage({ user: _user, onNavigate }: Admi
               </table>
             </div>
           )}
+        </section>
+
+        {/* Phase 8.1 Admin Intelligence Governance, Quality Scoring & Incident Review Queue */}
+        <section
+          data-testid="admin-intelligence-governance"
+          className="rounded-2xl bg-[#0F172A] border border-slate-800 p-6 space-y-5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+            <div>
+              <h2 className="text-sm font-extrabold text-white flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                <span>Safety Intelligence Governance &amp; Review Queue</span>
+              </h2>
+              <p className="text-[11px] text-slate-400">
+                Category management, featured intelligence reports, incident review queue, authority source validation, and non-graphic quality scoring.
+              </p>
+            </div>
+
+            {validationReport && (
+              <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-300 font-mono tabular-nums">
+                <span>Avg Quality: {validationReport.averageQualityScore}/100</span>
+                <span className="text-emerald-400 font-bold">
+                  Non-Graphic Policy: {validationReport.nonGraphicMediaPolicyPassed ? 'PASSED' : 'REVIEW'}
+                </span>
+              </div>
+            )}
+          </div>
+
+          {migrationReport && (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs bg-slate-950/60 border border-slate-800 rounded-xl p-3.5">
+              <div>
+                <div className="text-[11px] text-slate-400">Total Records</div>
+                <div className="font-mono tabular-nums font-bold text-emerald-400">
+                  {migrationReport.totalRecordsAfterMigration}
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] text-slate-400">Existing Preserved</div>
+                <div className="font-mono tabular-nums font-bold text-white">
+                  {migrationReport.existingRecordsPreserved}
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] text-slate-400">Intelligence Seeded</div>
+                <div className="font-mono tabular-nums font-bold text-sky-300">
+                  {migrationReport.newIntelligenceRecordsAdded}
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] text-slate-400">Zero Data Loss</div>
+                <div className="font-bold text-emerald-300">
+                  {migrationReport.zeroDataLossVerified ? 'Verified' : 'Pending'}
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-slate-800 text-slate-400 text-[11px]">
+                  <th className="py-2.5 pr-3 font-semibold">Report &amp; Region</th>
+                  <th className="py-2.5 pr-3 font-semibold">Category Management</th>
+                  <th className="py-2.5 pr-3 font-semibold">Featured</th>
+                  <th className="py-2.5 pr-3 font-semibold">Review Queue</th>
+                  <th className="py-2.5 pr-3 font-semibold">Source Validation</th>
+                  <th className="py-2.5 font-semibold text-right">Quality Score</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/70">
+                {items.map((item) => (
+                  <tr key={`gov-${item.contentId}`} className="hover:bg-slate-900/40">
+                    <td className="py-3 pr-3 space-y-0.5 max-w-xs">
+                      <div className="font-bold text-white line-clamp-1">{item.title}</div>
+                      <div className="text-[10px] text-slate-400">
+                        {item.country || 'Global'} · {item.industry || 'HSE'}
+                      </div>
+                    </td>
+                    <td className="py-3 pr-3">
+                      <select
+                        aria-label={`Category for ${item.title}`}
+                        disabled={updatingItemId === item.contentId}
+                        value={item.contentType}
+                        onChange={(e) =>
+                          void handleUpdateAdminItem(item.contentId, {
+                            contentType: e.target.value as ContentType,
+                          })
+                        }
+                        className="px-2 py-1 rounded bg-slate-900 border border-slate-700 text-[11px] text-slate-100 focus:outline-none focus:border-emerald-500"
+                      >
+                        {ALL_CONTENT_TYPES.map((ct) => (
+                          <option key={ct} value={ct}>
+                            {ct}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td className="py-3 pr-3">
+                      <button
+                        type="button"
+                        disabled={updatingItemId === item.contentId}
+                        onClick={() =>
+                          void handleUpdateAdminItem(item.contentId, { featured: !item.featured })
+                        }
+                        className={`px-2.5 py-1 rounded text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer border ${
+                          item.featured
+                            ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
+                            : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
+                        }`}
+                      >
+                        <Star className="w-3 h-3" />
+                        <span>{item.featured ? 'Featured' : 'Pin'}</span>
+                      </button>
+                    </td>
+                    <td className="py-3 pr-3">
+                      <select
+                        aria-label={`Review status for ${item.title}`}
+                        disabled={updatingItemId === item.contentId}
+                        value={item.reviewStatus || 'Approved'}
+                        onChange={(e) =>
+                          void handleUpdateAdminItem(item.contentId, {
+                            reviewStatus: e.target.value as 'Approved' | 'Pending Review' | 'Archived',
+                          })
+                        }
+                        className="px-2 py-1 rounded bg-slate-900 border border-slate-700 text-[11px] text-slate-100 focus:outline-none focus:border-emerald-500"
+                      >
+                        <option value="Approved">Approved</option>
+                        <option value="Pending Review">Pending Review</option>
+                        <option value="Archived">Archived</option>
+                      </select>
+                    </td>
+                    <td className="py-3 pr-3">
+                      <select
+                        aria-label={`Source validation for ${item.title}`}
+                        disabled={updatingItemId === item.contentId}
+                        value={item.sourceMeta?.validationStatus || 'Verified'}
+                        onChange={(e) =>
+                          void handleUpdateAdminItem(item.contentId, {
+                            validationStatus: e.target.value as 'Verified' | 'Pending Review' | 'Flagged',
+                          })
+                        }
+                        className="px-2 py-1 rounded bg-slate-900 border border-slate-700 text-[11px] text-slate-100 focus:outline-none focus:border-emerald-500"
+                      >
+                        <option value="Verified">Verified</option>
+                        <option value="Pending Review">Pending Review</option>
+                        <option value="Flagged">Flagged</option>
+                      </select>
+                    </td>
+                    <td className="py-3 text-right font-mono tabular-nums">
+                      <span
+                        className={`font-bold ${
+                          (item.sourceMeta?.qualityScore ?? 90) >= 85
+                            ? 'text-emerald-400'
+                            : 'text-amber-300'
+                        }`}
+                      >
+                        {item.sourceMeta?.qualityScore ?? 90}/100
+                      </span>
+                      <div className="text-[10px] text-slate-400">
+                        {item.sourceMeta?.nonGraphicCompliant !== false ? 'Non-Graphic' : 'Review'}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
       </main>
     </div>

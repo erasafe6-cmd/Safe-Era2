@@ -1,4 +1,4 @@
-import type { CatalogCategory, PaymentMethodKey } from '../data/seedCatalog';
+import type { CatalogCategory, PaymentMethodKey, QuizQuestion } from '../data/seedCatalog';
 
 export type EnrollmentMode = 'self_paced' | 'live_instructor';
 
@@ -838,7 +838,315 @@ export type ContentType =
   | 'News'
   | 'Safety Incident'
   | 'Standard Update'
-  | 'Safety Alert';
+  | 'Safety Alert'
+  | 'Safety Incidents'
+  | 'Construction Incidents'
+  | 'Road & Transport Safety'
+  | 'Industrial Incidents'
+  | 'Fire & Emergency Events'
+  | 'Environmental Incidents'
+  | 'Standards & Regulations'
+  | 'Learning & Awareness'
+  | 'Near Miss Events'
+  | 'Investigation Reports'
+  | 'Road Safety Events'
+  | 'Industrial Accidents'
+  | 'Fire Incidents'
+  | 'Environmental Events'
+  | 'Regulatory Updates'
+  | 'Standards Updates'
+  | 'Safety Lessons Learned'
+  | 'Course Announcement'
+  | 'Podcast Announcement'
+  | 'Standards Update'
+  | 'News Article'
+  | 'Job Opportunity'
+  | 'Learning Article'
+  | 'Lessons Learned'
+  | 'Risk Awareness Campaign';
+
+export type ContentLanguage = 'en' | 'ar' | 'bilingual';
+
+export type FacebookPublishingMode = 'teaser';
+
+export type FacebookCtaType =
+  | 'Read Full Report'
+  | 'Read Full Investigation'
+  | 'Read Standards Analysis'
+  | 'View Course Details'
+  | 'Listen To Full Podcast'
+  | 'Listen To Full Episode'
+  | 'Explore Job Opportunity';
+
+export interface FacebookTeaserPayload {
+  mode: FacebookPublishingMode;
+  language: ContentLanguage;
+  headline: string;
+  headlineAr?: string;
+  summary: string;
+  summaryAr?: string;
+  keyTakeaway: string;
+  curiosityTrigger: string;
+  ctaLabel: FacebookCtaType;
+  ctaLabelAr: string;
+  hashtags: string[];
+  canonicalUrl: string;
+  trackingUrl: string;
+  utm: {
+    source: 'facebook';
+    medium: 'social';
+    campaign: string;
+    content: string;
+  };
+}
+
+export interface ContentFunnelMetrics {
+  readMoreClicks: number;
+  pageVisits: number;
+  completionCount: number;
+  courseEnrollments: number;
+  podcastPlays: number;
+  jobClicks: number;
+}
+
+export interface ContentTemplateRecord {
+  templateId: string;
+  name: string;
+  contentType: ContentType;
+  languageMode: ContentLanguage;
+  facebookPublishingMode: FacebookPublishingMode;
+  ctaType: FacebookCtaType;
+  headlineEn: string;
+  headlineAr: string;
+  summaryEn: string;
+  summaryAr: string;
+  curiosityTriggerEn: string;
+  curiosityTriggerAr: string;
+  ctaEn: string;
+  ctaAr: string;
+  bannerTextEn: string;
+  bannerTextAr: string;
+  hashtagsEn: string[];
+  hashtagsAr: string[];
+  platformUrlPath: string;
+  updatedAt: string;
+}
+
+export type AiWriterContentMode =
+  | 'Professional'
+  | 'Educational'
+  | 'Awareness'
+  | 'Executive Brief'
+  | 'Technical Analysis';
+
+export interface AiWriterGenerateRequest {
+  title: string;
+  category: ContentType;
+  country: SafetyCountry;
+  industry: SafetyIndustry;
+  summary: string;
+  sourceUrl?: string;
+  keywords?: string;
+  mode: AiWriterContentMode;
+  language: ContentLanguage;
+}
+
+export interface AiWriterGeneratedPackage {
+  generationId: string;
+  generatedAt: string;
+  input: AiWriterGenerateRequest;
+  arabicFullArticle: string;
+  englishFullArticle: string;
+  arabicFacebookTeaser: string;
+  englishFacebookTeaser: string;
+  newsFeedSummary: string;
+  newsFeedSummaryAr: string;
+  seoMetaTitle: string;
+  seoMetaDescription: string;
+  seoKeywords: string[];
+  openGraphDescription: string;
+  socialMediaCaption: string;
+  bannerHeadline: string;
+  bannerHeadlineAr: string;
+  bannerSubheadline: string;
+  bannerSubheadlineAr: string;
+  suggestedHashtags: string[];
+  incidentWorkflow?: {
+    whatHappened: string;
+    potentialCauses: string[];
+    contributingFactors: string[];
+    lessonsLearned: string[];
+    recommendedControls: string[];
+    trainingRecommendations: string[];
+  };
+  standardsWorkflow?: {
+    keyChanges: string[];
+    whyItMatters: string;
+    operationalImpact: string;
+    recommendedActions: string[];
+    trainingSuggestions: string[];
+  };
+  courseWorkflow?: {
+    courseDescription: string;
+    learningObjectives: string[];
+    expectedOutcomes: string[];
+    careerBenefits: string[];
+    certificateBenefits: string;
+    stickerBenefits: string;
+  };
+  podcastWorkflow?: {
+    episodeSummary: string;
+    keyDiscussionPoints: string[];
+    listenerBenefits: string[];
+  };
+  knowledgeEnrichment: SafetyKnowledgeEnrichment;
+  facebookTeaserPreview: FacebookTeaserPayload;
+  qualityCheck: {
+    professionalTone: boolean;
+    nonGraphic: boolean;
+    educationalValue: boolean;
+    score: number;
+  };
+}
+
+export interface AiWriterDraftRecord {
+  draftId: string;
+  status: 'draft' | 'approved' | 'published';
+  adminApproved: boolean;
+  createdAt: string;
+  updatedAt: string;
+  publishedContentId?: string;
+  payload: AiWriterGeneratedPackage;
+}
+
+export interface AutomatedSourceVerificationItem {
+  sourceId: string;
+  name: string;
+  domain: string;
+  authorityCategory: AutomatedSourceCategory;
+  status: 'Verified' | 'Degraded' | 'Rate Limited';
+  lastCheckedAt: string;
+  itemsFetchedLastRun: number;
+  note: string;
+}
+
+export interface AutomatedPopulationStatus {
+  engineActive: boolean;
+  scheduleCron: string;
+  scheduleDescription: string;
+  lastRunAt: string | null;
+  nextScheduledAt: string;
+  totalAutoIngested: number;
+  lastRunIngested: number;
+  lastRunSkippedDuplicates: number;
+  lastRunSourcesChecked: number;
+  sourceStatuses: AutomatedSourceVerificationItem[];
+  freshnessMonitor: {
+    freshCount: number;
+    agingCount: number;
+    staleCount: number;
+    lastCheckedAt: string;
+  };
+  recentLogs: Array<{
+    runId: string;
+    ranAt: string;
+    triggeredBy: 'scheduled-6h' | 'manual-admin' | 'boot-seed';
+    ingestedCount: number;
+    skippedDuplicates: number;
+    errors: string[];
+  }>;
+}
+
+export type SafetyCountry =
+  | 'Egypt'
+  | 'Saudi Arabia'
+  | 'UAE'
+  | 'Qatar'
+  | 'Kuwait'
+  | 'Bahrain'
+  | 'Oman'
+  | 'Global';
+
+export type SafetyIndustry =
+  | 'Construction'
+  | 'Oil & Gas'
+  | 'Manufacturing'
+  | 'Logistics'
+  | 'Transportation'
+  | 'Utilities'
+  | 'Marine'
+  | 'Aviation'
+  | 'Mining'
+  | 'Healthcare'
+  | 'Facilities Management'
+  | 'Public Safety';
+
+export type IncidentCoverageType =
+  | 'Construction Sites'
+  | 'Road Accidents'
+  | 'Highway Incidents'
+  | 'Industrial Plants'
+  | 'Factories'
+  | 'Warehouses'
+  | 'Ports'
+  | 'Airports'
+  | 'Railways'
+  | 'Heavy Equipment'
+  | 'Mining Operations'
+  | 'Utilities'
+  | 'Power Plants'
+  | 'Chemical Facilities'
+  | 'Public Safety Events'
+  | 'Standards & Policy'
+  | 'Training & Awareness';
+
+export type IncidentSeverity = 'Critical' | 'High' | 'Moderate' | 'Advisory';
+
+export type AutomatedSourceCategory =
+  | 'Government Safety Authorities'
+  | 'Transportation Safety Authorities'
+  | 'Industrial Safety Bulletins'
+  | 'Occupational Safety Agencies'
+  | 'Standards Organizations'
+  | 'Public Safety Reports'
+  | 'Verified Industry Publications'
+  | 'Safe Era Editorial';
+
+export interface IncidentArticleDetails {
+  whatHappened: string;
+  location: string;
+  industry: SafetyIndustry;
+  incidentCategory: string;
+  incidentType: IncidentCoverageType;
+  potentialCauses: string[];
+  contributingFactors: string[];
+  lessonsLearned: string[];
+  recommendedControls: string[];
+  relatedSafetyTopics: string[];
+}
+
+export interface SafetyEducationLayer {
+  educationalSummary: string;
+  rootCauseInsights: string[];
+  preventiveActions: string[];
+  trainingRecommendations: string[];
+}
+
+export interface SafetyKnowledgeEnrichment {
+  linkedCourses: Array<{ id: string; title: string; route: string }>;
+  linkedStickers: Array<{ key: string; code: string; name: string }>;
+  helmetCompetencies: string[];
+  recommendedLearningPaths: string[];
+  careerPaths?: string[];
+}
+
+export interface ContentSourceMeta {
+  authorityCategory: AutomatedSourceCategory;
+  sourceName: string;
+  validationStatus: 'Verified' | 'Pending Review' | 'Flagged';
+  qualityScore: number;
+  nonGraphicCompliant: boolean;
+}
 
 export type PublishTarget =
   | 'Platform Feed'
@@ -851,10 +1159,14 @@ export type PublishTarget =
 export interface PublishedContentItem {
   contentId: string;
   title: string;
+  titleAr?: string;
   contentType: ContentType;
   publishTarget: PublishTarget;
+  language?: ContentLanguage;
   summary: string;
+  summaryAr?: string;
   contentBody: string;
+  contentBodyAr?: string;
   bannerTheme: string;
   bannerImageUrl?: string;
   externalUrl?: string;
@@ -862,17 +1174,64 @@ export interface PublishedContentItem {
   facebookPosted: boolean;
   facebookPostId?: string;
   facebookError?: string;
+  facebookPublishingMode?: FacebookPublishingMode;
+  facebookTeaser?: FacebookTeaserPayload;
   facebookEngagement: {
     shares: number;
     reactions: number;
     comments: number;
     clicks: number;
+    reach?: number;
   };
   platformViews: number;
   platformClicks: number;
+  funnelMetrics?: ContentFunnelMetrics;
   authorEmail: string;
   createdAt: string;
   publishedAt?: string;
+  // Phase 8.1 Global Safety Intelligence Expansion Fields (Non-destructive additive fields)
+  country?: SafetyCountry;
+  industry?: SafetyIndustry;
+  incidentType?: IncidentCoverageType;
+  severity?: IncidentSeverity;
+  featured?: boolean;
+  reviewStatus?: 'Approved' | 'Pending Review' | 'Archived';
+  incidentDetails?: IncidentArticleDetails;
+  educationalLayer?: SafetyEducationLayer;
+  knowledgeEnrichment?: SafetyKnowledgeEnrichment;
+  sourceMeta?: ContentSourceMeta;
+  seo?: {
+    title: string;
+    description: string;
+    keywords: string[];
+    ogDescription: string;
+  };
+  autoIngested?: boolean;
+  sourceHash?: string;
+  generatedByAi?: boolean;
+  aiMode?: AiWriterContentMode;
+}
+
+export interface AutomatedSourceRegistryItem {
+  sourceId: string;
+  authorityCategory: AutomatedSourceCategory;
+  name: string;
+  regionCoverage: string;
+  focusAreas: string[];
+  ingestionProtocol: string;
+  validationPolicy: string;
+  enabled: boolean;
+}
+
+export interface SafetyIntelligenceMigrationReport {
+  migratedAt: string;
+  backupFile: string;
+  existingRecordsPreserved: number;
+  existingAnalyticsPreserved: boolean;
+  facebookLinksPreserved: number;
+  newIntelligenceRecordsAdded: number;
+  totalRecordsAfterMigration: number;
+  zeroDataLossVerified: boolean;
 }
 
 export interface FacebookConnectionAuditResult {
@@ -940,3 +1299,583 @@ export interface CareerAlertRecord {
   createdAt?: unknown;
   updatedAt?: unknown;
 }
+
+export type ResearchInputMethod =
+  | 'Source URL'
+  | 'Article URL'
+  | 'Incident URL'
+  | 'PDF Report'
+  | 'Manual Paste'
+  | 'Standard Update'
+  | 'Research Paper'
+  | 'News Article'
+  | 'Investigation Report';
+
+export type ResearchContentType =
+  | 'Safety Incident'
+  | 'Near Miss'
+  | 'Road Accident'
+  | 'Industrial Accident'
+  | 'Fire Event'
+  | 'Environmental Incident'
+  | 'Standards Update'
+  | 'ISO Update'
+  | 'OSHA Update'
+  | 'NFPA Update'
+  | 'Investigation Report'
+  | 'Government Safety Bulletin'
+  | 'Research Study'
+  | 'Technical Guidance'
+  | 'Safety Alert';
+
+export type RootCauseCategory =
+  | 'Human Error'
+  | 'Training Deficiency'
+  | 'Poor Planning'
+  | 'Equipment Failure'
+  | 'Maintenance Failure'
+  | 'Procedural Failure'
+  | 'Communication Failure'
+  | 'Management Failure'
+  | 'Environmental Factors';
+
+export type SourceValidationTier = 'Verified' | 'Trusted' | 'Needs Review' | 'Unverified';
+
+export interface SafetyResearchRecord {
+  researchId: string;
+  inputMethod: ResearchInputMethod;
+  contentType: ResearchContentType;
+  sourceUrl?: string;
+  rawExcerpt: string;
+  extracted: {
+    title: string;
+    titleAr: string;
+    summary: string;
+    summaryAr: string;
+    country: SafetyCountry;
+    industry: SafetyIndustry;
+    category: string;
+    date: string;
+    organization: string;
+  };
+  analysis: {
+    riskFactors: string[];
+    contributingFactors: string[];
+    immediateCauses: string[];
+    rootCauses: string[];
+    systemFailures: string[];
+    controlFailures: string[];
+    humanFactors: string[];
+    managementFactors: string[];
+    rootCauseCategories: RootCauseCategory[];
+  };
+  lessonsEngine: {
+    lessonsLearned: string[];
+    preventiveActions: string[];
+    recommendedControls: string[];
+    trainingRecommendations: string[];
+    awarenessRecommendations: string[];
+    policyImprovements: string[];
+    managementRecommendations: string[];
+  };
+  knowledgeEnrichment: SafetyKnowledgeEnrichment & {
+    relatedStandards: Array<{ code: string; title: string; route: string }>;
+  };
+  outputs: {
+    executiveSummary: string;
+    professionalArticle: string;
+    arabicArticle: string;
+    englishArticle: string;
+    safetyAlertVersion: string;
+    facebookTeaser: string;
+    linkedInPostVersion: string;
+    newsletterVersion: string;
+  };
+  sourceValidation: {
+    tier: SourceValidationTier;
+    domain: string;
+    score: number;
+    notes: string;
+  };
+  qualityCheck: {
+    educationalOnly: boolean;
+    nonGraphic: boolean;
+    nonSensational: boolean;
+    nonPolitical: boolean;
+    score: number;
+  };
+  facebookTeaserPreview: FacebookTeaserPayload;
+  publishedContentId?: string;
+  views: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ResearchAnalyticsSummary {
+  articlesGenerated: number;
+  sourcesAnalyzed: number;
+  lessonsLearnedGenerated: number;
+  coursesRecommended: number;
+  researchLibraryUsage: number;
+  rootCauseDistribution: Array<{ category: RootCauseCategory; count: number }>;
+  mostCommonIncidentTypes: Array<{ type: string; count: number }>;
+  mostCommonIndustries: Array<{ industry: string; count: number }>;
+  emergingHazards: string[];
+  trendingRisks: string[];
+}
+
+// --- Phase 8.6: Predictive Risk Intelligence Engine ---
+
+export type PredictiveRiskCategory =
+  | 'Working At Height'
+  | 'Scaffolding'
+  | 'Lifting Operations'
+  | 'Confined Space'
+  | 'Electrical Safety'
+  | 'Fire Protection'
+  | 'Hot Work'
+  | 'Traffic Management'
+  | 'Vehicle Operations'
+  | 'Chemical Exposure'
+  | 'Warehouse Safety'
+  | 'Heavy Equipment'
+  | 'Lockout Tagout'
+  | 'Machine Guarding'
+  | 'Excavation'
+  | 'Environmental Risks'
+  | 'Public Safety';
+
+export type RiskTrendTrajectory = 'Rising' | 'Elevated' | 'Stable' | 'Emerging';
+
+export interface RiskSafeEraIntegration {
+  linkedCourses: Array<{
+    id: string;
+    title: string;
+    certificateTitle: string;
+    route: string;
+  }>;
+  linkedStickers: Array<{
+    key: string;
+    code: string;
+    name: string;
+    arabicName: string;
+  }>;
+  helmetCompetencies: string[];
+  careerPathways: string[];
+}
+
+export interface RiskIntelligenceProfile {
+  category: PredictiveRiskCategory;
+  categoryAr: string;
+  evidenceCount: number;
+  incidentCount: number;
+  researchCount: number;
+  monthlyGrowthPct: number;
+  riskScore: number;
+  trajectory: RiskTrendTrajectory;
+  regions: Array<{ country: string; count: number }>;
+  industries: Array<{ industry: string; count: number }>;
+  recentIncidents: Array<{
+    id: string;
+    title: string;
+    sourceType: 'Feed' | 'Research' | 'Alert';
+    country: string;
+    industry: string;
+    date: string;
+    route: string;
+  }>;
+  commonRootCauses: string[];
+  contributingFactors: string[];
+  humanFactors: string[];
+  equipmentFailures: string[];
+  managementFailures: string[];
+  trainingGaps: string[];
+  lessonsLearned: string[];
+  controlRecommendations: string[];
+  safeEraIntegration: RiskSafeEraIntegration;
+  monthlySeries: Array<{ month: string; count: number }>;
+}
+
+export interface PredictiveTrendDimensionItem {
+  label: string;
+  count: number;
+  sharePct: number;
+}
+
+export interface PredictiveTrendDetection {
+  mostCommonIncidentTypes: PredictiveTrendDimensionItem[];
+  mostCommonRootCauses: PredictiveTrendDimensionItem[];
+  mostCommonIndustries: PredictiveTrendDimensionItem[];
+  mostCommonContributingFactors: PredictiveTrendDimensionItem[];
+  mostFrequentTrainingGaps: PredictiveTrendDimensionItem[];
+  mostFrequentHumanFactors: PredictiveTrendDimensionItem[];
+  mostFrequentEquipmentFailures: PredictiveTrendDimensionItem[];
+  mostFrequentManagementFailures: PredictiveTrendDimensionItem[];
+}
+
+export interface EmergingRiskIntelligence {
+  risingIncidentCategories: Array<{
+    category: PredictiveRiskCategory;
+    growthPct: number;
+    evidenceCount: number;
+    signalNote: string;
+  }>;
+  emergingHazardPatterns: Array<{
+    pattern: string;
+    affectedCategories: PredictiveRiskCategory[];
+    signalCount: number;
+  }>;
+  recurringSystemFailures: Array<{
+    failure: string;
+    frequency: number;
+  }>;
+  industrySpecificRiskIncreases: Array<{
+    industry: string;
+    topRisk: PredictiveRiskCategory;
+    growthPct: number;
+    incidents: number;
+  }>;
+  geographicalRiskTrends: Array<{
+    country: string;
+    topRisk: PredictiveRiskCategory;
+    incidents: number;
+    trend: RiskTrendTrajectory;
+  }>;
+}
+
+export interface PredictiveInsightsBundle {
+  possibleFutureRiskAreas: Array<{
+    area: string;
+    category: PredictiveRiskCategory;
+    rationale: string;
+    horizon: string;
+  }>;
+  trainingPriorities: Array<{
+    topic: string;
+    targetRoles: string[];
+    linkedCourse: string;
+    priorityScore: number;
+  }>;
+  competencyGaps: string[];
+  recommendedControls: string[];
+  recommendedCourses: Array<{
+    id: string;
+    title: string;
+    riskCategory: PredictiveRiskCategory;
+    certificateTitle: string;
+    stickerName: string;
+    route: string;
+  }>;
+  recommendedAwarenessCampaigns: Array<{
+    title: string;
+    category: PredictiveRiskCategory;
+    cadence: 'Monthly' | 'Weekly' | 'Emerging Alert';
+    objective: string;
+  }>;
+}
+
+export interface RiskAwarenessCampaign {
+  campaignId: string;
+  cadence: 'Monthly' | 'Weekly' | 'Emerging Alert';
+  riskCategory: PredictiveRiskCategory;
+  title: string;
+  titleAr: string;
+  summary: string;
+  summaryAr: string;
+  keyLessons: string[];
+  recommendedControls: string[];
+  linkedCourseTitle: string;
+  linkedStickerCode: string;
+  facebookTeaserHeadline: string;
+  facebookTeaserText: string;
+  ctaLabel: string;
+  trackingUrl: string;
+  impressions: number;
+  clicks: number;
+  engagementRate: number;
+  publishedContentId?: string;
+  createdAt: string;
+}
+
+export type ExecutiveReportType =
+  | 'Executive Summary'
+  | 'Monthly Safety Intelligence Brief'
+  | 'Quarterly Risk Report'
+  | 'Yearly Trend Report';
+
+export interface ExecutiveRiskReport {
+  reportId: string;
+  reportType: ExecutiveReportType;
+  title: string;
+  titleAr: string;
+  periodLabel: string;
+  summary: string;
+  summaryAr: string;
+  keyFindings: string[];
+  topRisksSummary: Array<{ category: PredictiveRiskCategory; riskScore: number; trajectory: RiskTrendTrajectory }>;
+  strategicActions: string[];
+  generatedAt: string;
+}
+
+export interface RiskDataSourceStatus {
+  sourceId: string;
+  name: string;
+  category: 'Active Platform Store' | 'Automated Ingestion' | 'Future Connector';
+  recordCount: number;
+  status: 'Connected' | 'Ready for Integration';
+}
+
+export interface PredictiveRiskSnapshot {
+  generatedAt: string;
+  dataSources: RiskDataSourceStatus[];
+  analytics: {
+    totalSourcesProcessed: number;
+    totalSignalsAnalyzed: number;
+    fastestGrowingRisk: PredictiveRiskCategory;
+    fastestGrowingPct: number;
+    mostFrequentCategory: PredictiveRiskCategory;
+    courseRecommendationsCount: number;
+    activeCampaignsCount: number;
+    campaignClicks: number;
+    campaignEngagementRate: number;
+    monthlyRiskChanges: Array<{ month: string; incidents: number; alerts: number; index: number }>;
+  };
+  categories: RiskIntelligenceProfile[];
+  trendDetection: PredictiveTrendDetection;
+  emergingRiskIntelligence: EmergingRiskIntelligence;
+  predictiveInsights: PredictiveInsightsBundle;
+  campaigns: RiskAwarenessCampaign[];
+  executiveReports: ExecutiveRiskReport[];
+}
+
+// --- Phase 8.7A: Podcast Hub & RSS Distribution System ---
+
+export interface PodcastShowMetadata {
+  title: string;
+  subtitle: string;
+  description: string;
+  language: string;
+  author: string;
+  ownerName: string;
+  ownerEmail: string;
+  category: string;
+  subCategory: string;
+  explicit: boolean;
+  artworkUrl: string;
+  websiteUrl: string;
+  rssFeedPath: string;
+  podcastGuid: string;
+  copyright: string;
+  compatibleDirectories: string[];
+}
+
+export interface PodcastRelatedCourseLink {
+  id: string;
+  title: string;
+  englishTitle: string;
+  standardRef: string;
+  credentialCode: string;
+  route: string;
+}
+
+export interface PodcastRelatedStickerLink {
+  key: string;
+  code: string;
+  name: string;
+  arabicName: string;
+  assetPath: string;
+}
+
+export interface PodcastQuizItem {
+  id: string;
+  title: string;
+  questionCount: number;
+  standardRef: string;
+  questions: QuizQuestion[];
+  route: string;
+}
+
+export interface PodcastEpisodeDistribution {
+  episodePagePath: string;
+  rssGuid: string;
+  rssEntryXml: string;
+  articleSummary: string;
+  articleSummaryEn: string;
+  facebookTeaser: {
+    headline: string;
+    summary: string;
+    curiosityTrigger: string;
+    ctaLabel: string;
+    targetUrl: string;
+    hashtags: string[];
+  };
+  telegramPost: string;
+  youtubeDescription: string;
+  publishedToContentId?: string;
+  facebookPostId?: string | null;
+  telegramMessageId?: number | null;
+}
+
+export interface PodcastEpisodeRecord {
+  episodeId: string;
+  slug: string;
+  seasonNumber: number;
+  episodeNumber: number;
+  category: 'free_podcast' | 'paid_podcast' | 'advanced_course';
+  categoryLabel: string;
+  title: string;
+  englishTitle: string;
+  summary: string;
+  summaryEn: string;
+  transcript: string;
+  audioUrl: string;
+  audioMimeType: string;
+  audioByteLength: number;
+  durationLabel: string;
+  durationSeconds: number;
+  host: string;
+  standardRef: string;
+  keywords: string[];
+  artworkUrl: string;
+  publishedAt: string;
+  status: 'published' | 'draft';
+  playsCount: number;
+  relatedCourses: PodcastRelatedCourseLink[];
+  relatedStickers: PodcastRelatedStickerLink[];
+  relatedQuizzes: PodcastQuizItem[];
+  distribution: PodcastEpisodeDistribution;
+}
+
+export interface PodcastHubSummary {
+  show: PodcastShowMetadata;
+  episodes: PodcastEpisodeRecord[];
+  stats: {
+    totalEpisodes: number;
+    audioReadyCount: number;
+    rssItemsCount: number;
+    linkedCoursesCount: number;
+    linkedStickersCount: number;
+    totalPlays: number;
+  };
+}
+
+// --- Phase 8.8: Video Intelligence & Multi-Channel Publishing System ---
+
+export type VideoTrafficSource = 'YouTube' | 'Spotify' | 'Facebook' | 'Telegram' | 'Direct';
+
+export interface VideoPipelineStepStatus {
+  step:
+    | 'Upload Video'
+    | 'Store Video'
+    | 'Generate Transcript'
+    | 'Extract Audio'
+    | 'Create Podcast Episode'
+    | 'Generate Article'
+    | 'Generate Learning Summary'
+    | 'Generate Facebook Teaser'
+    | 'Generate Telegram Post'
+    | 'Publish To YouTube';
+  status: 'Completed' | 'Ready';
+  outputRef: string;
+}
+
+export interface VideoAssetRecord {
+  videoId: string;
+  slug: string;
+  title: string;
+  englishTitle: string;
+  category: string;
+  industry: string;
+  standardRef: string;
+  instructor: string;
+  durationLabel: string;
+  videoUrl: string;
+  thumbnailUrl: string;
+  audioUrl: string;
+  transcript: string;
+  summary: string;
+  learningSummary: string;
+  keyTakeaways: string[];
+  learningObjectives: string[];
+  relatedCourses: PodcastRelatedCourseLink[];
+  relatedStickers: PodcastRelatedStickerLink[];
+  relatedHelmetCompetencies: string[];
+  podcastIntegration: {
+    episodeId: string;
+    episodePath: string;
+    rssFeedUrl: string;
+    episodeSummary: string;
+    spotifyStatus: 'Distributed via RSS';
+  };
+  youtubeIntegration: {
+    title: string;
+    description: string;
+    tags: string[];
+    hashtags: string[];
+    safeEraLinks: string[];
+    youtubeVideoId?: string | null;
+    publishStatus: 'Metadata Ready' | 'Published';
+  };
+  contentGeneration: {
+    articleTitle: string;
+    articleBody: string;
+    facebookPost: {
+      headline: string;
+      summary: string;
+      curiosityTrigger: string;
+      ctaLabel: string;
+      targetUrl: string;
+    };
+    telegramAlert: string;
+    newsFeedContentId: string;
+  };
+  learningSystem: {
+    quizTitle: string;
+    questions: QuizQuestion[];
+    completionBadge: {
+      badgeId: string;
+      badgeName: string;
+      badgeCode: string;
+    };
+    certificateTemplate: {
+      certificateCodePrefix: string;
+      credentialTitle: string;
+      hoursCredited: number;
+    };
+  };
+  analytics: {
+    videoViews: number;
+    podcastPlays: number;
+    articleReads: number;
+    quizCompletions: number;
+    certificatesIssued: number;
+    trafficSources: Record<VideoTrafficSource, number>;
+  };
+  pipelineSteps: VideoPipelineStepStatus[];
+  createdAt: string;
+}
+
+export interface VideoIssuedCertificate {
+  certificateId: string;
+  videoId: string;
+  videoTitle: string;
+  learnerName: string;
+  scorePct: number;
+  badgeName: string;
+  badgeCode: string;
+  issuedAt: string;
+}
+
+export interface VideoCenterSummary {
+  videos: VideoAssetRecord[];
+  totals: {
+    totalVideos: number;
+    videoViews: number;
+    podcastPlays: number;
+    articleReads: number;
+    quizCompletions: number;
+    certificatesIssued: number;
+    trafficSources: Record<VideoTrafficSource, number>;
+  };
+}
+

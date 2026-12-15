@@ -1,0 +1,95 @@
+[
+  {
+    "draftId": "draft_mxoei6wx",
+    "status": "draft",
+    "adminApproved": false,
+    "createdAt": "2026-12-15T07:49:38.817Z",
+    "updatedAt": "2026-12-15T08:39:20.434Z",
+    "payload": {
+      "generationId": "aiw_e2e_seed_01",
+      "generatedAt": "2026-12-15T08:39:20.411Z",
+      "input": {
+        "title": "Lockout Tagout Pump Isolation Checklist",
+        "category": "Safety Incident",
+        "country": "Egypt",
+        "industry": "Manufacturing",
+        "summary": "Industrial pump maintenance crew must verify zero energy state and apply personal padlocks prior to unbolting flanges.",
+        "mode": "Educational",
+        "language": "bilingual"
+      },
+      "arabicFullArticle": "تحليل توعوي شامل لإجراءات عزل الطاقة الخطرة LOTO والتحقق من انعدام الطاقة قبل بدء أعمال الصيانة الميكانيكية.",
+      "englishFullArticle": "Comprehensive educational LOTO verification protocol covering electrical lockout, valve isolation, and mandatory Try-Step verification.",
+      "arabicFacebookTeaser": "٣ خطوات حاسمة لعزل الطاقة الخطرة قبل صيانة المضخات الصناعية. اقرأ الدليل الكامل على Safe Era.",
+      "englishFacebookTeaser": "3 critical steps to verify zero-energy state before pump flange opening. Read full guide on Safe Era.",
+      "newsFeedSummary": "Verify zero-energy state and apply personal locks before pump servicing.",
+      "newsFeedSummaryAr": "تحقق من انعدام الطاقة وطبّق الأقفال الشخصية قبل صيانة المضخات.",
+      "seoMetaTitle": "LOTO Pump Isolation Checklist | Safe Era",
+      "seoMetaDescription": "Step-by-step zero-energy lockout tagout safety checklist for industrial pump maintenance.",
+      "seoKeywords": [
+        "LOTO",
+        "Zero Energy",
+        "ISO 45001"
+      ],
+      "openGraphDescription": "Zero-energy lockout tagout safety guidance on Safe Era.",
+      "socialMediaCaption": "Verify zero energy before opening any flange.",
+      "bannerHeadline": "Zero-Energy LOTO Pump Isolation Protocol",
+      "bannerHeadlineAr": "بروتوكول عزل الطاقة الآمن لصيانة المضخات",
+      "bannerSubheadline": "Safe Era Educational HSE Briefing",
+      "bannerSubheadlineAr": "ملخص Safe Era التوعوي للسلامة المهنية",
+      "suggestedHashtags": [
+        "#SafeEra",
+        "#LOTO",
+        "#IndustrialSafety"
+      ],
+      "knowledgeEnrichment": {
+        "linkedCourses": [
+          {
+            "id": "c1",
+            "title": "Industrial LOTO & Energy Isolation",
+            "route": "/#catalog"
+          }
+        ],
+        "linkedStickers": [],
+        "helmetCompetencies": [
+          "LOTO Zero-Energy Verification"
+        ],
+        "recommendedLearningPaths": [
+          "Industrial Safety Track"
+        ],
+        "careerPaths": [
+          "HSE Engineer"
+        ]
+      },
+      "facebookTeaserPreview": {
+        "mode": "teaser",
+        "language": "bilingual",
+        "headline": "Safety Briefing: Lockout Tagout Pump Isolation Checklist",
+        "headlineAr": "ملخص توعوي: قائمة فحص عزل الطاقة لصيانة المضخات",
+        "summary": "Verify zero-energy state before pump servicing.",
+        "summaryAr": "تحقق من انعدام الطاقة قبل صيانة المضخات.",
+        "keyTakeaway": "Non-graphic executive digest focused on root causes and preventive controls on Safe Era.",
+        "curiosityTrigger": "Investigation identified 3 key contributing factors in stored energy release.",
+        "ctaLabel": "Read Full Investigation",
+        "ctaLabelAr": "اقرأ التحليل الكامل",
+        "hashtags": [
+          "#SafeEra",
+          "#LOTO"
+        ],
+        "canonicalUrl": "https://safe-era.com/news/aiw_e2e_seed_01",
+        "trackingUrl": "https://safe-era.com/news/aiw_e2e_seed_01?utm_source=facebook&utm_medium=social&utm_campaign=safety_incident&utm_content=aiw_e2e_seed_01",
+        "utm": {
+          "source": "facebook",
+          "medium": "social",
+          "campaign": "safety_incident",
+          "content": "aiw_e2e_seed_01"
+        }
+      },
+      "qualityCheck": {
+        "professionalTone": true,
+        "nonGraphic": true,
+        "educationalValue": true,
+        "score": 96
+      }
+    }
+  }
+]

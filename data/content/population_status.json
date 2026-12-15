@@ -1,0 +1,83 @@
+{
+  "engineActive": true,
+  "scheduleCron": "0 */6 * * *",
+  "scheduleDescription": "Automated 6-Hour Trusted Public Safety Ingestion",
+  "lastRunAt": "2026-12-15T07:44:55.963Z",
+  "nextScheduledAt": "2026-12-15T13:44:56.384Z",
+  "totalAutoIngested": 4,
+  "lastRunIngested": 4,
+  "lastRunSkippedDuplicates": 0,
+  "lastRunSourcesChecked": 5,
+  "sourceStatuses": [
+    {
+      "sourceId": "hse-uk-press",
+      "name": "UK Health & Safety Executive (HSE)",
+      "domain": "hse.gov.uk",
+      "authorityCategory": "Occupational Safety Agencies",
+      "status": "Verified",
+      "lastCheckedAt": "2026-12-15T07:44:55.963Z",
+      "itemsFetchedLastRun": 6,
+      "note": "Verified official RSS XML response (6 records inspected)."
+    },
+    {
+      "sourceId": "osha-releases",
+      "name": "US OSHA News Releases",
+      "domain": "osha.gov",
+      "authorityCategory": "Occupational Safety Agencies",
+      "status": "Rate Limited",
+      "lastCheckedAt": "2026-12-15T07:44:55.963Z",
+      "itemsFetchedLastRun": 0,
+      "note": "Feed temporarily unavailable (Status code 403). Skipped safely without fabricating items."
+    },
+    {
+      "sourceId": "niosh-cdc",
+      "name": "NIOSH Workplace Safety & Health (CDC)",
+      "domain": "cdc.gov",
+      "authorityCategory": "Occupational Safety Agencies",
+      "status": "Verified",
+      "lastCheckedAt": "2026-12-15T07:44:55.963Z",
+      "itemsFetchedLastRun": 0,
+      "note": "Verified official RSS XML response (0 records inspected)."
+    },
+    {
+      "sourceId": "eu-osha",
+      "name": "European Agency for Safety & Health at Work (EU-OSHA)",
+      "domain": "osha.europa.eu",
+      "authorityCategory": "Standards Organizations",
+      "status": "Degraded",
+      "lastCheckedAt": "2026-12-15T07:44:55.963Z",
+      "itemsFetchedLastRun": 0,
+      "note": "Feed temporarily unavailable (Status code 404). Skipped safely without fabricating items."
+    },
+    {
+      "sourceId": "ccohs-canada",
+      "name": "Canadian Centre for Occupational Health & Safety",
+      "domain": "ccohs.ca",
+      "authorityCategory": "Government Safety Authorities",
+      "status": "Degraded",
+      "lastCheckedAt": "2026-12-15T07:44:55.963Z",
+      "itemsFetchedLastRun": 0,
+      "note": "Feed temporarily unavailable (Status code 404). Skipped safely without fabricating items."
+    }
+  ],
+  "freshnessMonitor": {
+    "freshCount": 15,
+    "agingCount": 3,
+    "staleCount": 0,
+    "lastCheckedAt": "2026-12-15T07:44:56.384Z"
+  },
+  "recentLogs": [
+    {
+      "runId": "pop_mxoec4nv",
+      "ranAt": "2026-12-15T07:44:55.963Z",
+      "triggeredBy": "boot-seed",
+      "ingestedCount": 4,
+      "skippedDuplicates": 0,
+      "errors": [
+        "US OSHA News Releases: Status code 403",
+        "European Agency for Safety & Health at Work (EU-OSHA): Status code 404",
+        "Canadian Centre for Occupational Health & Safety: Status code 404"
+      ]
+    }
+  ]
+}

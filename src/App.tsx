@@ -106,6 +106,18 @@ import HseJobBoardPage from './pages/HseJobBoardPage';
 import EmployerPortalPage from './pages/EmployerPortalPage';
 import AdminJobsMonitorPage from './pages/AdminJobsMonitorPage';
 import AdminContentCenterPage from './pages/AdminContentCenterPage';
+import AdminTemplateLibraryPage from './pages/AdminTemplateLibraryPage';
+import AdminAiWriterPage from './pages/AdminAiWriterPage';
+import AdminAiResearchPage from './pages/AdminAiResearchPage';
+import SafetyResearchLibraryPage from './pages/SafetyResearchLibraryPage';
+import AdminRiskIntelligencePage from './pages/AdminRiskIntelligencePage';
+import RiskIntelligencePage from './pages/RiskIntelligencePage';
+import PodcastHubPage from './pages/PodcastHubPage';
+import PodcastEpisodePage from './pages/PodcastEpisodePage';
+import AdminPodcastPage from './pages/AdminPodcastPage';
+import VideoCenterPage from './pages/VideoCenterPage';
+import VideoPlayerPage from './pages/VideoPlayerPage';
+import AdminVideoStudioPage from './pages/AdminVideoStudioPage';
 import NewsFeedPage from './pages/NewsFeedPage';
 import { PlatformNavigation } from './components/PlatformNavigation';
 import type { ActiveSectionView, AppLang } from './i18n/types';
@@ -1387,7 +1399,19 @@ export default function App() {
   const monitorRouteMatch = routePath.match(/^\/admin\/launch-monitor\/?$/);
   const jobsMonitorRouteMatch = routePath.match(/^\/admin\/jobs-monitor\/?$/);
   const contentCenterRouteMatch = routePath.match(/^\/admin\/content-center\/?$/);
-  const newsFeedRouteMatch = routePath.match(/^\/news\/?$/);
+  const templateLibraryRouteMatch = routePath.match(/^\/admin\/template-library\/?$/);
+  const aiWriterRouteMatch = routePath.match(/^\/admin\/ai-writer\/?$/);
+  const aiResearchRouteMatch = routePath.match(/^\/admin\/ai-research\/?$/);
+  const researchLibraryRouteMatch = routePath.match(/^\/research\/?$/);
+  const riskIntelligenceAdminRouteMatch = routePath.match(/^\/admin\/risk-intelligence\/?$/);
+  const riskIntelligencePublicRouteMatch = routePath.match(/^\/risk-intelligence\/?$/);
+  const adminPodcastRouteMatch = routePath.match(/^\/admin\/podcast\/?$/);
+  const podcastEpisodeRouteMatch = routePath.match(/^\/podcast\/(?!rss\.xml$)([a-zA-Z0-9_\-]+)\/?$/);
+  const podcastHubRouteMatch = routePath.match(/^\/podcast\/?$/);
+  const adminVideoStudioRouteMatch = routePath.match(/^\/admin\/video-studio\/?$/);
+  const videoPlayerRouteMatch = routePath.match(/^\/video\/([a-zA-Z0-9_\-]+)\/?$/);
+  const videoCenterRouteMatch = routePath.match(/^\/video-center\/?$/);
+  const newsFeedRouteMatch = routePath.match(/^\/news(?:\/([a-zA-Z0-9_\-]+))?\/?$/);
   const testDataRouteMatch = routePath.match(/^\/admin\/test-data\/?$/);
   const careerProfileRouteMatch = routePath.match(/^\/career-profile(?:\/([a-zA-Z0-9_\-]+))?\/?$/);
   const careersHubRouteMatch = routePath.match(/^\/careers\/?$/);
@@ -1411,8 +1435,74 @@ export default function App() {
     return <AdminContentCenterPage user={user} onNavigate={navigateToPath} />;
   }
 
+  if (templateLibraryRouteMatch) {
+    return <AdminTemplateLibraryPage user={user} onNavigate={navigateToPath} />;
+  }
+
+  if (aiWriterRouteMatch) {
+    return <AdminAiWriterPage user={user} onNavigate={navigateToPath} />;
+  }
+
+  if (aiResearchRouteMatch) {
+    return <AdminAiResearchPage user={user} onNavigate={navigateToPath} />;
+  }
+
+  if (researchLibraryRouteMatch) {
+    return <SafetyResearchLibraryPage user={user} onNavigate={navigateToPath} />;
+  }
+
+  if (riskIntelligenceAdminRouteMatch) {
+    return <AdminRiskIntelligencePage user={user} onNavigate={navigateToPath} />;
+  }
+
+  if (riskIntelligencePublicRouteMatch) {
+    return <RiskIntelligencePage user={user} onNavigate={navigateToPath} />;
+  }
+
+  if (adminPodcastRouteMatch) {
+    return <AdminPodcastPage user={user} onNavigate={navigateToPath} />;
+  }
+
+  if (podcastEpisodeRouteMatch) {
+    return (
+      <PodcastEpisodePage
+        episodeId={podcastEpisodeRouteMatch[1]}
+        user={user}
+        onNavigate={navigateToPath}
+      />
+    );
+  }
+
+  if (podcastHubRouteMatch) {
+    return <PodcastHubPage user={user} onNavigate={navigateToPath} />;
+  }
+
+  if (adminVideoStudioRouteMatch) {
+    return <AdminVideoStudioPage user={user} onNavigate={navigateToPath} />;
+  }
+
+  if (videoPlayerRouteMatch) {
+    return (
+      <VideoPlayerPage
+        videoId={videoPlayerRouteMatch[1]}
+        user={user}
+        onNavigate={navigateToPath}
+      />
+    );
+  }
+
+  if (videoCenterRouteMatch) {
+    return <VideoCenterPage user={user} onNavigate={navigateToPath} />;
+  }
+
   if (newsFeedRouteMatch) {
-    return <NewsFeedPage user={user} onNavigate={navigateToPath} />;
+    return (
+      <NewsFeedPage
+        user={user}
+        onNavigate={navigateToPath}
+        initialContentId={newsFeedRouteMatch[1] || null}
+      />
+    );
   }
 
   if (monitorRouteMatch) {

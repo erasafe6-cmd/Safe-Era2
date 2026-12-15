@@ -1,0 +1,10 @@
+{
+  "migratedAt": "2026-12-15T07:16:34.893Z",
+  "backupFile": "data/content/backups/content_backup_phase81_1797318994889.json",
+  "existingRecordsPreserved": 4,
+  "existingAnalyticsPreserved": true,
+  "facebookLinksPreserved": 3,
+  "newIntelligenceRecordsAdded": 10,
+  "totalRecordsAfterMigration": 14,
+  "zeroDataLossVerified": true
+}

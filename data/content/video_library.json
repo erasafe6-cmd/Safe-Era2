@@ -1,0 +1,659 @@
+[
+  {
+    "videoId": "vid-heights-01",
+    "slug": "working-at-height-scaffolding-pre-shift-inspecti",
+    "title": "فحص السقالات وأنظمة منع السقوط قبل العمل على المرتفعات",
+    "englishTitle": "Working at Height & Scaffolding Pre-Shift Inspection",
+    "category": "Working At Height",
+    "industry": "Construction",
+    "standardRef": "OSHA 1926 Subpart L · ANSI Z359",
+    "instructor": "Eng. Tarek El-Menshawy",
+    "durationLabel": "14:20",
+    "videoUrl": "/media/videos/vid-heights-01.mp4",
+    "thumbnailUrl": "/media/video-thumbs/heights",
+    "audioUrl": "/media/audio/episode_ep-vid-vid-heights-01.wav",
+    "transcript": "Welcome to Safe Era Video Intelligence. Working at height remains one of the highest-consequence construction exposures. Before any crew steps onto an elevated scaffold deck, three engineering verifications must be logged: first, confirm green scaffold inspection tag signed by a competent person within the shift window; second, verify continuous top guardrails at 42 inches, mid-rails, and toe boards; third, inspect dual-lanyard energy absorbers and overhead certified anchor points rated for 5,000 pounds per worker.",
+    "summary": "Step-by-step field verification of scaffolding guardrails, base plate load distribution, scaffold tag status, and 100% tie-off harness anchorage under OSHA 1926.",
+    "learningSummary": "Step-by-step field verification of scaffolding guardrails, base plate load distribution, scaffold tag status, and 100% tie-off harness anchorage under OSHA 1926. Designed for field supervisors and HSE engineers to translate OSHA 1926 Subpart L · ANSI Z359 requirements into repeatable pre-shift inspections.",
+    "keyTakeaways": [
+      "Pre-shift physical verification is required before activating high-risk tasks (OSHA 1926 Subpart L · ANSI Z359).",
+      "Documented permits, competent person sign-offs, and barricaded exclusion zones eliminate single-point human error.",
+      "Direct competency alignment with Safe Era Advanced Occupational Safety & Health Diploma (OSHA 30 & ISO 45001) & WAH-01 sticker."
+    ],
+    "learningObjectives": [
+      "Identify primary root causes and failure modes covered in Working at Height & Scaffolding Pre-Shift Inspection.",
+      "Execute pre-task inspection checklists aligned with OSHA 1926 Subpart L · ANSI Z359.",
+      "Earn completion verification badge and progress toward official Safe Era certification."
+    ],
+    "relatedCourses": [
+      {
+        "id": "ac-1",
+        "title": "دبلوم تطبيقات السلامة المهنية المتقدمة OSHA & ISO 45001",
+        "englishTitle": "Advanced Occupational Safety & Health Diploma (OSHA 30 & ISO 45001)",
+        "standardRef": "OSHA 30 · ISO 45001:2018",
+        "credentialCode": "FP",
+        "route": "/#catalog"
+      },
+      {
+        "id": "ac-2",
+        "title": "هندسة الوقاية من الحرائق وخطط الطوارئ والإخلاء الصناعي",
+        "englishTitle": "Fire Protection Engineering & Industrial Emergency Evacuation (NFPA)",
+        "standardRef": "NFPA 10 · NFPA 101 · ERP",
+        "credentialCode": "LT",
+        "route": "/#catalog"
+      }
+    ],
+    "relatedStickers": [
+      {
+        "key": "working-at-height",
+        "code": "WAH-01",
+        "name": "Working At Height",
+        "arabicName": "العمل على المرتفعات والسقالات",
+        "assetPath": "/stickers/working-at-height.png"
+      },
+      {
+        "key": "risk-assessment",
+        "code": "RA-01",
+        "name": "Risk Assessment",
+        "arabicName": "تقييم وتحليل المخاطر HIRA",
+        "assetPath": "/stickers/risk-assessment.png"
+      }
+    ],
+    "relatedHelmetCompetencies": [
+      "Working At Height Field Verification",
+      "OSHA 1926 Subpart L · ANSI Z359 Inspection Readiness",
+      "Hazard Recognition (Construction)"
+    ],
+    "podcastIntegration": {
+      "episodeId": "ep-vid-vid-heights-01",
+      "episodePath": "/podcast/ep-vid-vid-heights-01",
+      "rssFeedUrl": "https://ais-dev-rrchyrfbj3h5xvwz7hmeas-422719951332.europe-west2.run.app/podcast/rss.xml",
+      "episodeSummary": "Step-by-step field verification of scaffolding guardrails, base plate load distribution, scaffold tag status, and 100% tie-off harness anchorage under OSHA 1926.",
+      "spotifyStatus": "Distributed via RSS"
+    },
+    "youtubeIntegration": {
+      "title": "Working at Height & Scaffolding Pre-Shift Inspection | Safe Era HSE Video Intelligence",
+      "description": "Step-by-step field verification of scaffolding guardrails, base plate load distribution, scaffold tag status, and 100% tie-off harness anchorage under OSHA 1926.\n\nWatch Full Lesson & Take Quiz on Safe Era:\nhttps://ais-dev-rrchyrfbj3h5xvwz7hmeas-422719951332.europe-west2.run.app/video/vid-heights-01?utm_source=youtube&utm_medium=video_funnel\n\nListen on Safe Era Podcast RSS:\nhttps://ais-dev-rrchyrfbj3h5xvwz7hmeas-422719951332.europe-west2.run.app/podcast/ep-vid-vid-heights-01\n\nRelated Certification:\nAdvanced Occupational Safety & Health Diploma (OSHA 30 & ISO 45001) (https://ais-dev-rrchyrfbj3h5xvwz7hmeas-422719951332.europe-west2.run.app/#catalog)",
+      "tags": [
+        "Safe Era",
+        "Working At Height",
+        "Construction",
+        "OSHA 1926 Subpart L · ANSI Z359",
+        "Occupational Safety",
+        "HSE Training"
+      ],
+      "hashtags": [
+        "#SafeEra",
+        "#WorkplaceSafety",
+        "#HSE",
+        "#WorkingAtHeight"
+      ],
+      "safeEraLinks": [
+        "https://ais-dev-rrchyrfbj3h5xvwz7hmeas-422719951332.europe-west2.run.app/video/vid-heights-01?utm_source=youtube",
+        "https://ais-dev-rrchyrfbj3h5xvwz7hmeas-422719951332.europe-west2.run.app/podcast/ep-vid-vid-heights-01",
+        "https://ais-dev-rrchyrfbj3h5xvwz7hmeas-422719951332.europe-west2.run.app/#catalog"
+      ],
+      "youtubeVideoId": null,
+      "publishStatus": "Metadata Ready"
+    },
+    "contentGeneration": {
+      "articleTitle": "Working at Height & Scaffolding Pre-Shift Inspection: Field Briefing & Preventive Controls",
+      "articleBody": "## Overview\nStep-by-step field verification of scaffolding guardrails, base plate load distribution, scaffold tag status, and 100% tie-off harness anchorage under OSHA 1926.\n\n## Key Engineering Takeaways\n- Verify physical barriers and equipment integrity under OSHA 1926 Subpart L · ANSI Z359.\n- Complete full pre-shift toolbox briefing and competency verification.\n\n## Full Transcript\nWelcome to Safe Era Video Intelligence. Working at height remains one of the highest-consequence construction exposures. Before any crew steps onto an elevated scaffold deck, three engineering verifications must be logged: first, confirm green scaffold inspection tag signed by a competent person within the shift window; second, verify continuous top guardrails at 42 inches, mid-rails, and toe boards; third, inspect dual-lanyard energy absorbers and overhead certified anchor points rated for 5,000 pounds per worker.",
+      "facebookPost": {
+        "headline": "🎥 Safe Era Video Briefing: Working at Height & Scaffolding Pre-Shift Inspection",
+        "summary": "Step-by-step field verification of scaffolding guardrails, base plate load distribution, scaffold tag status, and 100% tie-off harness anchorage under OSHA 1926. Watch the complete lesson, take the competency quiz, and earn your verification badge on Safe Era.",
+        "curiosityTrigger": "Includes extracted podcast audio, full transcript, and WAH-01 sticker pathway.",
+        "ctaLabel": "Watch Video & Take Quiz on Safe Era",
+        "targetUrl": "https://ais-dev-rrchyrfbj3h5xvwz7hmeas-422719951332.europe-west2.run.app/video/vid-heights-01?utm_source=facebook&utm_medium=video_funnel"
+      },
+      "telegramAlert": "🎥 *فيديو تدريبي جديد من Safe Era — Working At Height*\n*فحص السقالات وأنظمة منع السقوط قبل العمل على المرتفعات*\nStep-by-step field verification of scaffolding guardrails, base plate load distribution, scaffold tag status, and 100% tie-off harness anchorage under OSHA 1926.\n🎧 متاح أيضاً كحلقة بودكاست عبر الخلاصة الرسمية.\n🔗 شاهد الفيديو واحصل على شارة الاجتياز: https://ais-dev-rrchyrfbj3h5xvwz7hmeas-422719951332.europe-west2.run.app/video/vid-heights-01?utm_source=telegram",
+      "newsFeedContentId": "cnt-vid-vid-heights-01"
+    },
+    "learningSystem": {
+      "quizTitle": "Competency Verification Quiz: Working at Height & Scaffolding Pre-Shift Inspection",
+      "questions": [
+        {
+          "id": "vid-heights-01-q1",
+          "question": "According to \"Working at Height & Scaffolding Pre-Shift Inspection\", what engineering verification must be completed prior to work?",
+          "options": [
+            "Verify physical controls and permit compliance under OSHA 1926 Subpart L · ANSI Z359",
+            "Skip pre-shift inspection if the task takes under 15 minutes",
+            "Rely solely on verbal confirmation without physical barriers or tags",
+            "Disable interlocks during urgent turnaround windows"
+          ],
+          "correctIndex": 0,
+          "explanation": "Physical verification and documented controls under OSHA 1926 Subpart L · ANSI Z359 are mandatory before exposure.",
+          "referencePoint": "OSHA 1926 Subpart L · ANSI Z359"
+        },
+        {
+          "id": "vid-heights-01-q2",
+          "question": "Which Safe Era Helmet Sticker competency directly corresponds to \"Working at Height & Scaffolding Pre-Shift Inspection\"?",
+          "options": [
+            "WAH-01 — Working At Height",
+            "Unverified temporary site pass",
+            "Office administration badge",
+            "Non-technical visitor wristband"
+          ],
+          "correctIndex": 0,
+          "explanation": "Completing this training links cleanly to the Working At Height competency pathway.",
+          "referencePoint": "OSHA 1926 Subpart L · ANSI Z359"
+        }
+      ],
+      "completionBadge": {
+        "badgeId": "bdg-vid-heights-01",
+        "badgeName": "Working At Height Verification Badge",
+        "badgeCode": "WAH-VID-01"
+      },
+      "certificateTemplate": {
+        "certificateCodePrefix": "SE-VID-VID-HEIGHTS-01",
+        "credentialTitle": "Working at Height & Scaffolding Pre-Shift Inspection Verification Certificate",
+        "hoursCredited": 1
+      }
+    },
+    "analytics": {
+      "videoViews": 420,
+      "podcastPlays": 195,
+      "articleReads": 260,
+      "quizCompletions": 112,
+      "certificatesIssued": 84,
+      "trafficSources": {
+        "YouTube": 185,
+        "Spotify": 92,
+        "Facebook": 110,
+        "Telegram": 68,
+        "Direct": 75
+      }
+    },
+    "pipelineSteps": [
+      {
+        "step": "Upload Video",
+        "status": "Completed",
+        "outputRef": "vid-heights-01"
+      },
+      {
+        "step": "Store Video",
+        "status": "Completed",
+        "outputRef": "/media/videos/vid-heights-01.mp4"
+      },
+      {
+        "step": "Generate Transcript",
+        "status": "Completed",
+        "outputRef": "520 chars"
+      },
+      {
+        "step": "Extract Audio",
+        "status": "Completed",
+        "outputRef": "/media/audio/episode_ep-vid-vid-heights-01.wav"
+      },
+      {
+        "step": "Create Podcast Episode",
+        "status": "Completed",
+        "outputRef": "/podcast/ep-vid-vid-heights-01"
+      },
+      {
+        "step": "Generate Article",
+        "status": "Completed",
+        "outputRef": "/news"
+      },
+      {
+        "step": "Generate Learning Summary",
+        "status": "Completed",
+        "outputRef": "2 quiz items"
+      },
+      {
+        "step": "Generate Facebook Teaser",
+        "status": "Completed",
+        "outputRef": "Teaser Ready"
+      },
+      {
+        "step": "Generate Telegram Post",
+        "status": "Completed",
+        "outputRef": "Alert Ready"
+      },
+      {
+        "step": "Publish To YouTube",
+        "status": "Ready",
+        "outputRef": "YouTube Metadata Ready"
+      }
+    ],
+    "createdAt": "2026-12-10T10:00:00.000Z"
+  },
+  {
+    "videoId": "vid-loto-02",
+    "slug": "electrical-isolation-zero-energy-verification-lo",
+    "title": "تطبيق قفل الطاقة LOTO وعزل القواطع الكهربائية قبل الصيانة",
+    "englishTitle": "Electrical Isolation & Zero-Energy Verification (LOTO)",
+    "category": "Lockout Tagout",
+    "industry": "Manufacturing",
+    "standardRef": "OSHA 1910.147 · NFPA 70E",
+    "instructor": "Eng. Tarek El-Menshawy",
+    "durationLabel": "12:45",
+    "videoUrl": "/media/videos/vid-loto-02.mp4",
+    "thumbnailUrl": "/media/video-thumbs/loto",
+    "audioUrl": "/media/audio/episode_ep-vid-vid-loto-02.wav",
+    "transcript": "In industrial maintenance, hazardous stored energy release often traces back to missed isolation verification rather than lack of locks. Follow Safe Era six-step LOTO verification: notify affected operators, shut down via normal stop, isolate primary disconnect, apply personal uniquely keyed padlock and warning tag, bleed hydraulic or capacitive residual energy, and execute a calibrated multimeter live-dead-live zero-energy test.",
+    "summary": "Practical demonstration of multi-energy isolation, personal padlock control, group lockboxes, and live-dead-live multimeter verification before switchgear servicing.",
+    "learningSummary": "Practical demonstration of multi-energy isolation, personal padlock control, group lockboxes, and live-dead-live multimeter verification before switchgear servicing. Designed for field supervisors and HSE engineers to translate OSHA 1910.147 · NFPA 70E requirements into repeatable pre-shift inspections.",
+    "keyTakeaways": [
+      "Pre-shift physical verification is required before activating high-risk tasks (OSHA 1910.147 · NFPA 70E).",
+      "Documented permits, competent person sign-offs, and barricaded exclusion zones eliminate single-point human error.",
+      "Direct competency alignment with Safe Era Advanced Occupational Safety & Health Diploma (OSHA 30 & ISO 45001) & ES-01 sticker."
+    ],
+    "learningObjectives": [
+      "Identify primary root causes and failure modes covered in Electrical Isolation & Zero-Energy Verification (LOTO).",
+      "Execute pre-task inspection checklists aligned with OSHA 1910.147 · NFPA 70E.",
+      "Earn completion verification badge and progress toward official Safe Era certification."
+    ],
+    "relatedCourses": [
+      {
+        "id": "ac-1",
+        "title": "دبلوم تطبيقات السلامة المهنية المتقدمة OSHA & ISO 45001",
+        "englishTitle": "Advanced Occupational Safety & Health Diploma (OSHA 30 & ISO 45001)",
+        "standardRef": "OSHA 30 · ISO 45001:2018",
+        "credentialCode": "FP",
+        "route": "/#catalog"
+      },
+      {
+        "id": "ac-2",
+        "title": "هندسة الوقاية من الحرائق وخطط الطوارئ والإخلاء الصناعي",
+        "englishTitle": "Fire Protection Engineering & Industrial Emergency Evacuation (NFPA)",
+        "standardRef": "NFPA 10 · NFPA 101 · ERP",
+        "credentialCode": "LT",
+        "route": "/#catalog"
+      }
+    ],
+    "relatedStickers": [
+      {
+        "key": "electrical-safety",
+        "code": "ES-01",
+        "name": "Electrical Safety",
+        "arabicName": "السلامة الكهربائية وقفل الطاقة LOTO",
+        "assetPath": "/stickers/electrical-safety.png"
+      },
+      {
+        "key": "risk-assessment",
+        "code": "RA-01",
+        "name": "Risk Assessment",
+        "arabicName": "تقييم وتحليل المخاطر HIRA",
+        "assetPath": "/stickers/risk-assessment.png"
+      }
+    ],
+    "relatedHelmetCompetencies": [
+      "Lockout Tagout Field Verification",
+      "OSHA 1910.147 · NFPA 70E Inspection Readiness",
+      "Hazard Recognition (Manufacturing)"
+    ],
+    "podcastIntegration": {
+      "episodeId": "ep-vid-vid-loto-02",
+      "episodePath": "/podcast/ep-vid-vid-loto-02",
+      "rssFeedUrl": "https://ais-dev-rrchyrfbj3h5xvwz7hmeas-422719951332.europe-west2.run.app/podcast/rss.xml",
+      "episodeSummary": "Practical demonstration of multi-energy isolation, personal padlock control, group lockboxes, and live-dead-live multimeter verification before switchgear servicing.",
+      "spotifyStatus": "Distributed via RSS"
+    },
+    "youtubeIntegration": {
+      "title": "Electrical Isolation & Zero-Energy Verification (LOTO) | Safe Era HSE Video Intelligence",
+      "description": "Practical demonstration of multi-energy isolation, personal padlock control, group lockboxes, and live-dead-live multimeter verification before switchgear servicing.\n\nWatch Full Lesson & Take Quiz on Safe Era:\nhttps://ais-dev-rrchyrfbj3h5xvwz7hmeas-422719951332.europe-west2.run.app/video/vid-loto-02?utm_source=youtube&utm_medium=video_funnel\n\nListen on Safe Era Podcast RSS:\nhttps://ais-dev-rrchyrfbj3h5xvwz7hmeas-422719951332.europe-west2.run.app/podcast/ep-vid-vid-loto-02\n\nRelated Certification:\nAdvanced Occupational Safety & Health Diploma (OSHA 30 & ISO 45001) (https://ais-dev-rrchyrfbj3h5xvwz7hmeas-422719951332.europe-west2.run.app/#catalog)",
+      "tags": [
+        "Safe Era",
+        "Lockout Tagout",
+        "Manufacturing",
+        "OSHA 1910.147 · NFPA 70E",
+        "Occupational Safety",
+        "HSE Training"
+      ],
+      "hashtags": [
+        "#SafeEra",
+        "#WorkplaceSafety",
+        "#HSE",
+        "#LockoutTagout"
+      ],
+      "safeEraLinks": [
+        "https://ais-dev-rrchyrfbj3h5xvwz7hmeas-422719951332.europe-west2.run.app/video/vid-loto-02?utm_source=youtube",
+        "https://ais-dev-rrchyrfbj3h5xvwz7hmeas-422719951332.europe-west2.run.app/podcast/ep-vid-vid-loto-02",
+        "https://ais-dev-rrchyrfbj3h5xvwz7hmeas-422719951332.europe-west2.run.app/#catalog"
+      ],
+      "youtubeVideoId": null,
+      "publishStatus": "Metadata Ready"
+    },
+    "contentGeneration": {
+      "articleTitle": "Electrical Isolation & Zero-Energy Verification (LOTO): Field Briefing & Preventive Controls",
+      "articleBody": "## Overview\nPractical demonstration of multi-energy isolation, personal padlock control, group lockboxes, and live-dead-live multimeter verification before switchgear servicing.\n\n## Key Engineering Takeaways\n- Verify physical barriers and equipment integrity under OSHA 1910.147 · NFPA 70E.\n- Complete full pre-shift toolbox briefing and competency verification.\n\n## Full Transcript\nIn industrial maintenance, hazardous stored energy release often traces back to missed isolation verification rather than lack of locks. Follow Safe Era six-step LOTO verification: notify affected operators, shut down via normal stop, isolate primary disconnect, apply personal uniquely keyed padlock and warning tag, bleed hydraulic or capacitive residual energy, and execute a calibrated multimeter live-dead-live zero-energy test.",
+      "facebookPost": {
+        "headline": "🎥 Safe Era Video Briefing: Electrical Isolation & Zero-Energy Verification (LOTO)",
+        "summary": "Practical demonstration of multi-energy isolation, personal padlock control, group lockboxes, and live-dead-live multimeter verification before switchgear servicing. Watch the complete lesson, take the competency quiz, and earn your verification badge on Safe Era.",
+        "curiosityTrigger": "Includes extracted podcast audio, full transcript, and ES-01 sticker pathway.",
+        "ctaLabel": "Watch Video & Take Quiz on Safe Era",
+        "targetUrl": "https://ais-dev-rrchyrfbj3h5xvwz7hmeas-422719951332.europe-west2.run.app/video/vid-loto-02?utm_source=facebook&utm_medium=video_funnel"
+      },
+      "telegramAlert": "🎥 *فيديو تدريبي جديد من Safe Era — Lockout Tagout*\n*تطبيق قفل الطاقة LOTO وعزل القواطع الكهربائية قبل الصيانة*\nPractical demonstration of multi-energy isolation, personal padlock control, group lockboxes, and live-dead-live multimeter verification before switchgear servicing.\n🎧 متاح أيضاً كحلقة بودكاست عبر الخلاصة الرسمية.\n🔗 شاهد الفيديو واحصل على شارة الاجتياز: https://ais-dev-rrchyrfbj3h5xvwz7hmeas-422719951332.europe-west2.run.app/video/vid-loto-02?utm_source=telegram",
+      "newsFeedContentId": "cnt-vid-vid-loto-02"
+    },
+    "learningSystem": {
+      "quizTitle": "Competency Verification Quiz: Electrical Isolation & Zero-Energy Verification (LOTO)",
+      "questions": [
+        {
+          "id": "vid-loto-02-q1",
+          "question": "According to \"Electrical Isolation & Zero-Energy Verification (LOTO)\", what engineering verification must be completed prior to work?",
+          "options": [
+            "Verify physical controls and permit compliance under OSHA 1910.147 · NFPA 70E",
+            "Skip pre-shift inspection if the task takes under 15 minutes",
+            "Rely solely on verbal confirmation without physical barriers or tags",
+            "Disable interlocks during urgent turnaround windows"
+          ],
+          "correctIndex": 0,
+          "explanation": "Physical verification and documented controls under OSHA 1910.147 · NFPA 70E are mandatory before exposure.",
+          "referencePoint": "OSHA 1910.147 · NFPA 70E"
+        },
+        {
+          "id": "vid-loto-02-q2",
+          "question": "Which Safe Era Helmet Sticker competency directly corresponds to \"Electrical Isolation & Zero-Energy Verification (LOTO)\"?",
+          "options": [
+            "ES-01 — Electrical Safety",
+            "Unverified temporary site pass",
+            "Office administration badge",
+            "Non-technical visitor wristband"
+          ],
+          "correctIndex": 0,
+          "explanation": "Completing this training links cleanly to the Electrical Safety competency pathway.",
+          "referencePoint": "OSHA 1910.147 · NFPA 70E"
+        }
+      ],
+      "completionBadge": {
+        "badgeId": "bdg-vid-loto-02",
+        "badgeName": "LOTO Zero-Energy Specialist Badge",
+        "badgeCode": "LOTO-VID-02"
+      },
+      "certificateTemplate": {
+        "certificateCodePrefix": "SE-VID-VID-LOTO-02",
+        "credentialTitle": "Electrical Isolation & Zero-Energy Verification (LOTO) Verification Certificate",
+        "hoursCredited": 1
+      }
+    },
+    "analytics": {
+      "videoViews": 365,
+      "podcastPlays": 164,
+      "articleReads": 215,
+      "quizCompletions": 98,
+      "certificatesIssued": 71,
+      "trafficSources": {
+        "YouTube": 150,
+        "Spotify": 78,
+        "Facebook": 88,
+        "Telegram": 64,
+        "Direct": 55
+      }
+    },
+    "pipelineSteps": [
+      {
+        "step": "Upload Video",
+        "status": "Completed",
+        "outputRef": "vid-loto-02"
+      },
+      {
+        "step": "Store Video",
+        "status": "Completed",
+        "outputRef": "/media/videos/vid-loto-02.mp4"
+      },
+      {
+        "step": "Generate Transcript",
+        "status": "Completed",
+        "outputRef": "433 chars"
+      },
+      {
+        "step": "Extract Audio",
+        "status": "Completed",
+        "outputRef": "/media/audio/episode_ep-vid-vid-loto-02.wav"
+      },
+      {
+        "step": "Create Podcast Episode",
+        "status": "Completed",
+        "outputRef": "/podcast/ep-vid-vid-loto-02"
+      },
+      {
+        "step": "Generate Article",
+        "status": "Completed",
+        "outputRef": "/news"
+      },
+      {
+        "step": "Generate Learning Summary",
+        "status": "Completed",
+        "outputRef": "2 quiz items"
+      },
+      {
+        "step": "Generate Facebook Teaser",
+        "status": "Completed",
+        "outputRef": "Teaser Ready"
+      },
+      {
+        "step": "Generate Telegram Post",
+        "status": "Completed",
+        "outputRef": "Alert Ready"
+      },
+      {
+        "step": "Publish To YouTube",
+        "status": "Ready",
+        "outputRef": "YouTube Metadata Ready"
+      }
+    ],
+    "createdAt": "2026-12-11T10:00:00.000Z"
+  },
+  {
+    "videoId": "vid-crane-03",
+    "slug": "critical-crane-lifting-plans-sling-tension-check",
+    "title": "إدارة عمليات الرفع الثقيل وحساب زوايا الصبّانات",
+    "englishTitle": "Critical Crane Lifting Plans & Sling Tension Checks",
+    "category": "Lifting Operations",
+    "industry": "Oil & Gas",
+    "standardRef": "OSHA 1926 Subpart CC · ISO 45001",
+    "instructor": "Eng. Tarek El-Menshawy",
+    "durationLabel": "16:10",
+    "videoUrl": "/media/videos/vid-crane-03.mp4",
+    "thumbnailUrl": "/media/video-thumbs/crane",
+    "audioUrl": "/media/audio/episode_ep-vid-vid-crane-03.wav",
+    "transcript": "Critical lift failures rarely stem from crane boom breakage alone; ground bearing failure under outriggers and underestimated sling angle tension are far more common. Always verify soil bearing pressure calculations, extend outriggers 100% onto engineered timber or steel mats, enforce barried swing radius exclusion zones, verify third-party load cell calibration, and halt suspended load work whenever wind gusts approach manufacturer thresholds.",
+    "summary": "Engineering briefing on crane outrigger bearing mats, exclusion zone barricades, anemometer wind limits, and sling angle tension multipliers during heavy lifts.",
+    "learningSummary": "Engineering briefing on crane outrigger bearing mats, exclusion zone barricades, anemometer wind limits, and sling angle tension multipliers during heavy lifts. Designed for field supervisors and HSE engineers to translate OSHA 1926 Subpart CC · ISO 45001 requirements into repeatable pre-shift inspections.",
+    "keyTakeaways": [
+      "Pre-shift physical verification is required before activating high-risk tasks (OSHA 1926 Subpart CC · ISO 45001).",
+      "Documented permits, competent person sign-offs, and barricaded exclusion zones eliminate single-point human error.",
+      "Direct competency alignment with Safe Era Advanced Occupational Safety & Health Diploma (OSHA 30 & ISO 45001) & LO-01 sticker."
+    ],
+    "learningObjectives": [
+      "Identify primary root causes and failure modes covered in Critical Crane Lifting Plans & Sling Tension Checks.",
+      "Execute pre-task inspection checklists aligned with OSHA 1926 Subpart CC · ISO 45001.",
+      "Earn completion verification badge and progress toward official Safe Era certification."
+    ],
+    "relatedCourses": [
+      {
+        "id": "ac-1",
+        "title": "دبلوم تطبيقات السلامة المهنية المتقدمة OSHA & ISO 45001",
+        "englishTitle": "Advanced Occupational Safety & Health Diploma (OSHA 30 & ISO 45001)",
+        "standardRef": "OSHA 30 · ISO 45001:2018",
+        "credentialCode": "FP",
+        "route": "/#catalog"
+      },
+      {
+        "id": "ac-2",
+        "title": "هندسة الوقاية من الحرائق وخطط الطوارئ والإخلاء الصناعي",
+        "englishTitle": "Fire Protection Engineering & Industrial Emergency Evacuation (NFPA)",
+        "standardRef": "NFPA 10 · NFPA 101 · ERP",
+        "credentialCode": "LT",
+        "route": "/#catalog"
+      }
+    ],
+    "relatedStickers": [
+      {
+        "key": "lifting-operations",
+        "code": "LO-01",
+        "name": "Lifting Operations",
+        "arabicName": "عمليات الرفع والتصبين",
+        "assetPath": "/stickers/lifting-operations.png"
+      },
+      {
+        "key": "general-safety",
+        "code": "GS-01",
+        "name": "General Safety",
+        "arabicName": "السلامة العامة الميدانية",
+        "assetPath": "/stickers/general-safety.png"
+      }
+    ],
+    "relatedHelmetCompetencies": [
+      "Lifting Operations Field Verification",
+      "OSHA 1926 Subpart CC · ISO 45001 Inspection Readiness",
+      "Hazard Recognition (Oil & Gas)"
+    ],
+    "podcastIntegration": {
+      "episodeId": "ep-vid-vid-crane-03",
+      "episodePath": "/podcast/ep-vid-vid-crane-03",
+      "rssFeedUrl": "https://ais-dev-rrchyrfbj3h5xvwz7hmeas-422719951332.europe-west2.run.app/podcast/rss.xml",
+      "episodeSummary": "Engineering briefing on crane outrigger bearing mats, exclusion zone barricades, anemometer wind limits, and sling angle tension multipliers during heavy lifts.",
+      "spotifyStatus": "Distributed via RSS"
+    },
+    "youtubeIntegration": {
+      "title": "Critical Crane Lifting Plans & Sling Tension Checks | Safe Era HSE Video Intelligence",
+      "description": "Engineering briefing on crane outrigger bearing mats, exclusion zone barricades, anemometer wind limits, and sling angle tension multipliers during heavy lifts.\n\nWatch Full Lesson & Take Quiz on Safe Era:\nhttps://ais-dev-rrchyrfbj3h5xvwz7hmeas-422719951332.europe-west2.run.app/video/vid-crane-03?utm_source=youtube&utm_medium=video_funnel\n\nListen on Safe Era Podcast RSS:\nhttps://ais-dev-rrchyrfbj3h5xvwz7hmeas-422719951332.europe-west2.run.app/podcast/ep-vid-vid-crane-03\n\nRelated Certification:\nAdvanced Occupational Safety & Health Diploma (OSHA 30 & ISO 45001) (https://ais-dev-rrchyrfbj3h5xvwz7hmeas-422719951332.europe-west2.run.app/#catalog)",
+      "tags": [
+        "Safe Era",
+        "Lifting Operations",
+        "Oil & Gas",
+        "OSHA 1926 Subpart CC · ISO 45001",
+        "Occupational Safety",
+        "HSE Training"
+      ],
+      "hashtags": [
+        "#SafeEra",
+        "#WorkplaceSafety",
+        "#HSE",
+        "#LiftingOperations"
+      ],
+      "safeEraLinks": [
+        "https://ais-dev-rrchyrfbj3h5xvwz7hmeas-422719951332.europe-west2.run.app/video/vid-crane-03?utm_source=youtube",
+        "https://ais-dev-rrchyrfbj3h5xvwz7hmeas-422719951332.europe-west2.run.app/podcast/ep-vid-vid-crane-03",
+        "https://ais-dev-rrchyrfbj3h5xvwz7hmeas-422719951332.europe-west2.run.app/#catalog"
+      ],
+      "youtubeVideoId": null,
+      "publishStatus": "Metadata Ready"
+    },
+    "contentGeneration": {
+      "articleTitle": "Critical Crane Lifting Plans & Sling Tension Checks: Field Briefing & Preventive Controls",
+      "articleBody": "## Overview\nEngineering briefing on crane outrigger bearing mats, exclusion zone barricades, anemometer wind limits, and sling angle tension multipliers during heavy lifts.\n\n## Key Engineering Takeaways\n- Verify physical barriers and equipment integrity under OSHA 1926 Subpart CC · ISO 45001.\n- Complete full pre-shift toolbox briefing and competency verification.\n\n## Full Transcript\nCritical lift failures rarely stem from crane boom breakage alone; ground bearing failure under outriggers and underestimated sling angle tension are far more common. Always verify soil bearing pressure calculations, extend outriggers 100% onto engineered timber or steel mats, enforce barried swing radius exclusion zones, verify third-party load cell calibration, and halt suspended load work whenever wind gusts approach manufacturer thresholds.",
+      "facebookPost": {
+        "headline": "🎥 Safe Era Video Briefing: Critical Crane Lifting Plans & Sling Tension Checks",
+        "summary": "Engineering briefing on crane outrigger bearing mats, exclusion zone barricades, anemometer wind limits, and sling angle tension multipliers during heavy lifts. Watch the complete lesson, take the competency quiz, and earn your verification badge on Safe Era.",
+        "curiosityTrigger": "Includes extracted podcast audio, full transcript, and LO-01 sticker pathway.",
+        "ctaLabel": "Watch Video & Take Quiz on Safe Era",
+        "targetUrl": "https://ais-dev-rrchyrfbj3h5xvwz7hmeas-422719951332.europe-west2.run.app/video/vid-crane-03?utm_source=facebook&utm_medium=video_funnel"
+      },
+      "telegramAlert": "🎥 *فيديو تدريبي جديد من Safe Era — Lifting Operations*\n*إدارة عمليات الرفع الثقيل وحساب زوايا الصبّانات*\nEngineering briefing on crane outrigger bearing mats, exclusion zone barricades, anemometer wind limits, and sling angle tension multipliers during heavy lifts.\n🎧 متاح أيضاً كحلقة بودكاست عبر الخلاصة الرسمية.\n🔗 شاهد الفيديو واحصل على شارة الاجتياز: https://ais-dev-rrchyrfbj3h5xvwz7hmeas-422719951332.europe-west2.run.app/video/vid-crane-03?utm_source=telegram",
+      "newsFeedContentId": "cnt-vid-vid-crane-03"
+    },
+    "learningSystem": {
+      "quizTitle": "Competency Verification Quiz: Critical Crane Lifting Plans & Sling Tension Checks",
+      "questions": [
+        {
+          "id": "vid-crane-03-q1",
+          "question": "According to \"Critical Crane Lifting Plans & Sling Tension Checks\", what engineering verification must be completed prior to work?",
+          "options": [
+            "Verify physical controls and permit compliance under OSHA 1926 Subpart CC · ISO 45001",
+            "Skip pre-shift inspection if the task takes under 15 minutes",
+            "Rely solely on verbal confirmation without physical barriers or tags",
+            "Disable interlocks during urgent turnaround windows"
+          ],
+          "correctIndex": 0,
+          "explanation": "Physical verification and documented controls under OSHA 1926 Subpart CC · ISO 45001 are mandatory before exposure.",
+          "referencePoint": "OSHA 1926 Subpart CC · ISO 45001"
+        },
+        {
+          "id": "vid-crane-03-q2",
+          "question": "Which Safe Era Helmet Sticker competency directly corresponds to \"Critical Crane Lifting Plans & Sling Tension Checks\"?",
+          "options": [
+            "LO-01 — Lifting Operations",
+            "Unverified temporary site pass",
+            "Office administration badge",
+            "Non-technical visitor wristband"
+          ],
+          "correctIndex": 0,
+          "explanation": "Completing this training links cleanly to the Lifting Operations competency pathway.",
+          "referencePoint": "OSHA 1926 Subpart CC · ISO 45001"
+        }
+      ],
+      "completionBadge": {
+        "badgeId": "bdg-vid-crane-03",
+        "badgeName": "Critical Lifting & Rigging Badge",
+        "badgeCode": "LO-VID-03"
+      },
+      "certificateTemplate": {
+        "certificateCodePrefix": "SE-VID-VID-CRANE-03",
+        "credentialTitle": "Critical Crane Lifting Plans & Sling Tension Checks Verification Certificate",
+        "hoursCredited": 1
+      }
+    },
+    "analytics": {
+      "videoViews": 310,
+      "podcastPlays": 142,
+      "articleReads": 184,
+      "quizCompletions": 79,
+      "certificatesIssued": 59,
+      "trafficSources": {
+        "YouTube": 132,
+        "Spotify": 66,
+        "Facebook": 74,
+        "Telegram": 51,
+        "Direct": 48
+      }
+    },
+    "pipelineSteps": [
+      {
+        "step": "Upload Video",
+        "status": "Completed",
+        "outputRef": "vid-crane-03"
+      },
+      {
+        "step": "Store Video",
+        "status": "Completed",
+        "outputRef": "/media/videos/vid-crane-03.mp4"
+      },
+      {
+        "step": "Generate Transcript",
+        "status": "Completed",
+        "outputRef": "448 chars"
+      },
+      {
+        "step": "Extract Audio",
+        "status": "Completed",
+        "outputRef": "/media/audio/episode_ep-vid-vid-crane-03.wav"
+      },
+      {
+        "step": "Create Podcast Episode",
+        "status": "Completed",
+        "outputRef": "/podcast/ep-vid-vid-crane-03"
+      },
+      {
+        "step": "Generate Article",
+        "status": "Completed",
+        "outputRef": "/news"
+      },
+      {
+        "step": "Generate Learning Summary",
+        "status": "Completed",
+        "outputRef": "2 quiz items"
+      },
+      {
+        "step": "Generate Facebook Teaser",
+        "status": "Completed",
+        "outputRef": "Teaser Ready"
+      },
+      {
+        "step": "Generate Telegram Post",
+        "status": "Completed",
+        "outputRef": "Alert Ready"
+      },
+      {
+        "step": "Publish To YouTube",
+        "status": "Ready",
+        "outputRef": "YouTube Metadata Ready"
+      }
+    ],
+    "createdAt": "2026-12-12T10:00:00.000Z"
+  }
+]

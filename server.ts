@@ -33,7 +33,62 @@ import {
   auditFacebookConnection,
   runLiveFacebookPublishingTest,
   syncLiveFacebookEngagement,
+  updateAdminContentItem,
+  getIntelligenceDashboardSummary,
+  readContentTemplates,
+  updateContentTemplate,
 } from './server/contentPublisher.ts';
+import {
+  getPopulationStatus,
+  runAutomatedSafetyPopulation,
+  startAutomatedSafetyPopulationCron,
+} from './server/automatedSafetyPopulation.ts';
+import {
+  approveAiWriterDraft,
+  generateAiWriterPackage,
+  getAiWriterAnalyticsSummary,
+  publishAiWriterDraft,
+  readAiWriterDrafts,
+  saveAiWriterDraft,
+} from './server/aiContentWriter.ts';
+import {
+  analyzeSafetyResearchInput,
+  askSafetyResearchCopilot,
+  getResearchAnalyticsSummary,
+  incrementResearchView,
+  publishResearchToContentCenter,
+  readResearchLibrary,
+} from './server/aiSafetyResearch.ts';
+import {
+  askPredictiveRiskCopilot,
+  buildPredictiveRiskSnapshot,
+  generateAiExecutiveOrCampaign,
+  publishRiskTrendOneClick,
+  recordCampaignClick,
+} from './server/predictiveRiskEngine.ts';
+import {
+  createPodcastEpisode,
+  deletePodcastEpisode,
+  generateAiPodcastDistributionPackage,
+  generatePodcastRssXml,
+  getPodcastEpisodeById,
+  getPodcastHubSummary,
+  incrementEpisodePlayCount,
+  publishPodcastEpisodeDistribution,
+  updatePodcastEpisodeAudio,
+} from './server/podcastHubEngine.ts';
+import {
+  deleteVideoAsset,
+  generateAiVideoIntelligence,
+  getVideoById,
+  getVideoCenterSummary,
+  markYoutubePublished,
+  processUploadedVideo,
+  readVideoCertificates,
+  recordVideoAnalyticsEvent,
+  submitVideoQuizAndIssueCertificate,
+} from './server/videoIntelligenceEngine.ts';
+import { AUTOMATED_SOURCE_REGISTRY } from './src/services/safetyIntelligenceService.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -45,10 +100,13 @@ const AUDIO_DIR = path.resolve(__dirname, 'data', 'audio');
 const STUDY_PACKS_DIR = path.resolve(__dirname, 'data', 'study-packs');
 const STANDARDS_DIR = path.resolve(__dirname, 'data', 'standards');
 const IMAGES_DIR = path.resolve(__dirname, 'data', 'images');
+const VIDEOS_DIR = path.resolve(__dirname, 'data', 'videos');
 const CUSTOM_CLAUSES_FILE = path.resolve(STANDARDS_DIR, 'custom_clauses.json');
 fs.mkdirSync(AUDIO_DIR, { recursive: true });
 fs.mkdirSync(STUDY_PACKS_DIR, { recursive: true });
 fs.mkdirSync(STANDARDS_DIR, { recursive: true });
+fs.mkdirSync(IMAGES_DIR, { recursive: true });
+fs.mkdirSync(VIDEOS_DIR, { recursive: true });
 fs.mkdirSync(IMAGES_DIR, { recursive: true });
 
 const firebaseConfigPath = path.resolve(__dirname, 'firebase-applet-config.json');
@@ -467,7 +525,7 @@ async function publishAudioToTelegram(params: {
 
 async function startServer() {
   const app = express();
-  app.use(express.json({ limit: '15mb' }));
+  app.use(express.json({ limit: '50mb' }));
 
   // Serve persisted permanent podcast, promo & standards audio files securely
   app.get('/media/audio/:filename', (req, res) => {
@@ -500,6 +558,76 @@ async function startServer() {
     }
     res.setHeader('Content-Type', 'image/jpeg');
     res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    fs.createReadStream(targetPath).pipe(res);
+  });
+
+  // Serve master Safe Era Podcast show cover artwork for UI & RSS <itunes:image>
+  app.get('/media/podcast-cover.jpg', (_req, res) => {
+    const coverPath = path.resolve(__dirname, 'src', 'assets', 'images', 'safe_era_podcast_cover_1797324470806.jpg');
+    if (!fs.existsSync(coverPath)) {
+      res.status(404).end();
+      return;
+    }
+    res.setHeader('Content-Type', 'image/jpeg');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    fs.createReadStream(coverPath).pipe(res);
+  });
+
+  // Serve Safe Era Video Intelligence thumbnails securely
+  app.get('/media/video-thumbs/:thumbKey', (req, res) => {
+    const key = String(req.params.thumbKey || '');
+    const map: Record<string, string> = {
+      heights: path.resolve(__dirname, 'src', 'assets', 'images', 'video_heights_training_1797324867935.jpg'),
+      loto: path.resolve(__dirname, 'src', 'assets', 'images', 'video_loto_isolation_1797324869025.jpg'),
+      crane: path.resolve(__dirname, 'src', 'assets', 'images', 'crane_lifting_cover_1796554795334.jpg'),
+    };
+    const file = map[key] || map.heights;
+    if (!fs.existsSync(file)) {
+      res.status(404).end();
+      return;
+    }
+    res.setHeader('Content-Type', 'image/jpeg');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    fs.createReadStream(file).pipe(res);
+  });
+
+  // Stream uploaded/processed training videos with HTTP Range support
+  app.get('/media/videos/:filename', (req, res) => {
+    const filename = String(req.params.filename || '');
+    if (!/^[a-zA-Z0-9_-]{1,80}\.(mp4|webm)$/.test(filename)) {
+      res.status(400).json({ error: 'Invalid video filename.' });
+      return;
+    }
+    const targetPath = path.resolve(VIDEOS_DIR, filename);
+    if (!targetPath.startsWith(VIDEOS_DIR + path.sep) || !fs.existsSync(targetPath)) {
+      res.status(404).json({ error: 'Video file not found.' });
+      return;
+    }
+    const stat = fs.statSync(targetPath);
+    const total = stat.size;
+    const range = req.headers.range;
+    const mime = filename.endsWith('.webm') ? 'video/webm' : 'video/mp4';
+
+    if (range) {
+      const parts = range.replace(/bytes=/, '').split('-');
+      const start = parseInt(parts[0], 10);
+      const end = parts[1] ? parseInt(parts[1], 10) : total - 1;
+      const chunksize = end - start + 1;
+      res.writeHead(206, {
+        'Content-Range': `bytes ${start}-${end}/${total}`,
+        'Accept-Ranges': 'bytes',
+        'Content-Length': chunksize,
+        'Content-Type': mime,
+      });
+      fs.createReadStream(targetPath, { start, end }).pipe(res);
+      return;
+    }
+
+    res.writeHead(200, {
+      'Content-Length': total,
+      'Content-Type': mime,
+      'Accept-Ranges': 'bytes',
+    });
     fs.createReadStream(targetPath).pipe(res);
   });
 
@@ -942,6 +1070,7 @@ ${modulesText}
       }
 
       const audioResult = await generateAndPersistEpisodeAudio(safeId, resolvedTitle, resolvedScript);
+      updatePodcastEpisodeAudio(safeId, audioResult.audioUrl);
 
       let telegramResult: Record<string, unknown> | null = null;
       if (autoPublishTelegram) {
@@ -2684,12 +2813,16 @@ ${groundedSummaryBlock}
 
   app.post('/api/content/interact', async (req: Request, res: Response) => {
     try {
-      const { contentId, type } = (req.body || {}) as { contentId?: string; type?: 'view' | 'click' };
+      const { contentId, type, utmSource } = (req.body || {}) as {
+        contentId?: string;
+        type?: 'view' | 'click' | 'read_more' | 'complete' | 'course_enroll' | 'podcast_play' | 'job_click';
+        utmSource?: string;
+      };
       if (!contentId || !type) {
         res.status(400).json({ ok: false, error: 'contentId and type are required.' });
         return;
       }
-      const updated = recordContentInteraction(contentId, type);
+      const updated = recordContentInteraction(contentId, type, utmSource);
       if (!updated) {
         res.status(404).json({ ok: false, error: 'Content item not found.' });
         return;
@@ -2822,7 +2955,607 @@ ${groundedSummaryBlock}
     }
   });
 
+  app.get('/api/content/intelligence-summary', (_req: Request, res: Response) => {
+    try {
+      const summary = getIntelligenceDashboardSummary();
+      res.json({ ok: true, summary });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Failed to build safety intelligence summary.',
+      });
+    }
+  });
+
+  app.get('/api/content/sources-architecture', (_req: Request, res: Response) => {
+    res.json({
+      ok: true,
+      sources: AUTOMATED_SOURCE_REGISTRY,
+    });
+  });
+
+  app.patch('/api/content/admin-item/:contentId', verifyFirebaseUser, (req: AuthenticatedRequest, res: Response) => {
+    try {
+      if (!isVerifiedAdmin(req.verifiedUser)) {
+        res.status(403).json({ ok: false, error: 'Safe Era admin privileges are required.' });
+        return;
+      }
+      const { contentId } = req.params;
+      const updated = updateAdminContentItem(String(contentId), req.body || {});
+      if (!updated) {
+        res.status(404).json({ ok: false, error: 'Content item not found.' });
+        return;
+      }
+      res.json({ ok: true, item: updated });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Failed to update intelligence record.',
+      });
+    }
+  });
+
+  app.get('/api/content/population-status', (_req: Request, res: Response) => {
+    try {
+      const status = getPopulationStatus();
+      res.json({ ok: true, status });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Failed to fetch automated population status.',
+      });
+    }
+  });
+
+  app.post('/api/content/population-run', verifyFirebaseUser, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      if (!isVerifiedAdmin(req.verifiedUser)) {
+        res.status(403).json({ ok: false, error: 'Safe Era admin privileges are required.' });
+        return;
+      }
+      const maxNew = Math.min(10, Math.max(1, Number(req.body?.maxNew || 6)));
+      const status = await runAutomatedSafetyPopulation('manual-admin', maxNew);
+      res.json({ ok: true, status });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Automated safety population run failed.',
+      });
+    }
+  });
+
+  app.get('/api/content/templates', (_req: Request, res: Response) => {
+    try {
+      const templates = readContentTemplates();
+      res.json({ ok: true, templates });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Failed to load content templates.',
+      });
+    }
+  });
+
+  app.put('/api/content/templates/:templateId', verifyFirebaseUser, (req: AuthenticatedRequest, res: Response) => {
+    try {
+      if (!isVerifiedAdmin(req.verifiedUser)) {
+        res.status(403).json({ ok: false, error: 'Safe Era admin privileges are required.' });
+        return;
+      }
+      const updated = updateContentTemplate(String(req.params.templateId), req.body || {});
+      if (!updated) {
+        res.status(404).json({ ok: false, error: 'Template not found.' });
+        return;
+      }
+      res.json({ ok: true, template: updated });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Failed to update content template.',
+      });
+    }
+  });
+
+  // Phase 8.4 — Safe Era AI Content Writer Endpoints
+  app.post('/api/ai-writer/generate', verifyFirebaseUser, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      if (!isVerifiedAdmin(req.verifiedUser)) {
+        res.status(403).json({ ok: false, error: 'Safe Era admin privileges are required.' });
+        return;
+      }
+      const body = req.body || {};
+      if (!body.title || !body.summary || !body.category) {
+        res.status(400).json({ ok: false, error: 'title, category, and summary are required.' });
+        return;
+      }
+      const generated = await generateAiWriterPackage({
+        title: String(body.title).trim(),
+        category: body.category,
+        country: body.country || 'Global',
+        industry: body.industry || 'Construction',
+        summary: String(body.summary).trim(),
+        sourceUrl: body.sourceUrl ? String(body.sourceUrl).trim() : undefined,
+        keywords: body.keywords ? String(body.keywords).trim() : undefined,
+        mode: body.mode || 'Educational',
+        language: body.language || 'bilingual',
+      });
+      res.json({ ok: true, generated });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'AI Content generation failed.',
+      });
+    }
+  });
+
+  app.get('/api/ai-writer/drafts', verifyFirebaseUser, (req: AuthenticatedRequest, res: Response) => {
+    if (!isVerifiedAdmin(req.verifiedUser)) {
+      res.status(403).json({ ok: false, error: 'Safe Era admin privileges are required.' });
+      return;
+    }
+    res.json({ ok: true, drafts: readAiWriterDrafts() });
+  });
+
+  app.post('/api/ai-writer/drafts', verifyFirebaseUser, (req: AuthenticatedRequest, res: Response) => {
+    try {
+      if (!isVerifiedAdmin(req.verifiedUser)) {
+        res.status(403).json({ ok: false, error: 'Safe Era admin privileges are required.' });
+        return;
+      }
+      if (!req.body?.payload) {
+        res.status(400).json({ ok: false, error: 'Draft payload is required.' });
+        return;
+      }
+      const draft = saveAiWriterDraft(req.body.payload);
+      res.json({ ok: true, draft });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'Failed to save draft.' });
+    }
+  });
+
+  app.post('/api/ai-writer/drafts/:draftId/approve', verifyFirebaseUser, (req: AuthenticatedRequest, res: Response) => {
+    if (!isVerifiedAdmin(req.verifiedUser)) {
+      res.status(403).json({ ok: false, error: 'Safe Era admin privileges are required.' });
+      return;
+    }
+    const approved = Boolean(req.body?.approved ?? true);
+    const draft = approveAiWriterDraft(String(req.params.draftId), approved);
+    if (!draft) {
+      res.status(404).json({ ok: false, error: 'Draft not found.' });
+      return;
+    }
+    res.json({ ok: true, draft });
+  });
+
+  app.post('/api/ai-writer/drafts/:draftId/publish', verifyFirebaseUser, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      if (!isVerifiedAdmin(req.verifiedUser)) {
+        res.status(403).json({ ok: false, error: 'Safe Era admin privileges are required.' });
+        return;
+      }
+      const target = req.body?.publishTarget || 'Platform Only';
+      const result = await publishAiWriterDraft(
+        String(req.params.draftId),
+        target,
+        req.verifiedUser?.email || 'admin',
+        req.body?.overridePayload,
+      );
+      res.json({ ok: true, ...result });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to publish AI draft.';
+      res.status(msg.includes('approval') || msg.includes('Simulation Mode') ? 400 : 500).json({
+        ok: false,
+        error: msg,
+      });
+    }
+  });
+
+  app.get('/api/ai-writer/analytics', (_req: Request, res: Response) => {
+    res.json({ ok: true, analytics: getAiWriterAnalyticsSummary() });
+  });
+
+  // Phase 8.5 — Safe Era AI Safety Research Assistant & Public Research Library
+  app.get('/api/research/library', (_req: Request, res: Response) => {
+    try {
+      const records = readResearchLibrary();
+      const analytics = getResearchAnalyticsSummary();
+      res.json({ ok: true, records, analytics });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Failed to read Safety Research Library.',
+      });
+    }
+  });
+
+  app.post('/api/research/:researchId/view', (req: Request, res: Response) => {
+    const updated = incrementResearchView(String(req.params.researchId));
+    if (!updated) {
+      res.status(404).json({ ok: false, error: 'Research record not found.' });
+      return;
+    }
+    res.json({ ok: true, record: updated });
+  });
+
+  app.post('/api/ai-research/analyze', verifyFirebaseUser, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      if (!isVerifiedAdmin(req.verifiedUser)) {
+        res.status(403).json({ ok: false, error: 'Safe Era admin privileges are required.' });
+        return;
+      }
+      const body = req.body || {};
+      const record = await analyzeSafetyResearchInput({
+        inputMethod: body.inputMethod || 'Manual Paste',
+        contentType: body.contentType || 'Safety Incident',
+        sourceUrl: body.sourceUrl,
+        pastedText: body.pastedText,
+        titleHint: body.titleHint,
+      });
+      res.json({ ok: true, record, analytics: getResearchAnalyticsSummary() });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Safety research analysis failed.';
+      res.status(msg.includes('Please provide') || msg.includes('Could not fetch') ? 400 : 500).json({
+        ok: false,
+        error: msg,
+      });
+    }
+  });
+
+  app.post('/api/ai-research/copilot', verifyFirebaseUser, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      if (!isVerifiedAdmin(req.verifiedUser)) {
+        res.status(403).json({ ok: false, error: 'Safe Era admin privileges are required.' });
+        return;
+      }
+      const question = String(req.body?.question || '').trim();
+      if (!question) {
+        res.status(400).json({ ok: false, error: 'Question is required for AI Safety Copilot.' });
+        return;
+      }
+      const reply = await askSafetyResearchCopilot({
+        researchId: req.body?.researchId,
+        question,
+      });
+      res.json({ ok: true, reply });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'AI Safety Copilot unavailable.',
+      });
+    }
+  });
+
+  app.post('/api/ai-research/:researchId/publish', verifyFirebaseUser, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      if (!isVerifiedAdmin(req.verifiedUser)) {
+        res.status(403).json({ ok: false, error: 'Safe Era admin privileges are required.' });
+        return;
+      }
+      const target = req.body?.publishTarget || 'Platform Only';
+      const result = await publishResearchToContentCenter(
+        String(req.params.researchId),
+        target,
+        req.verifiedUser?.email || 'admin',
+      );
+      res.json({ ok: true, ...result });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to publish research dossier.';
+      res.status(msg.includes('Simulation Mode') ? 400 : 500).json({ ok: false, error: msg });
+    }
+  });
+
+  // Phase 8.6 — Predictive Risk Intelligence Engine Endpoints
+  app.get('/api/risk-intelligence/summary', (_req: Request, res: Response) => {
+    try {
+      const snapshot = buildPredictiveRiskSnapshot();
+      res.json({ ok: true, snapshot });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Failed to compute predictive risk snapshot.',
+      });
+    }
+  });
+
+  app.post('/api/risk-intelligence/generate', verifyFirebaseUser, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      if (!isVerifiedAdmin(req.verifiedUser)) {
+        res.status(403).json({ ok: false, error: 'Safe Era admin privileges are required.' });
+        return;
+      }
+      const body = req.body || {};
+      const result = await generateAiExecutiveOrCampaign({
+        action: body.action === 'executive' ? 'executive' : 'campaign',
+        riskCategory: body.riskCategory || 'Working At Height',
+        cadence: body.cadence,
+        reportType: body.reportType,
+      });
+      const snapshot = buildPredictiveRiskSnapshot();
+      res.json({ ok: true, ...result, snapshot });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'AI predictive synthesis failed.',
+      });
+    }
+  });
+
+  app.post('/api/risk-intelligence/copilot', verifyFirebaseUser, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      if (!isVerifiedAdmin(req.verifiedUser)) {
+        res.status(403).json({ ok: false, error: 'Safe Era admin privileges are required.' });
+        return;
+      }
+      const question = String(req.body?.question || '').trim();
+      if (!question) {
+        res.status(400).json({ ok: false, error: 'Question is required for Risk Intelligence Copilot.' });
+        return;
+      }
+      const reply = await askPredictiveRiskCopilot(question);
+      res.json({ ok: true, reply });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Risk Intelligence Copilot unavailable.',
+      });
+    }
+  });
+
+  app.post('/api/risk-intelligence/publish', verifyFirebaseUser, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      if (!isVerifiedAdmin(req.verifiedUser)) {
+        res.status(403).json({ ok: false, error: 'Safe Era admin privileges are required.' });
+        return;
+      }
+      const result = await publishRiskTrendOneClick({
+        riskCategory: req.body?.riskCategory || 'Working At Height',
+        publishTarget: req.body?.publishTarget || 'Platform Only',
+        adminEmail: req.verifiedUser?.email || 'admin',
+      });
+      res.json({ ok: true, ...result });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to publish predictive risk workflow.';
+      res.status(msg.includes('Simulation Mode') ? 400 : 500).json({ ok: false, error: msg });
+    }
+  });
+
+  app.post('/api/risk-intelligence/campaign/:campaignId/click', (req: Request, res: Response) => {
+    const updated = recordCampaignClick(String(req.params.campaignId));
+    res.json({ ok: true, campaign: updated });
+  });
+
+  // --- Phase 8.7A: Podcast Hub & RSS Distribution System ---
+  app.get('/podcast/rss.xml', (req: Request, res: Response) => {
+    const origin = `${req.protocol}://${req.get('host') || 'localhost:3000'}`;
+    const rssXml = generatePodcastRssXml(origin);
+    res.setHeader('Content-Type', 'application/rss+xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.send(rssXml);
+  });
+
+  app.get('/podcast/:episodeId/transcript.txt', (req: Request, res: Response) => {
+    const origin = `${req.protocol}://${req.get('host') || 'localhost:3000'}`;
+    const ep = getPodcastEpisodeById(String(req.params.episodeId), origin);
+    if (!ep) {
+      res.status(404).type('text/plain').send('Transcript not found.');
+      return;
+    }
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.send(`${ep.title} (${ep.englishTitle})\nHost: ${ep.host}\nStandard: ${ep.standardRef}\n\n${ep.transcript}`);
+  });
+
+  app.get('/api/podcasts/hub', (req: Request, res: Response) => {
+    const origin = `${req.protocol}://${req.get('host') || 'localhost:3000'}`;
+    const summary = getPodcastHubSummary(origin);
+    res.json({ ok: true, ...summary });
+  });
+
+  app.get('/api/podcasts/episodes/:episodeId', (req: Request, res: Response) => {
+    const origin = `${req.protocol}://${req.get('host') || 'localhost:3000'}`;
+    const episode = getPodcastEpisodeById(String(req.params.episodeId), origin);
+    if (!episode) {
+      res.status(404).json({ ok: false, error: 'Podcast episode not found.' });
+      return;
+    }
+    res.json({ ok: true, episode });
+  });
+
+  app.post('/api/podcasts/episodes', verifyFirebaseUser, (req: AuthenticatedRequest, res: Response) => {
+    if (!isVerifiedAdmin(req.verifiedUser)) {
+      res.status(403).json({ ok: false, error: 'Safe Era admin privileges are required.' });
+      return;
+    }
+    const body = req.body || {};
+    if (!body.title || !body.summary || !body.transcript) {
+      res.status(400).json({ ok: false, error: 'Episode title, summary, and transcript are required.' });
+      return;
+    }
+    const origin = `${req.protocol}://${req.get('host') || 'localhost:3000'}`;
+    const episode = createPodcastEpisode(body, origin);
+    res.json({ ok: true, episode });
+  });
+
+  app.post('/api/podcasts/episodes/:episodeId/play', (req: Request, res: Response) => {
+    const origin = `${req.protocol}://${req.get('host') || 'localhost:3000'}`;
+    const playsCount = incrementEpisodePlayCount(String(req.params.episodeId), origin);
+    res.json({ ok: true, playsCount });
+  });
+
+  app.post('/api/podcasts/ai-package', verifyFirebaseUser, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      if (!isVerifiedAdmin(req.verifiedUser)) {
+        res.status(403).json({ ok: false, error: 'Safe Era admin privileges are required.' });
+        return;
+      }
+      const body = req.body || {};
+      if (!body.title || !body.summary) {
+        res.status(400).json({ ok: false, error: 'Title and summary are required to generate AI package.' });
+        return;
+      }
+      const origin = `${req.protocol}://${req.get('host') || 'localhost:3000'}`;
+      const pkg = await generateAiPodcastDistributionPackage(body, origin);
+      res.json({ ok: true, package: pkg });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'AI podcast package generation failed.',
+      });
+    }
+  });
+
+  app.post('/api/podcasts/episodes/:episodeId/publish-distribution', verifyFirebaseUser, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      if (!isVerifiedAdmin(req.verifiedUser)) {
+        res.status(403).json({ ok: false, error: 'Safe Era admin privileges are required.' });
+        return;
+      }
+      const origin = `${req.protocol}://${req.get('host') || 'localhost:3000'}`;
+      const result = await publishPodcastEpisodeDistribution(
+        {
+          episodeId: String(req.params.episodeId),
+          publishTarget: (req.body?.publishTarget as 'Platform Only' | 'Facebook Only' | 'Both') || 'Platform Only',
+          adminEmail: req.verifiedUser?.email || 'admin',
+        },
+        origin,
+      );
+      res.json({ ok: true, ...result });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to publish podcast distribution.';
+      res.status(msg.includes('Simulation Mode') ? 400 : 500).json({ ok: false, error: msg });
+    }
+  });
+
+  app.delete('/api/podcasts/episodes/:episodeId', verifyFirebaseUser, (req: AuthenticatedRequest, res: Response) => {
+    if (!isVerifiedAdmin(req.verifiedUser)) {
+      res.status(403).json({ ok: false, error: 'Safe Era admin privileges are required.' });
+      return;
+    }
+    const deleted = deletePodcastEpisode(String(req.params.episodeId));
+    res.json({ ok: deleted });
+  });
+
+  // --- Phase 8.8: Video Intelligence & Multi-Channel Publishing System ---
+  app.get('/api/videos/center', (req: Request, res: Response) => {
+    const origin = `${req.protocol}://${req.get('host') || 'localhost:3000'}`;
+    const summary = getVideoCenterSummary(origin);
+    const certificates = readVideoCertificates();
+    res.json({ ok: true, ...summary, recentCertificates: certificates.slice(0, 12) });
+  });
+
+  app.get('/api/videos/:videoId', (req: Request, res: Response) => {
+    const origin = `${req.protocol}://${req.get('host') || 'localhost:3000'}`;
+    const video = getVideoById(String(req.params.videoId), origin);
+    if (!video) {
+      res.status(404).json({ ok: false, error: 'Video asset not found.' });
+      return;
+    }
+    res.json({ ok: true, video });
+  });
+
+  app.post('/api/videos/upload', verifyFirebaseUser, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      if (!isVerifiedAdmin(req.verifiedUser)) {
+        res.status(403).json({ ok: false, error: 'Safe Era admin privileges are required.' });
+        return;
+      }
+      const body = req.body || {};
+      if (!body.title || !body.summary || !body.transcript) {
+        res.status(400).json({ ok: false, error: 'Video title, summary, and transcript are required.' });
+        return;
+      }
+      const origin = `${req.protocol}://${req.get('host') || 'localhost:3000'}`;
+      const video = await processUploadedVideo(
+        {
+          ...body,
+          adminEmail: req.verifiedUser?.email || 'admin',
+        },
+        origin,
+      );
+      res.json({ ok: true, video });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Video processing pipeline failed.',
+      });
+    }
+  });
+
+  app.post('/api/videos/ai-enrich', verifyFirebaseUser, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      if (!isVerifiedAdmin(req.verifiedUser)) {
+        res.status(403).json({ ok: false, error: 'Safe Era admin privileges are required.' });
+        return;
+      }
+      const body = req.body || {};
+      if (!body.title || !body.summary) {
+        res.status(400).json({ ok: false, error: 'Video title and summary are required.' });
+        return;
+      }
+      const enrichment = await generateAiVideoIntelligence(body);
+      res.json({ ok: true, enrichment });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'AI video enrichment failed.',
+      });
+    }
+  });
+
+  app.post('/api/videos/:videoId/event', (req: Request, res: Response) => {
+    const body = req.body || {};
+    const updated = recordVideoAnalyticsEvent({
+      videoId: String(req.params.videoId),
+      eventType: body.eventType || 'video_view',
+      utmSource: body.utmSource || null,
+    });
+    if (!updated) {
+      res.status(404).json({ ok: false, error: 'Video not found.' });
+      return;
+    }
+    res.json({ ok: true, analytics: updated.analytics });
+  });
+
+  app.post('/api/videos/:videoId/quiz', (req: Request, res: Response) => {
+    try {
+      const body = req.body || {};
+      const result = submitVideoQuizAndIssueCertificate({
+        videoId: String(req.params.videoId),
+        learnerName: String(body.learnerName || 'Safe Era Learner'),
+        answers: Array.isArray(body.answers) ? body.answers : [],
+      });
+      res.json({ ok: true, ...result });
+    } catch (err) {
+      res.status(404).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Quiz submission failed.',
+      });
+    }
+  });
+
+  app.post('/api/videos/:videoId/youtube-publish', verifyFirebaseUser, (req: AuthenticatedRequest, res: Response) => {
+    if (!isVerifiedAdmin(req.verifiedUser)) {
+      res.status(403).json({ ok: false, error: 'Safe Era admin privileges are required.' });
+      return;
+    }
+    const updated = markYoutubePublished(String(req.params.videoId), req.body?.youtubeVideoId);
+    if (!updated) {
+      res.status(404).json({ ok: false, error: 'Video not found.' });
+      return;
+    }
+    res.json({ ok: true, video: updated });
+  });
+
+  app.delete('/api/videos/:videoId', verifyFirebaseUser, (req: AuthenticatedRequest, res: Response) => {
+    if (!isVerifiedAdmin(req.verifiedUser)) {
+      res.status(403).json({ ok: false, error: 'Safe Era admin privileges are required.' });
+      return;
+    }
+    const deleted = deleteVideoAsset(String(req.params.videoId));
+    res.json({ ok: deleted });
+  });
+
   startAutomatedJobAggregatorCron();
+  startAutomatedSafetyPopulationCron();
 
   if (process.env.NODE_ENV === 'production') {
     const distDir = path.resolve(__dirname, 'dist');
