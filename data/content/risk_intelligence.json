@@ -31,33 +31,33 @@
       "createdAt": "2026-12-15T08:34:24.835Z"
     },
     {
-      "campaignId": "cmp_working_at_height_2",
+      "campaignId": "cmp_lifting_operations_2",
       "cadence": "Emerging Alert",
-      "riskCategory": "Working At Height",
-      "title": "Emerging Risk Advisory: Rising Signals in Working At Height",
-      "titleAr": "تنبيه مخاطر ناشئة: مؤشرات متصاعدة في العمل على المرتفعات",
-      "summary": "Evidence-based preventive briefing addressing Selection of personal fall arrest prior to collective edge protection or MEWPs across Construction operations, mapped to Comprehensive Introduction to Occupational Safety & Health (HSE Fundamentals).",
-      "summaryAr": "ملخص وقائي مبني على الأدلة الميدانية لمعالجة العمل على المرتفعات وتقليل الفجوات التدريبية، مرتبط بدورة Comprehensive Introduction to Occupational Safety & Health (HSE Fundamentals).",
+      "riskCategory": "Lifting Operations",
+      "title": "Emerging Risk Advisory: Rising Signals in Lifting Operations",
+      "titleAr": "تنبيه مخاطر ناشئة: مؤشرات متصاعدة في عمليات الرفع والأوناش",
+      "summary": "Evidence-based preventive briefing addressing Outrigger ground-bearing capacity unverified prior to boom slewing across Construction operations, mapped to Comprehensive Introduction to Occupational Safety & Health (HSE Fundamentals).",
+      "summaryAr": "ملخص وقائي مبني على الأدلة الميدانية لمعالجة عمليات الرفع والأوناش وتقليل الفجوات التدريبية، مرتبط بدورة Comprehensive Introduction to Occupational Safety & Health (HSE Fundamentals).",
       "keyLessons": [
-        "Avoid work at height wherever ground-level assembly or extendable tooling is viable",
-        "Collective passive edge protection consistently outperforms harness-only reliance",
+        "Require geotechnical pad verification and anemometer calibration before tower/mobile crane setup",
+        "Leave tower cranes in free-slew out-of-service mode outside active lifting windows",
         "Verify physical and procedural barriers before authorizing high-risk tasks"
       ],
       "recommendedControls": [
-        "Enforce fragile-roof signage, physical exclusion barricades, and crawl boards",
-        "Conduct mandatory pre-shift Work-at-Height & rescue readiness inspection",
+        "Enforce hard exclusion barriers beneath suspended load radii",
+        "Audit color-coded rigging hardware and LMI calibration before every critical lift",
         "Mandate Permit-to-Work (PTW) hold points and independent pre-start inspections"
       ],
       "linkedCourseTitle": "Comprehensive Introduction to Occupational Safety & Health (HSE Fundamentals)",
-      "linkedStickerCode": "WAH-01",
-      "facebookTeaserHeadline": "Emerging Alert Safety Briefing: Working At Height",
-      "facebookTeaserText": "Evidence-based preventive briefing addressing Selection of personal fall arrest prior to collective edge protection or MEWPs across Construction operations, mapped to Comprehensive Introduction to Occupational Safety & Health (HSE Fundamentals). Review root causes, control checklist & earn sticker WAH-01 on Safe Era.",
+      "linkedStickerCode": "LO-01",
+      "facebookTeaserHeadline": "Emerging Alert Safety Briefing: Lifting Operations",
+      "facebookTeaserText": "Evidence-based preventive briefing addressing Outrigger ground-bearing capacity unverified prior to boom slewing across Construction operations, mapped to Comprehensive Introduction to Occupational Safety & Health (HSE Fundamentals). Review root causes, control checklist & earn sticker LO-01 on Safe Era.",
       "ctaLabel": "Read Full Risk Briefing",
-      "trackingUrl": "https://ais-dev-rrchyrfbj3h5xvwz7hmeas-422719951332.europe-west2.run.app/risk-intelligence?risk=Working%20At%20Height&utm_source=facebook&utm_medium=social&utm_campaign=working_at_height",
+      "trackingUrl": "https://ais-dev-rrchyrfbj3h5xvwz7hmeas-422719951332.europe-west2.run.app/risk-intelligence?risk=Lifting%20Operations&utm_source=facebook&utm_medium=social&utm_campaign=lifting_operations",
       "impressions": 425,
       "clicks": 31,
       "engagementRate": 7.3,
-      "createdAt": "2026-12-15T08:36:29.376Z"
+      "createdAt": "2026-12-15T11:01:04.288Z"
     },
     {
       "campaignId": "cmp_lifting_operations_3",
@@ -89,33 +89,33 @@
       "createdAt": "2026-12-15T08:34:24.835Z"
     },
     {
-      "campaignId": "cmp_lifting_operations_4",
+      "campaignId": "cmp_electrical_safety_4",
       "cadence": "Monthly",
-      "riskCategory": "Lifting Operations",
-      "title": "Lifting Operations Preventive Readiness Campaign",
-      "titleAr": "حملة الجاهزية الوقائية الشهرية: عمليات الرفع والأوناش",
-      "summary": "Evidence-based preventive briefing addressing Outrigger ground-bearing capacity unverified prior to boom slewing across Construction operations, mapped to Comprehensive Introduction to Occupational Safety & Health (HSE Fundamentals).",
-      "summaryAr": "ملخص وقائي مبني على الأدلة الميدانية لمعالجة عمليات الرفع والأوناش وتقليل الفجوات التدريبية، مرتبط بدورة Comprehensive Introduction to Occupational Safety & Health (HSE Fundamentals).",
+      "riskCategory": "Electrical Safety",
+      "title": "Electrical Safety Preventive Readiness Campaign",
+      "titleAr": "حملة الجاهزية الوقائية الشهرية: السلامة الكهربائية والوميض القوسي",
+      "summary": "Evidence-based preventive briefing addressing Live switchgear inspection conducted inside arc-flash approach boundary without rated PPE across Construction operations, mapped to Comprehensive Introduction to Occupational Safety & Health (HSE Fundamentals).",
+      "summaryAr": "ملخص وقائي مبني على الأدلة الميدانية لمعالجة السلامة الكهربائية والوميض القوسي وتقليل الفجوات التدريبية، مرتبط بدورة Comprehensive Introduction to Occupational Safety & Health (HSE Fundamentals).",
       "keyLessons": [
-        "Require geotechnical pad verification and anemometer calibration before tower/mobile crane setup",
-        "Leave tower cranes in free-slew out-of-service mode outside active lifting windows",
+        "Verify zero voltage using a calibrated proving unit immediately before and after testing",
+        "Maintain current arc-flash incident energy labels on every MCC and switchgear cubicle",
         "Verify physical and procedural barriers before authorizing high-risk tasks"
       ],
       "recommendedControls": [
-        "Enforce hard exclusion barriers beneath suspended load radii",
-        "Audit color-coded rigging hardware and LMI calibration before every critical lift",
+        "Enforce remote racking, rated arc-flash suits, and 30mA RCD protection on portable tools",
+        "Audit single-line electrical drawings prior to every substation switching order",
         "Mandate Permit-to-Work (PTW) hold points and independent pre-start inspections"
       ],
       "linkedCourseTitle": "Comprehensive Introduction to Occupational Safety & Health (HSE Fundamentals)",
-      "linkedStickerCode": "LO-01",
-      "facebookTeaserHeadline": "Monthly Safety Briefing: Lifting Operations",
-      "facebookTeaserText": "Evidence-based preventive briefing addressing Outrigger ground-bearing capacity unverified prior to boom slewing across Construction operations, mapped to Comprehensive Introduction to Occupational Safety & Health (HSE Fundamentals). Review root causes, control checklist & earn sticker LO-01 on Safe Era.",
+      "linkedStickerCode": "ES-01",
+      "facebookTeaserHeadline": "Monthly Safety Briefing: Electrical Safety",
+      "facebookTeaserText": "Evidence-based preventive briefing addressing Live switchgear inspection conducted inside arc-flash approach boundary without rated PPE across Construction operations, mapped to Comprehensive Introduction to Occupational Safety & Health (HSE Fundamentals). Review root causes, control checklist & earn sticker ES-01 on Safe Era.",
       "ctaLabel": "Read Full Risk Briefing",
-      "trackingUrl": "https://ais-dev-rrchyrfbj3h5xvwz7hmeas-422719951332.europe-west2.run.app/risk-intelligence?risk=Lifting%20Operations&utm_source=facebook&utm_medium=social&utm_campaign=lifting_operations",
+      "trackingUrl": "https://ais-dev-rrchyrfbj3h5xvwz7hmeas-422719951332.europe-west2.run.app/risk-intelligence?risk=Electrical%20Safety&utm_source=facebook&utm_medium=social&utm_campaign=electrical_safety",
       "impressions": 595,
       "clicks": 45,
       "engagementRate": 7.6,
-      "createdAt": "2026-12-15T08:36:29.376Z"
+      "createdAt": "2026-12-15T11:01:04.288Z"
     }
   ],
   "executiveReports": [
@@ -125,11 +125,11 @@
       "title": "Safe Era Predictive Safety Executive Summary",
       "titleAr": "الملخص التنفيذي لاستخبارات المخاطر التنبؤية",
       "periodLabel": "Current Rolling Cycle",
-      "summary": "Analysis of 62 cross-platform safety intelligence signals shows Working At Height leads cumulative risk exposure (index 96/100), while Working At Height shows the strongest upward velocity (+48%). Construction accounts for the highest sector share, driven primarily by Gaps in pre-task Job Safety Analysis (JSA) verification prior to work authorization.",
-      "summaryAr": "يوضح تحليل 62 مؤشر سلامة عبر المنصة تصدّر مخاطر العمل على المرتفعات (مؤشر 96/100)، مع تسارع في العمل على المرتفعات بنسبة (+48%).",
+      "summary": "Analysis of 61 cross-platform safety intelligence signals shows Working At Height leads cumulative risk exposure (index 96/100), while Lifting Operations shows the strongest upward velocity (+48%). Construction accounts for the highest sector share, driven primarily by Gaps in pre-task Job Safety Analysis (JSA) verification prior to work authorization.",
+      "summaryAr": "يوضح تحليل 61 مؤشر سلامة عبر المنصة تصدّر مخاطر العمل على المرتفعات (مؤشر 96/100)، مع تسارع في عمليات الرفع والأوناش بنسبة (+48%).",
       "keyFindings": [
         "Primary risk exposure remains concentrated in Working At Height and Lifting Operations.",
-        "Fastest growing category is Working At Height (+48%), prioritizing Comprehensive Introduction to Occupational Safety & Health (HSE Fundamentals).",
+        "Fastest growing category is Lifting Operations (+48%), prioritizing Comprehensive Introduction to Occupational Safety & Health (HSE Fundamentals).",
         "Recurring systemic root cause across incidents: Gaps in pre-task Job Safety Analysis (JSA) verification prior to work authorization."
       ],
       "topRisksSummary": [
@@ -155,11 +155,11 @@
         }
       ],
       "strategicActions": [
-        "Deploy Working At Height weekly toolbox checklists across Construction contractors.",
+        "Deploy Lifting Operations weekly toolbox checklists across Construction contractors.",
         "Verify WAH-01 Helmet Passport compliance prior to Permit-to-Work issuance.",
         "Integrate pre-task human factor & fatigue verification into supervisor shift handovers."
       ],
-      "generatedAt": "2026-12-15T08:36:32.817Z"
+      "generatedAt": "2026-12-15T11:07:36.283Z"
     },
     {
       "reportId": "exec_rep_2",
@@ -167,11 +167,11 @@
       "title": "Monthly Safety Intelligence Brief — Hazard Trajectory & Training Focus",
       "titleAr": "النشرة الشهرية لاستخبارات السلامة والتدريب",
       "periodLabel": "2026-12",
-      "summary": "Analysis of 62 cross-platform safety intelligence signals shows Working At Height leads cumulative risk exposure (index 96/100), while Working At Height shows the strongest upward velocity (+48%). Construction accounts for the highest sector share, driven primarily by Gaps in pre-task Job Safety Analysis (JSA) verification prior to work authorization.",
-      "summaryAr": "يوضح تحليل 62 مؤشر سلامة عبر المنصة تصدّر مخاطر العمل على المرتفعات (مؤشر 96/100)، مع تسارع في العمل على المرتفعات بنسبة (+48%).",
+      "summary": "Analysis of 61 cross-platform safety intelligence signals shows Working At Height leads cumulative risk exposure (index 96/100), while Lifting Operations shows the strongest upward velocity (+48%). Construction accounts for the highest sector share, driven primarily by Gaps in pre-task Job Safety Analysis (JSA) verification prior to work authorization.",
+      "summaryAr": "يوضح تحليل 61 مؤشر سلامة عبر المنصة تصدّر مخاطر العمل على المرتفعات (مؤشر 96/100)، مع تسارع في عمليات الرفع والأوناش بنسبة (+48%).",
       "keyFindings": [
         "Primary risk exposure remains concentrated in Working At Height and Lifting Operations.",
-        "Fastest growing category is Working At Height (+48%), prioritizing Comprehensive Introduction to Occupational Safety & Health (HSE Fundamentals).",
+        "Fastest growing category is Lifting Operations (+48%), prioritizing Comprehensive Introduction to Occupational Safety & Health (HSE Fundamentals).",
         "Recurring systemic root cause across incidents: Gaps in pre-task Job Safety Analysis (JSA) verification prior to work authorization."
       ],
       "topRisksSummary": [
@@ -197,11 +197,11 @@
         }
       ],
       "strategicActions": [
-        "Deploy Working At Height weekly toolbox checklists across Construction contractors.",
+        "Deploy Lifting Operations weekly toolbox checklists across Construction contractors.",
         "Verify WAH-01 Helmet Passport compliance prior to Permit-to-Work issuance.",
         "Integrate pre-task human factor & fatigue verification into supervisor shift handovers."
       ],
-      "generatedAt": "2026-12-15T08:36:32.817Z"
+      "generatedAt": "2026-12-15T11:07:36.283Z"
     },
     {
       "reportId": "exec_rep_3",
@@ -209,11 +209,11 @@
       "title": "Quarterly Risk & Root Cause Portfolio Report (Egypt, Gulf & Global)",
       "titleAr": "التقرير الربع سنوي لتحليل المخاطر والأسباب الجذرية",
       "periodLabel": "Q4 2026",
-      "summary": "Analysis of 62 cross-platform safety intelligence signals shows Working At Height leads cumulative risk exposure (index 96/100), while Working At Height shows the strongest upward velocity (+48%). Construction accounts for the highest sector share, driven primarily by Gaps in pre-task Job Safety Analysis (JSA) verification prior to work authorization.",
-      "summaryAr": "يوضح تحليل 62 مؤشر سلامة عبر المنصة تصدّر مخاطر العمل على المرتفعات (مؤشر 96/100)، مع تسارع في العمل على المرتفعات بنسبة (+48%).",
+      "summary": "Analysis of 61 cross-platform safety intelligence signals shows Working At Height leads cumulative risk exposure (index 96/100), while Lifting Operations shows the strongest upward velocity (+48%). Construction accounts for the highest sector share, driven primarily by Gaps in pre-task Job Safety Analysis (JSA) verification prior to work authorization.",
+      "summaryAr": "يوضح تحليل 61 مؤشر سلامة عبر المنصة تصدّر مخاطر العمل على المرتفعات (مؤشر 96/100)، مع تسارع في عمليات الرفع والأوناش بنسبة (+48%).",
       "keyFindings": [
         "Primary risk exposure remains concentrated in Working At Height and Lifting Operations.",
-        "Fastest growing category is Working At Height (+48%), prioritizing Comprehensive Introduction to Occupational Safety & Health (HSE Fundamentals).",
+        "Fastest growing category is Lifting Operations (+48%), prioritizing Comprehensive Introduction to Occupational Safety & Health (HSE Fundamentals).",
         "Recurring systemic root cause across incidents: Gaps in pre-task Job Safety Analysis (JSA) verification prior to work authorization."
       ],
       "topRisksSummary": [
@@ -239,11 +239,11 @@
         }
       ],
       "strategicActions": [
-        "Deploy Working At Height weekly toolbox checklists across Construction contractors.",
+        "Deploy Lifting Operations weekly toolbox checklists across Construction contractors.",
         "Verify WAH-01 Helmet Passport compliance prior to Permit-to-Work issuance.",
         "Integrate pre-task human factor & fatigue verification into supervisor shift handovers."
       ],
-      "generatedAt": "2026-12-15T08:36:32.817Z"
+      "generatedAt": "2026-12-15T11:07:36.283Z"
     },
     {
       "reportId": "exec_rep_4",
@@ -251,11 +251,11 @@
       "title": "Annual Preventive Risk & Competency Forecast Report",
       "titleAr": "التقرير السنوي لتوقعات المخاطر وبرامج الكفاءة المهنية",
       "periodLabel": "2026",
-      "summary": "Analysis of 62 cross-platform safety intelligence signals shows Working At Height leads cumulative risk exposure (index 96/100), while Working At Height shows the strongest upward velocity (+48%). Construction accounts for the highest sector share, driven primarily by Gaps in pre-task Job Safety Analysis (JSA) verification prior to work authorization.",
-      "summaryAr": "يوضح تحليل 62 مؤشر سلامة عبر المنصة تصدّر مخاطر العمل على المرتفعات (مؤشر 96/100)، مع تسارع في العمل على المرتفعات بنسبة (+48%).",
+      "summary": "Analysis of 61 cross-platform safety intelligence signals shows Working At Height leads cumulative risk exposure (index 96/100), while Lifting Operations shows the strongest upward velocity (+48%). Construction accounts for the highest sector share, driven primarily by Gaps in pre-task Job Safety Analysis (JSA) verification prior to work authorization.",
+      "summaryAr": "يوضح تحليل 61 مؤشر سلامة عبر المنصة تصدّر مخاطر العمل على المرتفعات (مؤشر 96/100)، مع تسارع في عمليات الرفع والأوناش بنسبة (+48%).",
       "keyFindings": [
         "Primary risk exposure remains concentrated in Working At Height and Lifting Operations.",
-        "Fastest growing category is Working At Height (+48%), prioritizing Comprehensive Introduction to Occupational Safety & Health (HSE Fundamentals).",
+        "Fastest growing category is Lifting Operations (+48%), prioritizing Comprehensive Introduction to Occupational Safety & Health (HSE Fundamentals).",
         "Recurring systemic root cause across incidents: Gaps in pre-task Job Safety Analysis (JSA) verification prior to work authorization."
       ],
       "topRisksSummary": [
@@ -281,13 +281,13 @@
         }
       ],
       "strategicActions": [
-        "Deploy Working At Height weekly toolbox checklists across Construction contractors.",
+        "Deploy Lifting Operations weekly toolbox checklists across Construction contractors.",
         "Verify WAH-01 Helmet Passport compliance prior to Permit-to-Work issuance.",
         "Integrate pre-task human factor & fatigue verification into supervisor shift handovers."
       ],
-      "generatedAt": "2026-12-15T08:36:32.817Z"
+      "generatedAt": "2026-12-15T11:07:36.283Z"
     }
   ],
   "campaignClicks": 0,
-  "lastUpdatedAt": "2026-12-15T08:36:32.817Z"
+  "lastUpdatedAt": "2026-12-15T11:07:36.283Z"
 }

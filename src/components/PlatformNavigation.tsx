@@ -17,6 +17,7 @@ import {
   ChevronDown,
   LogOut,
   Sliders,
+  Share2,
   Bell,
   Globe,
   Moon,
@@ -483,6 +484,22 @@ export function PlatformNavigation({
                         </div>
                         <button
                           type="button"
+                          data-testid="nav-publisher-settings-btn"
+                          onClick={() => handleRouteClick('/admin/publisher-settings')}
+                          className={`w-full ${
+                            isRtl ? 'text-right' : 'text-left'
+                          } px-3 py-2 rounded-xl text-xs font-bold text-emerald-300 hover:bg-emerald-500 hover:text-slate-950 transition-colors flex items-center justify-between cursor-pointer`}
+                        >
+                          <div className="flex items-center gap-2">
+                            <Share2 className="w-4 h-4 text-emerald-400" />
+                            <span>{isRtl ? 'اتصالات وقنوات النشر' : 'Publisher Connections'}</span>
+                          </div>
+                          <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 font-bold">
+                            OWNER
+                          </span>
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => handleRouteClick('/admin/launch-monitor')}
                           className={`w-full ${
                             isRtl ? 'text-right' : 'text-left'
@@ -692,6 +709,50 @@ export function PlatformNavigation({
               >
                 {t.helmetPassport}
               </button>
+              {isAdmin && (
+                <>
+                  <div
+                    className={`pt-3 pb-1 text-xs font-bold text-amber-400 ${
+                      isRtl ? 'text-right' : 'text-left'
+                    }`}
+                  >
+                    {t.adminTools}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleRouteClick('/admin/publisher-settings')}
+                    className={`w-full ${
+                      isRtl ? 'text-right' : 'text-left'
+                    } px-4 py-3.5 rounded-xl bg-slate-900 text-sm font-bold text-emerald-400 border border-emerald-500/30 flex items-center justify-between`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <Share2 className="w-4 h-4" />
+                      <span>{isRtl ? 'اتصالات وقنوات النشر' : 'Publisher Connections'}</span>
+                    </div>
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-400/20 text-amber-300 font-bold">
+                      OWNER
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleRouteClick('/admin/launch-monitor')}
+                    className={`w-full ${
+                      isRtl ? 'text-right' : 'text-left'
+                    } px-4 py-3.5 rounded-xl bg-slate-900 text-sm font-bold text-white border border-slate-800`}
+                  >
+                    {t.launchMonitor}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleRouteClick('/admin/jobs-monitor')}
+                    className={`w-full ${
+                      isRtl ? 'text-right' : 'text-left'
+                    } px-4 py-3.5 rounded-xl bg-slate-900 text-sm font-bold text-white border border-slate-800`}
+                  >
+                    {isRtl ? 'مراقبة محرك الوظائف' : 'Jobs Intelligence Monitor'}
+                  </button>
+                </>
+              )}
             </>
           )}
 

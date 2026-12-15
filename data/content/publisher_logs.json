@@ -1,0 +1,80 @@
+[
+  {
+    "channelId": "amazon_music",
+    "channelName": "Amazon Music Podcasts RSS",
+    "action": "Channel Connected by Owner",
+    "status": "success",
+    "details": "Live publishing pipeline activated",
+    "id": "log_1797332450390_qfw5",
+    "timestamp": "2026-12-15T11:00:50.390Z"
+  },
+  {
+    "channelId": "facebook",
+    "channelName": "facebook",
+    "action": "Connection Health Diagnostic Test",
+    "status": "success",
+    "details": "Successfully authenticated with Facebook Graph API v18.0 Page endpoint.",
+    "id": "log_1797332450380_6huz",
+    "timestamp": "2026-12-15T11:00:50.380Z"
+  },
+  {
+    "id": "log_fb_01",
+    "timestamp": "2026-12-15T09:00:45.676Z",
+    "channelId": "facebook",
+    "channelName": "Facebook Page & Meta Graph",
+    "action": "Safety Incident Traffic Funnel Broadcast",
+    "status": "success",
+    "details": "Broadcast teaser with curiosity trigger & backlink: ISO 45001 Transition Guidelines",
+    "targetUrl": "https://safe-era.com/news/cnt_init_01"
+  },
+  {
+    "id": "log_yt_01",
+    "timestamp": "2026-12-14T23:00:45.676Z",
+    "channelId": "youtube",
+    "channelName": "YouTube Video & Podcast Channel",
+    "action": "Video Module Backlink Publishing",
+    "status": "success",
+    "details": "Video studio intelligence asset published: Working At Height Fall Protection protocols",
+    "targetUrl": "https://safe-era.com/video/vid-heights-01"
+  },
+  {
+    "id": "log_sp_01",
+    "timestamp": "2026-12-14T11:00:45.676Z",
+    "channelId": "spotify",
+    "channelName": "Spotify Podcasts RSS Feed",
+    "action": "RSS Feed Episode Crawl Sync",
+    "status": "success",
+    "details": "Podcast episode syndicated via /podcast/rss.xml: Ep. 14 Zero Incidents Culture",
+    "targetUrl": "https://safe-era.com/podcast/fp-why-safety-complete"
+  },
+  {
+    "id": "log_ap_01",
+    "timestamp": "2026-12-14T11:00:45.676Z",
+    "channelId": "apple_podcasts",
+    "channelName": "Apple Podcasts RSS Feed",
+    "action": "Apple Podcasts Directory Syndication",
+    "status": "success",
+    "details": "iTunes standard XML enclosure verified: safeera-podcast-fp-why-safety-complete",
+    "targetUrl": "https://safe-era.com/podcast/rss.xml"
+  },
+  {
+    "id": "log_am_01",
+    "timestamp": "2026-12-12T11:00:45.676Z",
+    "channelId": "amazon_music",
+    "channelName": "Amazon Music Podcasts RSS",
+    "action": "Podcast Distribution Delivery",
+    "status": "failed",
+    "details": "Authentication token expired or not provisioned by publisher portal",
+    "targetUrl": "https://safe-era.com/podcast/rss.xml"
+  },
+  {
+    "id": "log_pi_01",
+    "timestamp": "2026-12-13T11:00:45.676Z",
+    "channelId": "podcast_index",
+    "channelName": "Podcast Index Open RSS Registry",
+    "action": "Open Podcast Index Ping",
+    "status": "success",
+    "details": "PodcastIndex namespace 1.0 hub notify confirmed for podcast RSS feed",
+    "targetUrl": "https://safe-era.com/podcast/rss.xml"
+  }
+]

@@ -206,5 +206,17 @@ export function isUserAdmin(user: User | null): boolean {
   );
 }
 
+export const PLATFORM_OWNER_EMAILS = ['erasafe6@gmail.com', 'knightsacademy3@gmail.com'] as const;
+
+export function isPlatformOwner(user: User | null): boolean {
+  if (!user) return false;
+  const email = user.email?.trim().toLowerCase();
+  return Boolean(
+    email &&
+      (PLATFORM_OWNER_EMAILS as readonly string[]).includes(email) &&
+      user.emailVerified,
+  );
+}
+
 export { getRedirectResult, onAuthStateChanged, serverTimestamp, updateProfile };
 export type { User };

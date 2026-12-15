@@ -93,6 +93,10 @@ import {
   getPublisherSettings,
   savePublisherSettings,
   testChannelConnection,
+  getPublishingLogs,
+  getOwnerDashboardSummary,
+  toggleChannelConnection,
+  type SupportedPublisherChannel,
 } from './server/publisherSettingsEngine.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -156,6 +160,16 @@ function isVerifiedAdmin(user?: VerifiedUser): boolean {
     user &&
       user.emailVerified &&
       ADMIN_EMAILS.has(user.email.trim().toLowerCase()),
+  );
+}
+
+const PLATFORM_OWNER_EMAILS = new Set(['erasafe6@gmail.com', OWNER_EMAIL]);
+
+function isVerifiedOwner(user?: VerifiedUser): boolean {
+  return Boolean(
+    user &&
+      user.emailVerified &&
+      PLATFORM_OWNER_EMAILS.has(user.email.trim().toLowerCase()),
   );
 }
 
@@ -3559,19 +3573,48 @@ ${groundedSummaryBlock}
     res.json({ ok: deleted });
   });
 
-  // --- Publisher Settings Center ---
+  // --- Publisher Settings Center (Platform Owner Only) ---
   app.get('/api/publisher/settings', verifyFirebaseUser, (req: AuthenticatedRequest, res: Response) => {
-    if (!isVerifiedAdmin(req.verifiedUser)) {
-      res.status(403).json({ ok: false, error: 'Safe Era admin privileges are required.' });
+    if (!isVerifiedOwner(req.verifiedUser)) {
+      res.status(403).json({ ok: false, error: 'Access Restricted: Safe Era Platform Owner privileges required.' });
       return;
     }
     const channels = getPublisherSettings();
     res.json({ ok: true, channels });
   });
 
+  app.get('/api/publisher/summary', verifyFirebaseUser, (req: AuthenticatedRequest, res: Response) => {
+    if (!isVerifiedOwner(req.verifiedUser)) {
+      res.status(403).json({ ok: false, error: 'Access Restricted: Safe Era Platform Owner privileges required.' });
+      return;
+    }
+    const summary = getOwnerDashboardSummary();
+    res.json({ ok: true, summary });
+  });
+
+  app.get('/api/publisher/logs', verifyFirebaseUser, (req: AuthenticatedRequest, res: Response) => {
+    if (!isVerifiedOwner(req.verifiedUser)) {
+      res.status(403).json({ ok: false, error: 'Access Restricted: Safe Era Platform Owner privileges required.' });
+      return;
+    }
+    const logs = getPublishingLogs();
+    res.json({ ok: true, logs });
+  });
+
+  app.post('/api/publisher/channel/:channelId/toggle', verifyFirebaseUser, (req: AuthenticatedRequest, res: Response) => {
+    if (!isVerifiedOwner(req.verifiedUser)) {
+      res.status(403).json({ ok: false, error: 'Access Restricted: Safe Era Platform Owner privileges required.' });
+      return;
+    }
+    const channelId = req.params.channelId as SupportedPublisherChannel;
+    const isConnected = Boolean(req.body?.isConnected);
+    const updated = toggleChannelConnection(channelId, isConnected);
+    res.json({ ok: true, channels: updated });
+  });
+
   app.post('/api/publisher/settings', verifyFirebaseUser, (req: AuthenticatedRequest, res: Response) => {
-    if (!isVerifiedAdmin(req.verifiedUser)) {
-      res.status(403).json({ ok: false, error: 'Safe Era admin privileges are required.' });
+    if (!isVerifiedOwner(req.verifiedUser)) {
+      res.status(403).json({ ok: false, error: 'Access Restricted: Safe Era Platform Owner privileges required.' });
       return;
     }
     const channels = req.body?.channels;
@@ -3584,8 +3627,8 @@ ${groundedSummaryBlock}
   });
 
   app.post('/api/publisher/test-channel', verifyFirebaseUser, async (req: AuthenticatedRequest, res: Response) => {
-    if (!isVerifiedAdmin(req.verifiedUser)) {
-      res.status(403).json({ ok: false, error: 'Safe Era admin privileges are required.' });
+    if (!isVerifiedOwner(req.verifiedUser)) {
+      res.status(403).json({ ok: false, error: 'Access Restricted: Safe Era Platform Owner privileges required.' });
       return;
     }
     const { channelId, credentials } = req.body || {};

@@ -2145,6 +2145,7 @@ export default function App() {
               <div className="border-t border-slate-200 no-print">
                 <AdminDashboard
                   user={user}
+                  onNavigate={navigateToPath}
                   items={catalogItems}
                   audioMap={audioMap}
                   paymentRequests={paymentRequests}

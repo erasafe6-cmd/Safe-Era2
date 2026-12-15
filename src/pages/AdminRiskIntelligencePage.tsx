@@ -290,6 +290,13 @@ export default function AdminRiskIntelligencePage({
             </button>
             <button
               type="button"
+              onClick={() => onNavigate('/admin/publisher-settings')}
+              className="hover:text-white hover:underline cursor-pointer whitespace-nowrap shrink-0 text-emerald-300"
+            >
+              Publisher Settings
+            </button>
+            <button
+              type="button"
               onClick={() => onNavigate('/news')}
               className="hover:text-white hover:underline cursor-pointer whitespace-nowrap shrink-0"
             >
