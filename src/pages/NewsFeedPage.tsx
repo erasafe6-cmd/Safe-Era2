@@ -34,7 +34,14 @@ export default function NewsFeedPage({ user: _user, onNavigate }: NewsFeedPagePr
       const res = await fetch('/api/content/feed');
       const data = (await res.json()) as { ok?: boolean; items?: PublishedContentItem[] };
       if (data.ok && Array.isArray(data.items)) {
-        setItems(data.items.filter((i) => i.status === 'published'));
+        setItems(
+          data.items.filter(
+            (i) =>
+              i.status === 'published' &&
+              i.publishTarget !== 'Facebook Page' &&
+              i.publishTarget !== 'Facebook Only',
+          ),
+        );
       }
     } catch (err) {
       console.warn('News feed load notice:', err);

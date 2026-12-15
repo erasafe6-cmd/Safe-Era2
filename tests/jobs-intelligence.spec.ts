@@ -17,6 +17,7 @@ test.describe('Phase 7H Lite — Safe Era Egypt & Gulf HSE Career Center Upgrade
     // Verify Quick Country Tabs work
     await page.getByRole('button', { name: /Egypt Jobs/i }).click();
     await expect(page.getByTestId('job-listing-card').first()).toContainText(/Egypt/i);
+    await page.getByRole('button', { name: /All Countries/i }).click();
 
     // Verify canonical sourceType filtering
     await page.getByLabel('Filter jobs by source type').selectOption('Egypt');

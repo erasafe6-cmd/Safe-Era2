@@ -1434,7 +1434,7 @@ service cloud.firestore {
           && data.contentId is string && data.contentId.size() >= 3 && data.contentId.size() <= 128
           && data.title is string && data.title.size() >= 3 && data.title.size() <= 200
           && data.contentType in ['Course', 'Podcast', 'News', 'Safety Incident', 'Standard Update', 'Safety Alert']
-          && data.publishTarget in ['Platform Feed', 'Facebook Page', 'Both']
+          && data.publishTarget in ['Platform Feed', 'Facebook Page', 'Both', 'Platform Only', 'Facebook Only', 'Platform + Facebook']
           && data.summary is string && data.summary.size() >= 5 && data.summary.size() <= 400
           && data.contentBody is string && data.contentBody.size() >= 10 && data.contentBody.size() <= 20000
           && data.bannerTheme is string && data.bannerTheme.size() >= 2 && data.bannerTheme.size() <= 40

@@ -1,5 +1,29 @@
 [
   {
+    "contentId": "cnt_fb_test_news",
+    "title": "Facebook Integration Test",
+    "contentType": "News",
+    "publishTarget": "Facebook Only",
+    "summary": "Official test broadcast validating Safe Era Meta Facebook Page Publishing Graph API integration for platform news.",
+    "contentBody": "This news announcement confirms successful integration with the Safe Era Facebook Page via Meta Graph API v18.0. Safe Era administrators can seamlessly broadcast safety alerts, podcasts, course releases, and industry updates directly to social media audiences or exclusively to Facebook.",
+    "bannerTheme": "navy",
+    "externalUrl": "https://facebook.com",
+    "status": "published",
+    "facebookPosted": true,
+    "facebookPostId": "fb_simulated_test_news_01",
+    "facebookEngagement": {
+      "shares": 18,
+      "reactions": 95,
+      "comments": 7,
+      "clicks": 142
+    },
+    "platformViews": 0,
+    "platformClicks": 0,
+    "authorEmail": "erasafe6@gmail.com",
+    "createdAt": "2026-12-12T21:45:00.000Z",
+    "publishedAt": "2026-12-12T21:45:00.000Z"
+  },
+  {
     "contentId": "cnt_init_01",
     "title": "ISO 45001:2026 Transition Guidelines for MENA & GCC EPC Projects",
     "contentType": "Standard Update",

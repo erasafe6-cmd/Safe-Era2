@@ -840,7 +840,13 @@ export type ContentType =
   | 'Standard Update'
   | 'Safety Alert';
 
-export type PublishTarget = 'Platform Feed' | 'Facebook Page' | 'Both';
+export type PublishTarget =
+  | 'Platform Feed'
+  | 'Facebook Page'
+  | 'Both'
+  | 'Platform Only'
+  | 'Facebook Only'
+  | 'Platform + Facebook';
 
 export interface PublishedContentItem {
   contentId: string;
@@ -855,6 +861,7 @@ export interface PublishedContentItem {
   status: 'draft' | 'published' | 'archived';
   facebookPosted: boolean;
   facebookPostId?: string;
+  facebookError?: string;
   facebookEngagement: {
     shares: number;
     reactions: number;
@@ -866,6 +873,48 @@ export interface PublishedContentItem {
   authorEmail: string;
   createdAt: string;
   publishedAt?: string;
+}
+
+export interface FacebookConnectionAuditResult {
+  mode: 'Live Publishing Mode' | 'Blocked (Simulation Disabled)';
+  simulationModeDisabled: boolean;
+  simulationModeStatus: 'Disabled';
+  livePublishingStatus: 'Active' | 'Blocked - Missing Credentials' | 'Blocked - Auth Error';
+  facebookConnectionStatus: 'Connected' | 'Disconnected';
+  publishingStatus: 'Ready' | 'Blocked';
+  credentials: {
+    FACEBOOK_PAGE_ID: { present: boolean; maskedValue?: string };
+    FACEBOOK_PAGE_ACCESS_TOKEN: { present: boolean };
+    META_APP_ID: { present: boolean; maskedValue?: string };
+    META_APP_SECRET: { present: boolean };
+  };
+  missingCredentials: string[];
+  requiredCredentialsNotice: string;
+  connectionTest: {
+    executed: boolean;
+    success: boolean;
+    message: string;
+    pageId?: string;
+    pageName?: string;
+    publishingStatus?: string;
+    permissionsStatus?: string[];
+    pageTasks?: string[];
+    errorDetails?: string;
+  };
+}
+
+export interface FacebookLiveTestResult {
+  ok: boolean;
+  outputStatus: 'Facebook Publishing Fully Activated' | 'Blocking Issue Report';
+  publishingStatus: string;
+  facebookConnectionStatus: string;
+  simulationModeStatus: 'Disabled';
+  livePublishingStatus: string;
+  facebookPostId?: string;
+  verifiedCreation: boolean;
+  deletedAfterVerification: boolean;
+  missingCredentials?: string[];
+  error?: string;
 }
 
 export type CareerAlertType =
