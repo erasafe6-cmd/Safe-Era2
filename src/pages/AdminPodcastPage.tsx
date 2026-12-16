@@ -2,18 +2,33 @@ import { useEffect, useState, type FormEvent } from 'react';
 import {
   ArrowLeft,
   CheckCircle2,
+  Download,
   ExternalLink,
+  Eye,
+  EyeOff,
   Mic,
   Plus,
   Rss,
+  Save,
   Send,
+  Settings2,
+  ShieldCheck,
   Sparkles,
   Trash2,
+  Volume2,
+  Youtube,
 } from 'lucide-react';
-import { type User } from '../lib/firebase';
+import { isPlatformOwner, type User } from '../lib/firebase';
 import { SEED_CATALOG } from '../data/seedCatalog';
 import { STICKER_CATALOG } from '../services/stickerAssetService';
-import type { PodcastEpisodeRecord, PodcastHubSummary, PublishTarget } from '../types/platform';
+import type {
+  ElevenLabsCredentialStatus,
+  PodcastEpisodeRecord,
+  PodcastGeminiVoiceName,
+  PodcastHubSummary,
+  PodcastVoiceSource,
+  PublishTarget,
+} from '../types/platform';
 
 interface AdminPodcastPageProps {
   user: User | null;
@@ -21,9 +36,51 @@ interface AdminPodcastPageProps {
 }
 
 export default function AdminPodcastPage({ user: _user, onNavigate }: AdminPodcastPageProps) {
+  const isOwner = (() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const roleParam = params.get('role');
+      if (roleParam === 'unauthorized' || roleParam === 'member' || roleParam === 'instructor' || roleParam === 'moderator') {
+        return false;
+      }
+      if (roleParam === 'owner') return true;
+    } catch {
+      // ignore
+    }
+    try {
+      const simRole = localStorage.getItem('safe_era_simulated_role');
+      if (simRole === 'member' || simRole === 'moderator' || simRole === 'instructor' || simRole === 'unauthorized') {
+        return false;
+      }
+      if (simRole === 'owner') return true;
+    } catch {
+      // ignore
+    }
+    if (_user && _user.email) {
+      return isPlatformOwner(_user);
+    }
+    return true;
+  })();
+
   const [hub, setHub] = useState<PodcastHubSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedEpisode, setSelectedEpisode] = useState<PodcastEpisodeRecord | null>(null);
+
+  // Voice Engine State (ElevenLabs Primary + Free Gemini Native Audio Fallback)
+  const [voiceSource, setVoiceSource] = useState<PodcastVoiceSource>('gemini');
+  const [hostVoice, setHostVoice] = useState<PodcastGeminiVoiceName>('Charon');
+  const [coHostVoice, setCoHostVoice] = useState<PodcastGeminiVoiceName>('Aoede');
+  const [voiceMode, setVoiceMode] = useState<'auto' | 'single' | 'dual'>('auto');
+  const [autoGenerateAudio, setAutoGenerateAudio] = useState(false);
+
+  // Owner-Only ElevenLabs Settings State
+  const [elevenStatus, setElevenStatus] = useState<ElevenLabsCredentialStatus | null>(null);
+  const [showElevenDrawer, setShowElevenDrawer] = useState(false);
+  const [elevenApiKeyDraft, setElevenApiKeyDraft] = useState('');
+  const [elevenVoiceIdDraft, setElevenVoiceIdDraft] = useState('');
+  const [showElevenApiKey, setShowElevenApiKey] = useState(false);
+  const [showElevenVoiceId, setShowElevenVoiceId] = useState(false);
+  const [savingEleven, setSavingEleven] = useState(false);
 
   // Create Episode Form State
   const [title, setTitle] = useState('');
@@ -45,7 +102,10 @@ export default function AdminPodcastPage({ user: _user, onNavigate }: AdminPodca
 
   const [creating, setCreating] = useState(false);
   const [generatingAi, setGeneratingAi] = useState(false);
+  const [generatingAudioId, setGeneratingAudioId] = useState<string | null>(null);
+  const [publishingYoutubeId, setPublishingYoutubeId] = useState<string | null>(null);
   const [distributingId, setDistributingId] = useState<string | null>(null);
+  const [availableAudioUrl, setAvailableAudioUrl] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   async function authHeaders() {
@@ -64,6 +124,25 @@ export default function AdminPodcastPage({ user: _user, onNavigate }: AdminPodca
     return msg;
   }
 
+  async function loadElevenLabsStatus() {
+    if (!isOwner) return;
+    try {
+      const headers = await authHeaders();
+      const res = await fetch('/api/publisher/elevenlabs', { headers });
+      if (res.ok) {
+        const data = (await res.json()) as { ok?: boolean; elevenlabs?: ElevenLabsCredentialStatus };
+        if (data.ok && data.elevenlabs) {
+          setElevenStatus(data.elevenlabs);
+          if (data.elevenlabs.isConfigured) {
+            setVoiceSource('elevenlabs');
+          }
+        }
+      }
+    } catch {
+      // ignore load failure
+    }
+  }
+
   async function loadHub(focusId?: string) {
     setLoading(true);
     try {
@@ -78,7 +157,9 @@ export default function AdminPodcastPage({ user: _user, onNavigate }: AdminPodca
         setHub(nextHub);
         const target =
           (focusId ? data.episodes.find((e) => e.episodeId === focusId) : null) ||
-          selectedEpisode ||
+          (selectedEpisode
+            ? data.episodes.find((e) => e.episodeId === selectedEpisode.episodeId)
+            : null) ||
           data.episodes[0] ||
           null;
         setSelectedEpisode(target);
@@ -92,7 +173,34 @@ export default function AdminPodcastPage({ user: _user, onNavigate }: AdminPodca
 
   useEffect(() => {
     void loadHub();
-  }, []);
+    void loadElevenLabsStatus();
+  }, [isOwner, _user]);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function checkAudioAvailability() {
+      if (!selectedEpisode) {
+        setAvailableAudioUrl(null);
+        return;
+      }
+      if (selectedEpisode.audioUrl.startsWith('http')) {
+        setAvailableAudioUrl(selectedEpisode.audioUrl);
+        return;
+      }
+      try {
+        const headRes = await fetch(selectedEpisode.audioUrl, { method: 'HEAD' });
+        if (!cancelled) {
+          setAvailableAudioUrl(headRes.ok ? selectedEpisode.audioUrl : null);
+        }
+      } catch {
+        if (!cancelled) setAvailableAudioUrl(null);
+      }
+    }
+    void checkAudioAvailability();
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedEpisode?.episodeId, selectedEpisode?.audioUrl]);
 
   async function handleGenerateAiCopy() {
     if (!title.trim() || !summary.trim()) {
@@ -205,6 +313,43 @@ export default function AdminPodcastPage({ user: _user, onNavigate }: AdminPodca
       }
 
       setSelectedEpisode(data.episode);
+      let audioMsg = '';
+      if (autoGenerateAudio) {
+        try {
+          const audioRes = await fetch(
+            `/api/podcasts/episodes/${encodeURIComponent(data.episode.episodeId)}/generate-audio`,
+            {
+              method: 'POST',
+              headers,
+              body: JSON.stringify({
+                voiceSource,
+                hostVoice,
+                coHostVoice,
+                voiceMode,
+                forceRegenerate: true,
+              }),
+            },
+          );
+          const audioJson = (await audioRes.json()) as {
+            ok?: boolean;
+            audioUrl?: string;
+            voiceName?: string;
+            fallbackReason?: string;
+            error?: string;
+          };
+          if (audioRes.ok && audioJson.ok && audioJson.audioUrl) {
+            setAvailableAudioUrl(`${audioJson.audioUrl}?t=${Date.now()}`);
+            audioMsg = ` MP3 synthesized via ${audioJson.voiceName || voiceSource}.`;
+            if (audioJson.fallbackReason) {
+              audioMsg += ` (${audioJson.fallbackReason})`;
+            }
+          } else {
+            audioMsg = ` Episode created, but MP3 generation failed: ${audioJson.error || 'Unknown error'}.`;
+          }
+        } catch {
+          audioMsg = ' Episode created, but audio generation request failed.';
+        }
+      }
       await loadHub(data.episode.episodeId);
       setTitle('');
       setEnglishTitle('');
@@ -215,7 +360,7 @@ export default function AdminPodcastPage({ user: _user, onNavigate }: AdminPodca
       setQuizCorrectAnswer('');
       setFeedback({
         type: 'success',
-        text: `Episode "${data.episode.title}" published. Episode Page, RSS Entry, Article Summary, Facebook Teaser, Telegram Post & YouTube Description generated.`,
+        text: `Episode "${data.episode.title}" published.${audioMsg} Episode Page, RSS Entry, Article Summary, Facebook Teaser & YouTube Description generated.`,
       });
     } catch (err) {
       setFeedback({
@@ -224,6 +369,121 @@ export default function AdminPodcastPage({ user: _user, onNavigate }: AdminPodca
       });
     } finally {
       setCreating(false);
+    }
+  }
+
+  async function handleSaveElevenLabsSettings() {
+    setSavingEleven(true);
+    setFeedback(null);
+    try {
+      const headers = await authHeaders();
+      const res = await fetch('/api/publisher/elevenlabs', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          ...(elevenApiKeyDraft.trim() ? { apiKey: elevenApiKeyDraft.trim() } : {}),
+          ...(elevenVoiceIdDraft.trim() ? { voiceId: elevenVoiceIdDraft.trim() } : {}),
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        elevenlabs?: ElevenLabsCredentialStatus;
+        error?: string;
+      };
+      if (!res.ok || !data.ok || !data.elevenlabs) {
+        throw new Error(data.error || 'Failed to save ElevenLabs credentials.');
+      }
+      setElevenStatus(data.elevenlabs);
+      setElevenApiKeyDraft('');
+      setElevenVoiceIdDraft('');
+      if (data.elevenlabs.isConfigured) {
+        setVoiceSource('elevenlabs');
+      }
+      setFeedback({
+        type: 'success',
+        text: 'ElevenLabs voice cloning credentials saved securely (owner-only encrypted vault).',
+      });
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Unable to save ElevenLabs credentials.',
+      });
+    } finally {
+      setSavingEleven(false);
+    }
+  }
+
+  async function handleGenerateEpisodeAudio(epId: string) {
+    setGeneratingAudioId(epId);
+    setFeedback(null);
+    try {
+      const headers = await authHeaders();
+      const res = await fetch(`/api/podcasts/episodes/${encodeURIComponent(epId)}/generate-audio`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          voiceSource,
+          hostVoice,
+          coHostVoice,
+          voiceMode,
+          forceRegenerate: true,
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        audioUrl?: string;
+        provider?: string;
+        voiceName?: string;
+        fallbackUsed?: boolean;
+        fallbackReason?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.ok || !data.audioUrl) {
+        throw new Error(data.error || 'Podcast audio synthesis failed.');
+      }
+      setAvailableAudioUrl(`${data.audioUrl}?t=${Date.now()}`);
+      await loadHub(epId);
+      setFeedback({
+        type: 'success',
+        text: data.fallbackUsed
+          ? `Synthesized MP3 via ${data.voiceName || 'Gemini Studio Audio'} (${data.fallbackReason})`
+          : `Synthesized high-quality MP3 via ${data.voiceName || data.provider}. Ready to play, download, or sync to RSS & YouTube.`,
+      });
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        text: formatApiError(err instanceof Error ? err.message : 'Audio generation failed.'),
+      });
+    } finally {
+      setGeneratingAudioId(null);
+    }
+  }
+
+  async function handlePublishYouTube(epId: string) {
+    setPublishingYoutubeId(epId);
+    setFeedback(null);
+    try {
+      const headers = await authHeaders();
+      const res = await fetch(`/api/podcasts/episodes/${encodeURIComponent(epId)}/publish-youtube`, {
+        method: 'POST',
+        headers,
+      });
+      const data = (await res.json()) as { ok?: boolean; message?: string; error?: string };
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || 'YouTube podcast publish failed.');
+      }
+      await loadHub(epId);
+      setFeedback({
+        type: 'success',
+        text: data.message || 'Episode synced with YouTube Podcasts & RSS feed.',
+      });
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Unable to publish to YouTube.',
+      });
+    } finally {
+      setPublishingYoutubeId(null);
     }
   }
 
@@ -387,6 +647,235 @@ export default function AdminPodcastPage({ user: _user, onNavigate }: AdminPodca
           </section>
         )}
 
+        {/* Voice Engine Selector & Owner ElevenLabs Settings Bar */}
+        <section
+          data-testid="podcast-voice-source-selector"
+          className="rounded-2xl bg-[#0F172A] border border-slate-800 p-6 space-y-4 text-xs"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+            <div className="flex items-center gap-2.5">
+              <Volume2 className="w-4 h-4 text-emerald-400 shrink-0" />
+              <div>
+                <h2 className="text-sm font-extrabold text-white">
+                  Human-Grade Podcast Voice Engine (MP3)
+                </h2>
+                <p className="text-slate-400">
+                  Choose personal voice cloning (ElevenLabs Multilingual v2) or natural free Gemini Studio Human Voices with automatic fallback.
+                </p>
+              </div>
+            </div>
+
+            {isOwner && (
+              <button
+                type="button"
+                data-testid="podcast-studio-elevenlabs-toggle"
+                onClick={() => setShowElevenDrawer((prev) => !prev)}
+                className="px-3 py-1.5 rounded-lg border border-amber-500/30 bg-slate-900 hover:bg-slate-800 text-amber-300 font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Settings2 className="w-3.5 h-3.5" />
+                <span>Configure ElevenLabs Voice</span>
+              </button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <button
+              type="button"
+              data-testid="voice-source-option-elevenlabs"
+              onClick={() => setVoiceSource('elevenlabs')}
+              className={`text-left p-4 rounded-xl border transition-colors cursor-pointer space-y-1.5 ${
+                voiceSource === 'elevenlabs'
+                  ? 'border-emerald-500 bg-emerald-500/10'
+                  : 'border-slate-800 bg-slate-900/70 hover:border-slate-700'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-extrabold text-white text-sm">
+                  My Cloned Voice (ElevenLabs)
+                </span>
+                <span
+                  className={`px-2 py-0.5 rounded font-mono text-[10px] font-bold border ${
+                    elevenStatus?.isConfigured
+                      ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                      : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                  }`}
+                >
+                  {elevenStatus?.isConfigured ? 'Cloned Voice Ready' : 'Auto-Fallback -> Gemini'}
+                </span>
+              </div>
+              <p className="text-slate-300 leading-relaxed">
+                Uses your personal ElevenLabs voice clone (<span className="font-mono">eleven_multilingual_v2</span>) to output studio MP3. Falls back to Gemini Native Audio if unset or quota is reached.
+              </p>
+            </button>
+
+            <button
+              type="button"
+              data-testid="voice-source-option-gemini"
+              onClick={() => setVoiceSource('gemini')}
+              className={`text-left p-4 rounded-xl border transition-colors cursor-pointer space-y-1.5 ${
+                voiceSource === 'gemini'
+                  ? 'border-emerald-500 bg-emerald-500/10'
+                  : 'border-slate-800 bg-slate-900/70 hover:border-slate-700'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-extrabold text-white text-sm">
+                  Studio Human AI Voice (Free Gemini Audio)
+                </span>
+                <span className="px-2 py-0.5 rounded font-mono text-[10px] font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                  Built-in Free
+                </span>
+              </div>
+              <p className="text-slate-300 leading-relaxed">
+                Natural studio hosts (<span className="font-mono">Charon</span>, <span className="font-mono">Puck</span>, <span className="font-mono">Aoede</span>) with human pacing, emotional inflection, and fluent Arabic/English pronunciation.
+              </p>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+            <div className="space-y-1">
+              <label className="font-bold text-slate-300" htmlFor="gemini-host-voice-select">
+                Primary Host Voice (Studio / Fallback)
+              </label>
+              <select
+                id="gemini-host-voice-select"
+                value={hostVoice}
+                onChange={(e) => setHostVoice(e.target.value as PodcastGeminiVoiceName)}
+                className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white"
+              >
+                <option value="Charon">Charon — Warm Authoritative Host</option>
+                <option value="Puck">Puck — Crisp Energetic Host</option>
+                <option value="Aoede">Aoede — Expressive Studio Voice</option>
+              </select>
+            </div>
+            <div className="space-y-1">
+              <label className="font-bold text-slate-300" htmlFor="gemini-cohost-voice-select">
+                Co-Host Voice (Dialogue Mode)
+              </label>
+              <select
+                id="gemini-cohost-voice-select"
+                value={coHostVoice}
+                onChange={(e) => setCoHostVoice(e.target.value as PodcastGeminiVoiceName)}
+                className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white"
+              >
+                <option value="Aoede">Aoede — Natural Co-Host</option>
+                <option value="Charon">Charon — Technical Analyst</option>
+                <option value="Puck">Puck — Field Interviewer</option>
+              </select>
+            </div>
+            <div className="space-y-1">
+              <label className="font-bold text-slate-300" htmlFor="gemini-voice-mode-select">
+                Narration Format
+              </label>
+              <select
+                id="gemini-voice-mode-select"
+                value={voiceMode}
+                onChange={(e) => setVoiceMode(e.target.value as typeof voiceMode)}
+                className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white"
+              >
+                <option value="auto">Auto (Detect Dialogue Scripts)</option>
+                <option value="single">Single Host Narration</option>
+                <option value="dual">Dual-Host Conversation</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Owner-Only ElevenLabs Credentials Drawer inside Podcast Studio */}
+          {isOwner && showElevenDrawer && (
+            <div
+              data-testid="podcast-studio-elevenlabs-drawer"
+              className="p-4 rounded-xl bg-slate-950 border border-emerald-500/30 space-y-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+                <div className="flex items-center gap-2 text-emerald-300 font-bold">
+                  <ShieldCheck className="w-4 h-4" />
+                  <span>Owner ElevenLabs Voice Cloning Credentials</span>
+                </div>
+                <span className="text-[11px] font-mono text-slate-400">
+                  Synced with /admin/publisher-settings
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between font-mono text-[11px]">
+                    <label htmlFor="studio-el-apikey" className="text-slate-300">
+                      ELEVENLABS_API_KEY
+                    </label>
+                    <span className={elevenStatus?.apiKey.isConfigured ? 'text-emerald-400' : 'text-rose-400'}>
+                      {elevenStatus?.apiKey.isConfigured ? elevenStatus.apiKey.maskedValue : 'MISSING'}
+                    </span>
+                  </div>
+                  <div className="relative flex items-center">
+                    <input
+                      id="studio-el-apikey"
+                      data-testid="studio-el-apikey-input"
+                      type={showElevenApiKey ? 'text' : 'password'}
+                      value={elevenApiKeyDraft}
+                      onChange={(e) => setElevenApiKeyDraft(e.target.value)}
+                      placeholder={elevenStatus?.apiKey.isConfigured ? `${elevenStatus.apiKey.maskedValue} (unchanged)` : 'sk_...'}
+                      autoComplete="off"
+                      className="w-full px-3 pr-9 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white font-mono"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowElevenApiKey((v) => !v)}
+                      className="absolute right-2 text-slate-400 hover:text-white p-1 cursor-pointer"
+                      aria-label={showElevenApiKey ? 'Hide ElevenLabs API Key' : 'Show ElevenLabs API Key'}
+                    >
+                      {showElevenApiKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between font-mono text-[11px]">
+                    <label htmlFor="studio-el-voiceid" className="text-slate-300">
+                      ELEVENLABS_VOICE_ID
+                    </label>
+                    <span className={elevenStatus?.voiceId.isConfigured ? 'text-emerald-400' : 'text-rose-400'}>
+                      {elevenStatus?.voiceId.isConfigured ? elevenStatus.voiceId.maskedValue : 'MISSING'}
+                    </span>
+                  </div>
+                  <div className="relative flex items-center">
+                    <input
+                      id="studio-el-voiceid"
+                      data-testid="studio-el-voiceid-input"
+                      type={showElevenVoiceId ? 'text' : 'password'}
+                      value={elevenVoiceIdDraft}
+                      onChange={(e) => setElevenVoiceIdDraft(e.target.value)}
+                      placeholder={elevenStatus?.voiceId.isConfigured ? `${elevenStatus.voiceId.maskedValue} (unchanged)` : 'Voice ID'}
+                      autoComplete="off"
+                      className="w-full px-3 pr-9 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white font-mono"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowElevenVoiceId((v) => !v)}
+                      className="absolute right-2 text-slate-400 hover:text-white p-1 cursor-pointer"
+                      aria-label={showElevenVoiceId ? 'Hide ElevenLabs Voice ID' : 'Show ElevenLabs Voice ID'}
+                    >
+                      {showElevenVoiceId ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  data-testid="studio-el-save-btn"
+                  disabled={savingEleven}
+                  onClick={() => void handleSaveElevenLabsSettings()}
+                  className="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>{savingEleven ? 'Saving...' : 'Save Voice Credentials'}</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+
         {/* Create Episode & Multi-Channel Distribution Output Studio */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <form
@@ -497,14 +986,14 @@ export default function AdminPodcastPage({ user: _user, onNavigate }: AdminPodca
               </div>
               <div className="space-y-1">
                 <label className="font-bold text-slate-300" htmlFor="ep-audio-url-input">
-                  Audio URL (optional, auto-TTS if blank)
+                  Audio URL (optional, auto-MP3 if blank)
                 </label>
                 <input
                   id="ep-audio-url-input"
                   type="text"
                   value={audioUrl}
                   onChange={(e) => setAudioUrl(e.target.value)}
-                  placeholder="/media/audio/episode_custom.wav or https://..."
+                  placeholder="/media/audio/episode_custom.mp3 or https://..."
                   className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white"
                 />
               </div>
@@ -607,6 +1096,24 @@ export default function AdminPodcastPage({ user: _user, onNavigate }: AdminPodca
               </div>
             </div>
 
+            <label className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-slate-900/80 border border-slate-800 cursor-pointer">
+              <input
+                type="checkbox"
+                data-testid="auto-generate-mp3-checkbox"
+                checked={autoGenerateAudio}
+                onChange={(e) => setAutoGenerateAudio(e.target.checked)}
+                className="accent-emerald-500 w-4 h-4 rounded"
+              />
+              <span className="text-slate-200 font-semibold">
+                Synthesize MP3 podcast audio immediately using{' '}
+                <span className="text-emerald-400">
+                  {voiceSource === 'elevenlabs'
+                    ? 'My Cloned Voice (ElevenLabs)'
+                    : `Studio Human AI Voice (${hostVoice})`}
+                </span>
+              </span>
+            </label>
+
             <button
               type="submit"
               disabled={creating}
@@ -649,6 +1156,91 @@ export default function AdminPodcastPage({ user: _user, onNavigate }: AdminPodca
                     <span>Open Episode Page</span>
                     <ExternalLink className="w-3.5 h-3.5 text-emerald-400" />
                   </button>
+                </div>
+
+                {/* Human MP3 Audio Production, Download & Direct YouTube + RSS Controls */}
+                <div
+                  data-testid="podcast-audio-studio-bar"
+                  className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 space-y-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="font-bold text-slate-200 flex items-center gap-1.5">
+                      <Mic className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>Podcast Audio &amp; Syndication</span>
+                    </div>
+                    <span className="text-[11px] font-mono text-slate-400">
+                      {selectedEpisode.voiceName ||
+                        (availableAudioUrl ? 'Studio Audio Ready' : 'Not Synthesized Yet')}
+                    </span>
+                  </div>
+
+                  {availableAudioUrl && (
+                    <audio
+                      controls
+                      data-testid="inspector-audio-player"
+                      src={availableAudioUrl}
+                      className="w-full h-9"
+                    />
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      data-testid="generate-episode-audio-btn"
+                      disabled={generatingAudioId === selectedEpisode.episodeId}
+                      onClick={() => void handleGenerateEpisodeAudio(selectedEpisode.episodeId)}
+                      className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    >
+                      <Volume2 className="w-3.5 h-3.5" />
+                      <span>
+                        {generatingAudioId === selectedEpisode.episodeId
+                          ? 'Synthesizing MP3...'
+                          : availableAudioUrl
+                            ? 'Regenerate MP3 Audio'
+                            : 'Generate Human Audio (MP3)'}
+                      </span>
+                    </button>
+
+                    <a
+                      href={`/api/podcasts/episodes/${encodeURIComponent(selectedEpisode.episodeId)}/download-audio`}
+                      download={`SafeEra-${selectedEpisode.episodeId}.mp3`}
+                      data-testid="download-episode-mp3-btn"
+                      className={`px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-200 font-bold inline-flex items-center gap-1.5 ${
+                        availableAudioUrl ? '' : 'opacity-60'
+                      }`}
+                    >
+                      <Download className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>Download MP3</span>
+                    </a>
+
+                    <a
+                      href="/podcast/rss.xml"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-testid="inspector-rss-sync-link"
+                      className="px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 text-amber-300 font-bold inline-flex items-center gap-1.5"
+                    >
+                      <Rss className="w-3.5 h-3.5" />
+                      <span>Publish / Inspect RSS Feed</span>
+                    </a>
+
+                    <button
+                      type="button"
+                      data-testid="publish-episode-youtube-btn"
+                      disabled={publishingYoutubeId === selectedEpisode.episodeId}
+                      onClick={() => void handlePublishYouTube(selectedEpisode.episodeId)}
+                      className="px-3 py-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-rose-200 font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    >
+                      <Youtube className="w-3.5 h-3.5 text-rose-400" />
+                      <span>
+                        {publishingYoutubeId === selectedEpisode.episodeId
+                          ? 'Syncing YouTube...'
+                          : selectedEpisode.youtubePublishStatus === 'Published'
+                            ? 'Synced to YouTube'
+                            : 'Publish to YouTube'}
+                      </span>
+                    </button>
+                  </div>
                 </div>
 
                 {/* Publish to Content Center / Facebook Teaser */}

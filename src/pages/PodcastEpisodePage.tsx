@@ -5,6 +5,7 @@ import {
   BookOpen,
   CheckCircle2,
   Copy,
+  Download,
   ExternalLink,
   FileText,
   Play,
@@ -13,7 +14,7 @@ import {
 } from 'lucide-react';
 import { type User } from '../lib/firebase';
 import { stickerAssets } from '../services/stickerAssetService';
-import type { PodcastEpisodeRecord } from '../types/platform';
+import type { PodcastEpisodeRecord, PodcastVoiceSource } from '../types/platform';
 
 interface PodcastEpisodePageProps {
   episodeId: string;
@@ -33,6 +34,7 @@ export default function PodcastEpisodePage({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [resolvedAudioUrl, setResolvedAudioUrl] = useState<string | null>(null);
   const [generatingAudio, setGeneratingAudio] = useState(false);
+  const [voiceSource, setVoiceSource] = useState<PodcastVoiceSource>('elevenlabs');
   const [distTab, setDistTab] = useState<DistributionTab>('facebook');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
@@ -83,13 +85,16 @@ export default function PodcastEpisodePage({
           script: episode.transcript,
           description: episode.summary,
           categoryLabel: episode.categoryLabel,
+          voiceSource,
+          hostVoice: 'Charon',
+          coHostVoice: 'Aoede',
         }),
       });
       const data = (await res.json()) as { audioUrl?: string; error?: string };
       if (!res.ok || !data.audioUrl) {
         throw new Error(data.error || 'Audio synthesis failed.');
       }
-      setResolvedAudioUrl(data.audioUrl);
+      setResolvedAudioUrl(`${data.audioUrl}?t=${Date.now()}`);
       void fetch(`/api/podcasts/episodes/${encodeURIComponent(episode.episodeId)}/play`, {
         method: 'POST',
       });
@@ -244,27 +249,48 @@ export default function PodcastEpisodePage({
                 </div>
 
                 {/* Audio Controls */}
-                <div className="flex flex-wrap items-center gap-4 border-t border-slate-800 pt-4">
+                <div className="flex flex-wrap items-center gap-3 border-t border-slate-800 pt-4">
                   {resolvedAudioUrl ? (
-                    <audio
-                      controls
-                      src={resolvedAudioUrl}
-                      className="w-full sm:w-96 h-10"
-                    />
+                    <>
+                      <audio
+                        controls
+                        src={resolvedAudioUrl}
+                        className="w-full sm:w-80 h-10"
+                      />
+                      <a
+                        href={`/api/podcasts/episodes/${encodeURIComponent(episode.episodeId)}/download-audio`}
+                        download={`SafeEra-${episode.episodeId}.mp3`}
+                        className="px-3.5 py-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-xs font-bold text-emerald-200 inline-flex items-center gap-1.5"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>Download MP3</span>
+                      </a>
+                    </>
                   ) : (
-                    <button
-                      type="button"
-                      disabled={generatingAudio}
-                      onClick={() => void handleGenerateAudio()}
-                      className="px-4 py-2 rounded-lg bg-[#0B5D4B] hover:bg-[#094d3e] text-xs font-bold text-white inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
-                    >
-                      <Play className="w-4 h-4" />
-                      <span>
-                        {generatingAudio
-                          ? 'Generating Permanent Podcast Audio...'
-                          : 'Generate & Play Studio Audio'}
-                      </span>
-                    </button>
+                    <>
+                      <select
+                        aria-label="Podcast voice engine"
+                        value={voiceSource}
+                        onChange={(e) => setVoiceSource(e.target.value as PodcastVoiceSource)}
+                        className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"
+                      >
+                        <option value="elevenlabs">Cloned Voice (ElevenLabs + Gemini Fallback)</option>
+                        <option value="gemini">Studio Human AI Voice (Free Gemini Audio)</option>
+                      </select>
+                      <button
+                        type="button"
+                        disabled={generatingAudio}
+                        onClick={() => void handleGenerateAudio()}
+                        className="px-4 py-2 rounded-lg bg-[#0B5D4B] hover:bg-[#094d3e] text-xs font-bold text-white inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                      >
+                        <Play className="w-4 h-4" />
+                        <span>
+                          {generatingAudio
+                            ? 'Synthesizing Studio MP3...'
+                            : 'Generate & Play Studio Audio'}
+                        </span>
+                      </button>
+                    </>
                   )}
 
                   <a

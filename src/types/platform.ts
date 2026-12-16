@@ -863,7 +863,8 @@ export type ContentType =
   | 'Job Opportunity'
   | 'Learning Article'
   | 'Lessons Learned'
-  | 'Risk Awareness Campaign';
+  | 'Risk Awareness Campaign'
+  | 'Video';
 
 export type ContentLanguage = 'en' | 'ar' | 'bilingual';
 
@@ -1210,6 +1211,11 @@ export interface PublishedContentItem {
   sourceHash?: string;
   generatedByAi?: boolean;
   aiMode?: AiWriterContentMode;
+  publishToTikTok?: boolean;
+  tiktokPrivacyLevel?: TikTokPrivacyLevel;
+  tiktokPosted?: boolean;
+  tiktokPublishId?: string;
+  tiktokError?: string;
 }
 
 export interface AutomatedSourceRegistryItem {
@@ -1242,10 +1248,10 @@ export interface FacebookConnectionAuditResult {
   facebookConnectionStatus: 'Connected' | 'Disconnected';
   publishingStatus: 'Ready' | 'Blocked';
   credentials: {
-    FACEBOOK_PAGE_ID: { present: boolean; maskedValue?: string };
-    FACEBOOK_PAGE_ACCESS_TOKEN: { present: boolean };
-    META_APP_ID: { present: boolean; maskedValue?: string };
-    META_APP_SECRET: { present: boolean };
+    FACEBOOK_PAGE_ID: { present: boolean; maskedValue?: string; source?: 'database' | 'env' | 'none' };
+    FACEBOOK_PAGE_ACCESS_TOKEN: { present: boolean; maskedValue?: string; source?: 'database' | 'env' | 'none' };
+    META_APP_ID: { present: boolean; maskedValue?: string; source?: 'database' | 'env' | 'none' };
+    META_APP_SECRET: { present: boolean; maskedValue?: string; source?: 'database' | 'env' | 'none' };
   };
   missingCredentials: string[];
   requiredCredentialsNotice: string;
@@ -1716,6 +1722,9 @@ export interface PodcastEpisodeDistribution {
   telegramMessageId?: number | null;
 }
 
+export type PodcastVoiceSource = 'elevenlabs' | 'gemini';
+export type PodcastGeminiVoiceName = 'Charon' | 'Puck' | 'Aoede';
+
 export interface PodcastEpisodeRecord {
   episodeId: string;
   slug: string;
@@ -1731,6 +1740,11 @@ export interface PodcastEpisodeRecord {
   audioUrl: string;
   audioMimeType: string;
   audioByteLength: number;
+  voiceProvider?: PodcastVoiceSource;
+  voiceName?: string;
+  audioGeneratedAt?: string;
+  youtubePublishStatus?: 'Not Published' | 'Published' | 'Metadata Synced';
+  youtubeVideoUrl?: string;
   durationLabel: string;
   durationSeconds: number;
   host: string;
@@ -1761,7 +1775,31 @@ export interface PodcastHubSummary {
 
 // --- Phase 8.8: Video Intelligence & Multi-Channel Publishing System ---
 
-export type VideoTrafficSource = 'YouTube' | 'Spotify' | 'Facebook' | 'Telegram' | 'Direct';
+export type TikTokPrivacyLevel = 'PUBLIC_TO_EVERYONE' | 'SELF_ONLY';
+
+export type SupportedPublisherChannel =
+  | 'facebook'
+  | 'youtube'
+  | 'tiktok'
+  | 'spotify'
+  | 'apple_podcasts'
+  | 'amazon_music'
+  | 'podcast_index';
+
+export interface CredentialFieldStatus {
+  isConfigured: boolean;
+  source: 'database' | 'env' | 'none';
+  maskedValue: string;
+}
+
+export interface ElevenLabsCredentialStatus {
+  isConfigured: boolean;
+  apiKey: CredentialFieldStatus;
+  voiceId: CredentialFieldStatus;
+  updatedAt?: string;
+}
+
+export type VideoTrafficSource = 'YouTube' | 'Spotify' | 'Facebook' | 'TikTok' | 'Telegram' | 'Direct';
 
 export interface VideoPipelineStepStatus {
   step:
@@ -1815,6 +1853,15 @@ export interface VideoAssetRecord {
     safeEraLinks: string[];
     youtubeVideoId?: string | null;
     publishStatus: 'Metadata Ready' | 'Published';
+  };
+  tiktokIntegration?: {
+    title: string;
+    caption: string;
+    privacyLevel: TikTokPrivacyLevel;
+    publishStatus: 'Metadata Ready' | 'Published' | 'Failed';
+    tiktokPublishId?: string | null;
+    lastError?: string | null;
+    publishedAt?: string | null;
   };
   contentGeneration: {
     articleTitle: string;

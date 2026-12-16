@@ -112,6 +112,7 @@ export const ALL_CONTENT_TYPES: ContentType[] = [
   'Learning Article',
   'Lessons Learned',
   'Risk Awareness Campaign',
+  'Video',
 ];
 
 export const AUTOMATED_SOURCE_REGISTRY: AutomatedSourceRegistryItem[] = [

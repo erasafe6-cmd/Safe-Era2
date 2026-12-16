@@ -1,5 +1,68 @@
 [
   {
+    "channelId": "spotify",
+    "channelName": "Podcast Audio Engine",
+    "action": "Generated Episode MP3 (Gemini Fallback)",
+    "status": "success",
+    "details": "Synthesized MP3 (5681 KB) via Gemini Studio Human Voice (Charon)",
+    "id": "log_1797409507336_lryh",
+    "timestamp": "2026-12-16T08:25:07.336Z"
+  },
+  {
+    "channelId": "facebook",
+    "channelName": "Facebook Page & Meta Graph",
+    "action": "Owner Credentials Updated",
+    "status": "success",
+    "details": "Encrypted credentials saved for field(s): pageId, accessToken, appId, appSecret",
+    "id": "log_1797408911950_rxsm",
+    "timestamp": "2026-12-16T08:15:11.950Z"
+  },
+  {
+    "channelId": "spotify",
+    "channelName": "Spotify Podcasts RSS Feed",
+    "action": "Connection Health Diagnostic Test",
+    "status": "success",
+    "details": "RSS 2.0 XML Feed endpoint verified (https://safe-era.com/podcast/rss.xml).",
+    "id": "log_1797408905377_xjh3",
+    "timestamp": "2026-12-16T08:15:05.377Z"
+  },
+  {
+    "channelId": "tiktok",
+    "channelName": "TikTok Video Channel",
+    "action": "Owner Credentials Updated",
+    "status": "success",
+    "details": "Encrypted credentials saved for field(s): clientKey, clientSecret, accessToken",
+    "id": "log_1797408900447_etye",
+    "timestamp": "2026-12-16T08:15:00.447Z"
+  },
+  {
+    "channelId": "amazon_music",
+    "channelName": "Amazon Music Podcasts RSS",
+    "action": "Channel Connected by Owner",
+    "status": "success",
+    "details": "Live publishing pipeline activated",
+    "id": "log_1797408893042_1g87",
+    "timestamp": "2026-12-16T08:14:53.042Z"
+  },
+  {
+    "channelId": "spotify",
+    "channelName": "Spotify Podcasts RSS Feed",
+    "action": "Connection Health Diagnostic Test",
+    "status": "success",
+    "details": "RSS 2.0 XML Feed endpoint verified (https://safe-era.com/podcast/rss.xml).",
+    "id": "log_1797408892507_mdmy",
+    "timestamp": "2026-12-16T08:14:52.507Z"
+  },
+  {
+    "channelId": "tiktok",
+    "channelName": "TikTok Video Channel",
+    "action": "Owner Credentials Updated",
+    "status": "success",
+    "details": "Encrypted credentials saved for field(s): clientKey, clientSecret, accessToken",
+    "id": "log_1797408889083_e58i",
+    "timestamp": "2026-12-16T08:14:49.083Z"
+  },
+  {
     "channelId": "amazon_music",
     "channelName": "Amazon Music Podcasts RSS",
     "action": "Channel Connected by Owner",

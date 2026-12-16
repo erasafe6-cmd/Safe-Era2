@@ -8,26 +8,32 @@
     "channelName": "Safe Era Global Safety",
     "lastPublish": "2026-12-15T07:40:45.049Z",
     "lastError": null,
-    "credentials": {
-      "accessToken": "EAAB_safe_era_simulated_token_v18_secure",
-      "pageId": "109283746501928"
-    },
-    "updatedAt": "2026-12-15T09:40:45.049Z"
+    "credentials": {},
+    "updatedAt": "2026-12-16T08:15:11.806Z"
   },
   {
     "channelId": "youtube",
     "name": "YouTube Video & Podcast Channel",
     "category": "social",
-    "isConnected": true,
+    "isConnected": false,
     "accountName": "Safe Era Media Hub",
     "channelName": "Safe Era Safety TV",
     "lastPublish": "2026-12-14T21:40:45.049Z",
-    "lastError": null,
-    "credentials": {
-      "apiKey": "AIza_safe_era_yt_api_key_secure",
-      "channelId": "UC_SafeEraVideoHub2026"
-    },
+    "lastError": "YouTube Video & Podcast Channel credentials not configured",
+    "credentials": {},
     "updatedAt": "2026-12-15T09:40:45.049Z"
+  },
+  {
+    "channelId": "tiktok",
+    "name": "TikTok Video Channel",
+    "category": "social",
+    "isConnected": true,
+    "accountName": "Safe Era TikTok Studio",
+    "channelName": "@safeera.hse",
+    "lastPublish": "Never",
+    "lastError": null,
+    "credentials": {},
+    "updatedAt": "2026-12-16T08:15:00.350Z"
   },
   {
     "channelId": "spotify",
@@ -41,7 +47,7 @@
     "credentials": {
       "rssUrl": "https://safe-era.com/podcast/rss.xml"
     },
-    "updatedAt": "2026-12-15T09:40:45.049Z"
+    "updatedAt": "2026-12-16T08:15:05.197Z"
   },
   {
     "channelId": "apple_podcasts",
@@ -61,15 +67,15 @@
     "channelId": "amazon_music",
     "name": "Amazon Music Podcasts RSS",
     "category": "rss",
-    "isConnected": false,
+    "isConnected": true,
     "accountName": "Not Connected",
     "channelName": "Not Connected",
     "lastPublish": "Never",
-    "lastError": "Authentication token expired or not provisioned",
+    "lastError": null,
     "credentials": {
       "rssUrl": "https://safe-era.com/podcast/rss.xml"
     },
-    "updatedAt": "2026-12-10T09:40:45.049Z"
+    "updatedAt": "2026-12-16T08:14:52.946Z"
   },
   {
     "channelId": "podcast_index",
@@ -81,7 +87,6 @@
     "lastPublish": "2026-12-13T09:40:45.049Z",
     "lastError": null,
     "credentials": {
-      "apiKey": "pi_key_safe_era_registry_091",
       "rssUrl": "https://safe-era.com/podcast/rss.xml"
     },
     "updatedAt": "2026-12-15T09:40:45.049Z"

@@ -9,12 +9,13 @@ import {
   Rss,
   Sparkles,
   Trash2,
+  Video,
   Youtube,
 } from 'lucide-react';
 import { type User } from '../lib/firebase';
 import { SEED_CATALOG } from '../data/seedCatalog';
 import { STICKER_CATALOG } from '../services/stickerAssetService';
-import type { VideoAssetRecord, VideoCenterSummary } from '../types/platform';
+import type { TikTokPrivacyLevel, VideoAssetRecord, VideoCenterSummary } from '../types/platform';
 
 interface AdminVideoStudioPageProps {
   user: User | null;
@@ -42,10 +43,13 @@ export default function AdminVideoStudioPage({
   const [uploadedFileName, setUploadedFileName] = useState<string>('');
   const [selectedCourseIds, setSelectedCourseIds] = useState<string[]>(['crs-adv-01']);
   const [selectedStickerKeys, setSelectedStickerKeys] = useState<string[]>(['working-at-height']);
+  const [publishToTikTok, setPublishToTikTok] = useState<boolean>(false);
+  const [tiktokPrivacyLevel, setTiktokPrivacyLevel] = useState<TikTokPrivacyLevel>('SELF_ONLY');
 
   const [processing, setProcessing] = useState(false);
   const [enrichingAi, setEnrichingAi] = useState(false);
   const [publishingYtId, setPublishingYtId] = useState<string | null>(null);
+  const [publishingTtId, setPublishingTtId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   async function authHeaders() {
@@ -179,6 +183,8 @@ export default function AdminVideoStudioPage({
           relatedCourseIds: selectedCourseIds,
           relatedStickerKeys: selectedStickerKeys,
           publishNewsFeed: true,
+          publishToTikTok,
+          tiktokPrivacyLevel,
         }),
       });
       const data = (await res.json()) as {
@@ -196,6 +202,7 @@ export default function AdminVideoStudioPage({
       setTranscript('');
       setVideoBase64('');
       setUploadedFileName('');
+      setPublishToTikTok(false);
       await loadCenter(data.video.videoId);
       setFeedback({
         type: 'success',
@@ -242,6 +249,43 @@ export default function AdminVideoStudioPage({
       });
     } finally {
       setPublishingYtId(null);
+    }
+  }
+
+  async function handlePublishToTikTok(videoId: string) {
+    setPublishingTtId(videoId);
+    setFeedback(null);
+    try {
+      const headers = await authHeaders();
+      const res = await fetch(`/api/videos/${encodeURIComponent(videoId)}/tiktok-publish`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ privacyLevel: tiktokPrivacyLevel }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        video?: VideoAssetRecord;
+        tiktokResult?: { success: boolean; publishId?: string; privacyLevel?: string; error?: string };
+        error?: string;
+      };
+      if (data.video) {
+        setSelectedVideo(data.video);
+        await loadCenter(data.video.videoId);
+      }
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || data.tiktokResult?.error || 'TikTok publish failed.');
+      }
+      setFeedback({
+        type: 'success',
+        text: `Published video to TikTok Content Posting API v2 (publish_id: ${data.tiktokResult?.publishId || 'synced'}, privacy: ${data.tiktokResult?.privacyLevel || tiktokPrivacyLevel}).`,
+      });
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Failed to publish video to TikTok.',
+      });
+    } finally {
+      setPublishingTtId(null);
     }
   }
 
@@ -556,6 +600,38 @@ export default function AdminVideoStudioPage({
               </div>
             </div>
 
+            <div
+              data-testid="video-studio-tiktok-panel"
+              className="rounded-xl bg-[#0B1120] border border-cyan-500/30 p-3.5 flex flex-wrap items-center justify-between gap-3"
+            >
+              <label className="inline-flex items-center gap-2 text-xs font-bold text-cyan-300 cursor-pointer">
+                <input
+                  id="video-tiktok-toggle"
+                  data-testid="video-studio-tiktok-toggle"
+                  type="checkbox"
+                  checked={publishToTikTok}
+                  onChange={(e) => setPublishToTikTok(e.target.checked)}
+                  className="rounded border-slate-600 bg-slate-900 text-cyan-500"
+                />
+                <Video className="w-4 h-4" />
+                <span>Publish to TikTok</span>
+              </label>
+
+              <div className="flex items-center gap-2 text-[11px]">
+                <span className="text-slate-400 font-mono">Privacy:</span>
+                <select
+                  aria-label="TikTok Privacy Level"
+                  data-testid="video-studio-tiktok-privacy"
+                  value={tiktokPrivacyLevel}
+                  onChange={(e) => setTiktokPrivacyLevel(e.target.value as TikTokPrivacyLevel)}
+                  className="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-white font-mono"
+                >
+                  <option value="SELF_ONLY">SELF_ONLY (Unaudited / Private)</option>
+                  <option value="PUBLIC_TO_EVERYONE">PUBLIC_TO_EVERYONE (Public)</option>
+                </select>
+              </div>
+            </div>
+
             <button
               type="submit"
               disabled={processing}
@@ -616,6 +692,22 @@ export default function AdminVideoStudioPage({
                           : publishingYtId === selectedVideo.videoId
                             ? 'Publishing...'
                             : 'Publish To YouTube'}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="video-inspector-tiktok-publish-btn"
+                      disabled={publishingTtId === selectedVideo.videoId}
+                      onClick={() => void handlePublishToTikTok(selectedVideo.videoId)}
+                      className="px-3 py-1.5 rounded-lg bg-cyan-600/20 border border-cyan-500/40 hover:bg-cyan-600/30 text-[11px] font-bold text-cyan-200 inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
+                    >
+                      <Video className="w-3.5 h-3.5" />
+                      <span>
+                        {selectedVideo.tiktokIntegration?.publishStatus === 'Published'
+                          ? `TikTok Published (${selectedVideo.tiktokIntegration.tiktokPublishId})`
+                          : publishingTtId === selectedVideo.videoId
+                            ? 'Publishing TikTok...'
+                            : 'Publish To TikTok'}
                       </span>
                     </button>
                   </div>
@@ -691,6 +783,24 @@ export default function AdminVideoStudioPage({
                     <div className="text-[11px] text-slate-400">
                       Tags: {selectedVideo.youtubeIntegration.tags.join(', ')}
                     </div>
+                  </div>
+
+                  <div className="rounded-xl bg-[#0B1120] border border-slate-800 p-3.5 space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-cyan-300">TikTok Video Channel Distribution</span>
+                      <span className="text-[10px] font-mono text-slate-400">
+                        {selectedVideo.tiktokIntegration?.publishStatus || 'Metadata Ready'} (
+                        {selectedVideo.tiktokIntegration?.privacyLevel || tiktokPrivacyLevel})
+                      </span>
+                    </div>
+                    <div className="text-slate-200 font-semibold">
+                      {selectedVideo.tiktokIntegration?.title || `${selectedVideo.englishTitle} | Safe Era Safety`}
+                    </div>
+                    {selectedVideo.tiktokIntegration?.lastError && (
+                      <div className="text-[11px] text-rose-400">
+                        {selectedVideo.tiktokIntegration.lastError}
+                      </div>
+                    )}
                   </div>
                 </div>
               </>

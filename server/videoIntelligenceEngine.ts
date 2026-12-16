@@ -7,10 +7,12 @@ import { SEED_CATALOG, getEnglishCourseTitle, type CatalogItem, type QuizQuestio
 import { STICKER_CATALOG } from '../src/services/stickerAssetService.ts';
 import { publishContentItem } from './contentPublisher.ts';
 import { createPodcastEpisode } from './podcastHubEngine.ts';
+import { publishVideoToTikTok } from './tiktokPublisher.ts';
 import type {
   PodcastRelatedCourseLink,
   PodcastRelatedStickerLink,
   PublishTarget,
+  TikTokPrivacyLevel,
   VideoAssetRecord,
   VideoCenterSummary,
   VideoIssuedCertificate,
@@ -57,6 +59,7 @@ function normalizeTrafficSource(raw?: string | null): VideoTrafficSource {
   if (v.includes('youtube') || v === 'yt') return 'YouTube';
   if (v.includes('spotify') || v.includes('podcast') || v === 'rss') return 'Spotify';
   if (v.includes('facebook') || v === 'fb') return 'Facebook';
+  if (v.includes('tiktok') || v === 'tt') return 'TikTok';
   if (v.includes('telegram') || v === 'tg') return 'Telegram';
   return 'Direct';
 }
@@ -272,7 +275,7 @@ function buildSeedVideos(originInput?: string): VideoAssetRecord[] {
       reads: 260,
       quizzes: 112,
       certs: 84,
-      sources: { YouTube: 185, Spotify: 92, Facebook: 110, Telegram: 68, Direct: 75 },
+      sources: { YouTube: 185, Spotify: 92, Facebook: 110, TikTok: 48, Telegram: 68, Direct: 75 },
     },
     {
       videoId: 'vid-loto-02',
@@ -298,7 +301,7 @@ function buildSeedVideos(originInput?: string): VideoAssetRecord[] {
       reads: 215,
       quizzes: 98,
       certs: 71,
-      sources: { YouTube: 150, Spotify: 78, Facebook: 88, Telegram: 64, Direct: 55 },
+      sources: { YouTube: 150, Spotify: 78, Facebook: 88, TikTok: 34, Telegram: 64, Direct: 55 },
     },
     {
       videoId: 'vid-crane-03',
@@ -324,7 +327,7 @@ function buildSeedVideos(originInput?: string): VideoAssetRecord[] {
       reads: 184,
       quizzes: 79,
       certs: 59,
-      sources: { YouTube: 132, Spotify: 66, Facebook: 74, Telegram: 51, Direct: 48 },
+      sources: { YouTube: 132, Spotify: 66, Facebook: 74, TikTok: 29, Telegram: 51, Direct: 48 },
     },
   ];
 
@@ -537,6 +540,7 @@ export function getVideoCenterSummary(originInput?: string): VideoCenterSummary 
     YouTube: 0,
     Spotify: 0,
     Facebook: 0,
+    TikTok: 0,
     Telegram: 0,
     Direct: 0,
   };
@@ -555,6 +559,7 @@ export function getVideoCenterSummary(originInput?: string): VideoCenterSummary 
     trafficSources.YouTube += v.analytics.trafficSources?.YouTube || 0;
     trafficSources.Spotify += v.analytics.trafficSources?.Spotify || 0;
     trafficSources.Facebook += v.analytics.trafficSources?.Facebook || 0;
+    trafficSources.TikTok += v.analytics.trafficSources?.TikTok || 0;
     trafficSources.Telegram += v.analytics.trafficSources?.Telegram || 0;
     trafficSources.Direct += v.analytics.trafficSources?.Direct || 0;
   }
@@ -595,6 +600,8 @@ export interface ProcessUploadedVideoInput {
   relatedStickerKeys?: string[];
   publishNewsFeed?: boolean;
   publishTarget?: PublishTarget;
+  publishToTikTok?: boolean;
+  tiktokPrivacyLevel?: TikTokPrivacyLevel;
   adminEmail?: string;
 }
 
@@ -790,6 +797,15 @@ export async function processUploadedVideo(
       youtubeVideoId: null,
       publishStatus: 'Metadata Ready',
     },
+    tiktokIntegration: {
+      title: `${engTitle} | Safe Era Safety`,
+      caption: `${input.summary.trim()} Watch full module & earn badge: ${origin}/video/${safeId}?utm_source=tiktok`,
+      privacyLevel: input.tiktokPrivacyLevel === 'PUBLIC_TO_EVERYONE' ? 'PUBLIC_TO_EVERYONE' : 'SELF_ONLY',
+      publishStatus: 'Metadata Ready',
+      tiktokPublishId: null,
+      lastError: null,
+      publishedAt: null,
+    },
     contentGeneration: {
       articleTitle,
       articleBody,
@@ -833,6 +849,7 @@ export async function processUploadedVideo(
         YouTube: 0,
         Spotify: 0,
         Facebook: 0,
+        TikTok: 0,
         Telegram: 0,
         Direct: 1,
       },
@@ -851,6 +868,26 @@ export async function processUploadedVideo(
     ],
     createdAt: new Date().toISOString(),
   };
+
+  if (input.publishToTikTok) {
+    const ttRes = await publishVideoToTikTok({
+      videoId: safeId,
+      title: engTitle,
+      caption: input.summary.trim(),
+      videoUrl: storedVideoUrl,
+      videoFilePath: fs.existsSync(diskVideoPath) ? diskVideoPath : undefined,
+      privacyLevel: input.tiktokPrivacyLevel || 'SELF_ONLY',
+    });
+    record.tiktokIntegration = {
+      title: `${engTitle} | Safe Era Safety`,
+      caption: `${input.summary.trim()} Watch full module & earn badge: ${origin}/video/${safeId}?utm_source=tiktok`,
+      privacyLevel: ttRes.privacyLevel,
+      publishStatus: ttRes.success ? 'Published' : 'Failed',
+      tiktokPublishId: ttRes.publishId || null,
+      lastError: ttRes.error || null,
+      publishedAt: ttRes.success ? new Date().toISOString() : null,
+    };
+  }
 
   const next = [record, ...existing.filter((v) => v.videoId !== safeId)];
   writeStoredVideos(next);
@@ -1039,6 +1076,45 @@ export function markYoutubePublished(videoId: string, youtubeVideoId?: string): 
   videos[idx] = v;
   writeStoredVideos(videos);
   return v;
+}
+
+export async function publishExistingVideoToTikTok(
+  videoId: string,
+  privacyLevel: TikTokPrivacyLevel = 'SELF_ONLY',
+  originInput?: string,
+): Promise<{
+  video: VideoAssetRecord;
+  tiktokResult: { success: boolean; publishId?: string; privacyLevel: TikTokPrivacyLevel; error?: string };
+} | null> {
+  const origin = resolveDefaultOrigin(originInput);
+  const videos = readStoredVideos(origin);
+  const idx = videos.findIndex((v) => v.videoId === videoId);
+  if (idx === -1) return null;
+
+  const v = videos[idx];
+  const diskCandidate = path.resolve(VIDEOS_DIR, `${v.videoId}.mp4`);
+  const tiktokResult = await publishVideoToTikTok({
+    videoId: v.videoId,
+    title: v.englishTitle || v.title,
+    caption: v.summary,
+    videoUrl: v.videoUrl,
+    videoFilePath: fs.existsSync(diskCandidate) ? diskCandidate : undefined,
+    privacyLevel,
+  });
+
+  v.tiktokIntegration = {
+    title: `${v.englishTitle || v.title} | Safe Era Safety`,
+    caption: `${v.summary} ${origin}/video/${v.videoId}?utm_source=tiktok`,
+    privacyLevel: tiktokResult.privacyLevel,
+    publishStatus: tiktokResult.success ? 'Published' : 'Failed',
+    tiktokPublishId: tiktokResult.publishId || null,
+    lastError: tiktokResult.error || null,
+    publishedAt: tiktokResult.success ? new Date().toISOString() : null,
+  };
+
+  videos[idx] = v;
+  writeStoredVideos(videos);
+  return { video: v, tiktokResult };
 }
 
 export function deleteVideoAsset(videoId: string): boolean {

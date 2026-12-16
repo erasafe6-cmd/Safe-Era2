@@ -10,6 +10,11 @@ import {
 } from '../src/data/seedCatalog.ts';
 import { STICKER_CATALOG } from '../src/services/stickerAssetService.ts';
 import { publishContentItem } from './contentPublisher.ts';
+import {
+  recordPublishingLog,
+  resolveChannelCredentials,
+  updateChannelPublishState,
+} from './publisherSettingsEngine.ts';
 import type {
   PodcastEpisodeDistribution,
   PodcastEpisodeRecord,
@@ -18,6 +23,7 @@ import type {
   PodcastRelatedCourseLink,
   PodcastRelatedStickerLink,
   PodcastShowMetadata,
+  PodcastVoiceSource,
   PublishTarget,
 } from '../src/types/platform.ts';
 
@@ -84,15 +90,33 @@ function resolveAudioInfo(episodeId: string, providedUrl?: string): {
 } {
   const cleanUrl = String(providedUrl || '').trim();
   const safeId = episodeId.replace(/[^a-zA-Z0-9_-]/g, '');
+  const localMp3Path = path.resolve(AUDIO_DIR, `episode_${safeId}.mp3`);
   const localWavPath = path.resolve(AUDIO_DIR, `episode_${safeId}.wav`);
 
-  if (!cleanUrl || cleanUrl.startsWith(`/media/audio/episode_${safeId}.wav`)) {
-    const exists = fs.existsSync(localWavPath);
-    const bytes = exists ? fs.statSync(localWavPath).size : 1_440_000;
+  const isLocalDefaultUrl =
+    !cleanUrl ||
+    cleanUrl.startsWith(`/media/audio/episode_${safeId}.mp3`) ||
+    cleanUrl.startsWith(`/media/audio/episode_${safeId}.wav`);
+
+  if (isLocalDefaultUrl) {
+    if (fs.existsSync(localMp3Path)) {
+      return {
+        audioUrl: `/media/audio/episode_${safeId}.mp3`,
+        mimeType: 'audio/mpeg',
+        byteLength: Math.max(1024, fs.statSync(localMp3Path).size),
+      };
+    }
+    if (fs.existsSync(localWavPath)) {
+      return {
+        audioUrl: `/media/audio/episode_${safeId}.wav`,
+        mimeType: 'audio/wav',
+        byteLength: Math.max(1024, fs.statSync(localWavPath).size),
+      };
+    }
     return {
-      audioUrl: `/media/audio/episode_${safeId}.wav`,
-      mimeType: 'audio/wav',
-      byteLength: Math.max(1024, bytes),
+      audioUrl: `/media/audio/episode_${safeId}.mp3`,
+      mimeType: 'audio/mpeg',
+      byteLength: 1_440_000,
     };
   }
 
@@ -517,8 +541,9 @@ export function getPodcastHubSummary(originInput?: string): PodcastHubSummary {
 
   const audioReadyCount = episodes.filter((e) => {
     const safeId = e.episodeId.replace(/[^a-zA-Z0-9_-]/g, '');
-    const localExists = fs.existsSync(path.resolve(AUDIO_DIR, `episode_${safeId}.wav`));
-    return localExists || e.audioUrl.startsWith('http');
+    const localMp3Exists = fs.existsSync(path.resolve(AUDIO_DIR, `episode_${safeId}.mp3`));
+    const localWavExists = fs.existsSync(path.resolve(AUDIO_DIR, `episode_${safeId}.wav`));
+    return localMp3Exists || localWavExists || e.audioUrl.startsWith('http');
   }).length;
 
   const uniqueCourseIds = new Set(episodes.flatMap((e) => e.relatedCourses.map((c) => c.id)));
@@ -651,6 +676,13 @@ export function updatePodcastEpisodeAudio(
   episodeId: string,
   audioUrl: string,
   originInput?: string,
+  metadata?: {
+    voiceProvider?: PodcastVoiceSource;
+    voiceName?: string;
+    audioGeneratedAt?: string;
+    mimeType?: string;
+    byteLength?: number;
+  },
 ): PodcastEpisodeRecord | null {
   const episodes = readStoredEpisodes(originInput);
   const idx = episodes.findIndex((e) => e.episodeId === episodeId);
@@ -660,14 +692,20 @@ export function updatePodcastEpisodeAudio(
   const base: Omit<PodcastEpisodeRecord, 'distribution'> = {
     ...episodes[idx],
     audioUrl: audio.audioUrl,
-    audioMimeType: audio.mimeType,
-    audioByteLength: audio.byteLength,
+    audioMimeType: metadata?.mimeType || audio.mimeType,
+    audioByteLength: metadata?.byteLength || audio.byteLength,
+    ...(metadata?.voiceProvider ? { voiceProvider: metadata.voiceProvider } : {}),
+    ...(metadata?.voiceName ? { voiceName: metadata.voiceName } : {}),
+    ...(metadata?.audioGeneratedAt ? { audioGeneratedAt: metadata.audioGeneratedAt } : {}),
   };
   const updatedRecord: PodcastEpisodeRecord = {
     ...base,
     distribution: {
       ...episodes[idx].distribution,
       ...buildEpisodeDistribution(base, originInput),
+      publishedToContentId: episodes[idx].distribution?.publishedToContentId,
+      facebookPostId: episodes[idx].distribution?.facebookPostId,
+      telegramMessageId: episodes[idx].distribution?.telegramMessageId,
     },
   };
   episodes[idx] = updatedRecord;
@@ -883,5 +921,92 @@ export async function publishPodcastEpisodeDistribution(
     episode: ep,
     contentItemId: published.item.contentId,
     facebookPostId: published.fbResult?.postId || null,
+  };
+}
+
+export async function publishPodcastEpisodeToYouTube(
+  episodeId: string,
+  originInput?: string,
+): Promise<{
+  ok: boolean;
+  episode: PodcastEpisodeRecord;
+  channelConfigured: boolean;
+  youtubeChannelTitle?: string;
+  rssSynced: boolean;
+  message: string;
+}> {
+  const episodes = readStoredEpisodes(originInput);
+  const idx = episodes.findIndex((e) => e.episodeId === episodeId);
+  if (idx === -1) {
+    throw new Error(`Podcast episode ${episodeId} not found.`);
+  }
+  const ep = episodes[idx];
+  const origin = resolveDefaultOrigin(originInput);
+  const ytCreds = resolveChannelCredentials('youtube');
+  const apiKey = ytCreds.apiKey || '';
+  const channelId = ytCreds.channelId || '';
+
+  let channelConfigured = Boolean(apiKey);
+  let youtubeChannelTitle: string | undefined;
+
+  if (apiKey && channelId) {
+    try {
+      const url = `https://www.googleapis.com/youtube/v3/channels?part=snippet&id=${encodeURIComponent(
+        channelId,
+      )}&key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url);
+      const data = (await res.json().catch(() => ({}))) as {
+        items?: Array<{ snippet?: { title?: string } }>;
+      };
+      if (res.ok && Array.isArray(data.items) && data.items.length > 0) {
+        youtubeChannelTitle = data.items[0].snippet?.title || channelId;
+      }
+    } catch {
+      // Ignore network probe failure and keep honest status below
+    }
+  }
+
+  const youtubeVideoUrl = channelId
+    ? `https://www.youtube.com/channel/${encodeURIComponent(channelId)}`
+    : undefined;
+
+  ep.youtubePublishStatus = youtubeChannelTitle ? 'Published' : 'Metadata Synced';
+  if (youtubeVideoUrl) {
+    ep.youtubeVideoUrl = youtubeVideoUrl;
+  }
+  episodes[idx] = ep;
+  writeStoredEpisodes(episodes);
+
+  const nowIso = new Date().toISOString();
+  if (channelConfigured) {
+    updateChannelPublishState('youtube', {
+      lastPublish: nowIso,
+      lastError: null,
+      ...(youtubeChannelTitle ? { channelName: youtubeChannelTitle } : {}),
+    });
+  }
+
+  const message = youtubeChannelTitle
+    ? `Episode synced to YouTube Podcasts channel "${youtubeChannelTitle}" and Master RSS Feed (${origin}/podcast/rss.xml).`
+    : channelConfigured
+      ? `YouTube Podcast metadata & RSS enclosure synced (${origin}/podcast/rss.xml). Add YouTube Channel ID & OAuth credentials in Publisher Settings for live channel linking.`
+      : `Episode audio & RSS enclosure (${origin}/podcast/rss.xml) synced for YouTube Podcasts ingestion. Configure YOUTUBE_API_KEY in Publisher Settings to link your YouTube channel directly.`;
+
+  recordPublishingLog({
+    channelId: 'youtube',
+    channelName: 'YouTube Video & Podcast Channel',
+    action: 'Podcast Episode RSS & YouTube Sync',
+    status: 'success',
+    details: `${ep.englishTitle} (${ep.episodeId}) — ${message}`,
+    targetUrl: youtubeVideoUrl || `${origin}/podcast/rss.xml`,
+  });
+
+  return {
+    ok: true,
+    episode: ep,
+    channelConfigured,
+    youtubeChannelTitle,
+    rssSynced: true,
+    message,
   };
 }

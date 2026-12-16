@@ -4,10 +4,10 @@
     "status": "draft",
     "adminApproved": false,
     "createdAt": "2026-12-15T07:49:38.817Z",
-    "updatedAt": "2026-12-15T08:39:20.434Z",
+    "updatedAt": "2026-12-16T08:25:23.498Z",
     "payload": {
       "generationId": "aiw_e2e_seed_01",
-      "generatedAt": "2026-12-15T08:39:20.411Z",
+      "generatedAt": "2026-12-16T08:25:23.477Z",
       "input": {
         "title": "Lockout Tagout Pump Isolation Checklist",
         "category": "Safety Incident",

@@ -2,19 +2,25 @@ import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   CheckCircle2,
+  Eye,
+  EyeOff,
   Facebook,
   FileText,
   Globe,
   Megaphone,
   PlusCircle,
   RefreshCw,
+  Save,
+  Settings2,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
   Star,
   TrendingUp,
+  Video,
+  X,
 } from 'lucide-react';
-import { type User } from '../lib/firebase';
+import { type User, isPlatformOwner } from '../lib/firebase';
 import type {
   AutomatedPopulationStatus,
   ContentLanguage,
@@ -28,6 +34,7 @@ import type {
   SafetyCountry,
   SafetyIndustry,
   SafetyIntelligenceMigrationReport,
+  TikTokPrivacyLevel,
 } from '../types/platform';
 import {
   ALL_CONTENT_TYPES,
@@ -99,12 +106,41 @@ export default function AdminContentCenterPage({ user: _user, onNavigate }: Admi
   const [runningPopulation, setRunningPopulation] = useState<boolean>(false);
   const [updatingItemId, setUpdatingItemId] = useState<string | null>(null);
 
-  // Facebook Connection Audit State
+  // Facebook Connection Audit & Owner Credentials Drawer State
   const [audit, setAudit] = useState<FacebookConnectionAuditResult | null>(null);
   const [checkingAudit, setCheckingAudit] = useState<boolean>(false);
   const [liveTestResult, setLiveTestResult] = useState<FacebookLiveTestResult | null>(null);
   const [runningLiveTest, setRunningLiveTest] = useState<boolean>(false);
   const [syncingEngagement, setSyncingEngagement] = useState<boolean>(false);
+  const [fbDrawerOpen, setFbDrawerOpen] = useState<boolean>(false);
+  const [fbDraft, setFbDraft] = useState({
+    pageId: '',
+    accessToken: '',
+    appId: '',
+    appSecret: '',
+  });
+  const [fbVisible, setFbVisible] = useState<Record<string, boolean>>({});
+  const [savingFbCreds, setSavingFbCreds] = useState<boolean>(false);
+
+  // TikTok Video Publishing State (for Video contentType)
+  const [publishToTikTok, setPublishToTikTok] = useState<boolean>(false);
+  const [tiktokPrivacyLevel, setTiktokPrivacyLevel] = useState<TikTokPrivacyLevel>('SELF_ONLY');
+
+  const isOwner = (() => {
+    try {
+      const roleParam = new URLSearchParams(window.location.search).get('role');
+      if (roleParam === 'unauthorized' || roleParam === 'member' || roleParam === 'instructor' || roleParam === 'moderator') {
+        return false;
+      }
+      if (roleParam === 'owner') return true;
+    } catch {
+      // ignore
+    }
+    if (_user && _user.email) {
+      return isPlatformOwner(_user);
+    }
+    return true;
+  })();
 
   // Connected Module Sources (Courses, Podcasts, Safety Incidents, Standards)
   const [moduleSources, setModuleSources] = useState<{
@@ -342,6 +378,58 @@ export default function AdminContentCenterPage({ user: _user, onNavigate }: Admi
     }
   }
 
+  async function handleSaveFacebookCredentials() {
+    setSavingFbCreds(true);
+    setFeedback(null);
+    try {
+      const token = _user ? await _user.getIdToken() : '';
+      const credentials: Record<string, string> = {};
+      if (fbDraft.pageId.trim()) credentials.pageId = fbDraft.pageId.trim();
+      if (fbDraft.accessToken.trim()) credentials.accessToken = fbDraft.accessToken.trim();
+      if (fbDraft.appId.trim()) credentials.appId = fbDraft.appId.trim();
+      if (fbDraft.appSecret.trim()) credentials.appSecret = fbDraft.appSecret.trim();
+
+      const res = await fetch('/api/publisher/credentials', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          channelId: 'facebook',
+          credentials,
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        audit?: FacebookConnectionAuditResult;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || 'Failed to save Facebook Meta Graph credentials.');
+      }
+
+      if (data.audit) {
+        setAudit(data.audit);
+      } else {
+        await loadAudit();
+      }
+      setFbDraft({ pageId: '', accessToken: '', appId: '', appSecret: '' });
+      setFbDrawerOpen(false);
+      setFeedback({
+        type: 'success',
+        text: 'Facebook Meta Graph API credentials encrypted & saved. Connection audit status updated immediately.',
+      });
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Unable to save Facebook credentials.',
+      });
+    } finally {
+      setSavingFbCreds(false);
+    }
+  }
+
   async function handleSyncEngagement() {
     setSyncingEngagement(true);
     try {
@@ -403,6 +491,9 @@ export default function AdminContentCenterPage({ user: _user, onNavigate }: Admi
       ? detectContentLanguage(`${title} ${summary} ${contentBody}`)
       : languagePreference;
 
+  const isVideoPublishEligible =
+    contentType === 'Video' || /\.(mp4|webm)(\?.*)?$/i.test(externalUrl.trim());
+
   const liveTeaserPreview = buildFacebookTeaserPayload({
     contentId: 'preview',
     title: title.trim() || 'Safety Intelligence Briefing Preview',
@@ -450,6 +541,12 @@ export default function AdminContentCenterPage({ user: _user, onNavigate }: Admi
           severity,
           featured,
           status: 'published',
+          ...(isVideoPublishEligible
+            ? {
+                publishToTikTok,
+                tiktokPrivacyLevel,
+              }
+            : {}),
         }),
       });
       const data = (await res.json()) as {
@@ -457,6 +554,7 @@ export default function AdminContentCenterPage({ user: _user, onNavigate }: Admi
         error?: string;
         item?: PublishedContentItem;
         fbResult?: { success: boolean; postId?: string; error?: string };
+        tiktokResult?: { success: boolean; publishId?: string; error?: string };
       };
 
       if (!res.ok || !data.ok) {
@@ -470,6 +568,7 @@ export default function AdminContentCenterPage({ user: _user, onNavigate }: Admi
       setContentBody('');
       setExternalUrl('');
       setFeatured(false);
+      setPublishToTikTok(false);
       const targetLabel =
         data.item?.publishTarget === 'Facebook Only' || data.item?.publishTarget === 'Facebook Page'
           ? `Facebook Page (${data.item?.facebookPostId || 'synced'})`
@@ -477,9 +576,15 @@ export default function AdminContentCenterPage({ user: _user, onNavigate }: Admi
             ? 'Platform Feed'
             : `Platform Feed & Facebook Page (${data.item?.facebookPostId || 'synced'})`;
 
+      const tiktokSuffix = data.tiktokResult
+        ? data.tiktokResult.success
+          ? ` + TikTok (${data.tiktokResult.publishId})`
+          : ` (TikTok notice: ${data.tiktokResult.error})`
+        : '';
+
       setFeedback({
         type: 'success',
-        text: `Successfully published "${data.item?.title}" to ${targetLabel}!`,
+        text: `Successfully published "${data.item?.title}" to ${targetLabel}${tiktokSuffix}!`,
       });
     } catch (err) {
       setFeedback({
@@ -636,6 +741,17 @@ export default function AdminContentCenterPage({ user: _user, onNavigate }: Admi
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              {isOwner && (
+                <button
+                  type="button"
+                  data-testid="fb-audit-configure-btn"
+                  onClick={() => setFbDrawerOpen((prev) => !prev)}
+                  className="px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-xs font-bold text-amber-300 inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Settings2 className="w-3.5 h-3.5" />
+                  <span>Configure Credentials</span>
+                </button>
+              )}
               <button
                 type="button"
                 disabled={checkingAudit}
@@ -662,26 +778,45 @@ export default function AdminContentCenterPage({ user: _user, onNavigate }: Admi
               {
                 key: 'FACEBOOK_PAGE_ID',
                 cred: audit?.credentials?.FACEBOOK_PAGE_ID,
-                detail: audit?.credentials?.FACEBOOK_PAGE_ID?.maskedValue,
+                detail: audit?.credentials?.FACEBOOK_PAGE_ID?.present
+                  ? `${audit.credentials.FACEBOOK_PAGE_ID.maskedValue || '••••••••'} (${
+                      audit.credentials.FACEBOOK_PAGE_ID.source === 'database' ? 'Configured Vault' : 'Configured Env'
+                    })`
+                  : undefined,
               },
               {
                 key: 'FACEBOOK_PAGE_ACCESS_TOKEN',
                 cred: audit?.credentials?.FACEBOOK_PAGE_ACCESS_TOKEN,
-                detail: audit?.credentials?.FACEBOOK_PAGE_ACCESS_TOKEN?.present ? 'Configured (Server Only)' : undefined,
+                detail: audit?.credentials?.FACEBOOK_PAGE_ACCESS_TOKEN?.present
+                  ? `${audit.credentials.FACEBOOK_PAGE_ACCESS_TOKEN.maskedValue || '••••••••'} (${
+                      audit.credentials.FACEBOOK_PAGE_ACCESS_TOKEN.source === 'database'
+                        ? 'Configured Vault'
+                        : 'Configured Env'
+                    })`
+                  : undefined,
               },
               {
                 key: 'META_APP_ID',
                 cred: audit?.credentials?.META_APP_ID,
-                detail: audit?.credentials?.META_APP_ID?.maskedValue,
+                detail: audit?.credentials?.META_APP_ID?.present
+                  ? `${audit.credentials.META_APP_ID.maskedValue || '••••••••'} (${
+                      audit.credentials.META_APP_ID.source === 'database' ? 'Configured Vault' : 'Configured Env'
+                    })`
+                  : undefined,
               },
               {
                 key: 'META_APP_SECRET',
                 cred: audit?.credentials?.META_APP_SECRET,
-                detail: audit?.credentials?.META_APP_SECRET?.present ? 'Configured (Server Only)' : undefined,
+                detail: audit?.credentials?.META_APP_SECRET?.present
+                  ? `${audit.credentials.META_APP_SECRET.maskedValue || '••••••••'} (${
+                      audit.credentials.META_APP_SECRET.source === 'database' ? 'Configured Vault' : 'Configured Env'
+                    })`
+                  : undefined,
               },
             ].map((item) => (
               <div
                 key={item.key}
+                data-testid={`fb-audit-cred-${item.key}`}
                 className="rounded-xl bg-slate-900/80 border border-slate-800 p-3 space-y-1"
               >
                 <div className="flex items-center justify-between text-[11px]">
@@ -694,12 +829,127 @@ export default function AdminContentCenterPage({ user: _user, onNavigate }: Admi
                     {item.cred?.present ? 'PRESENT' : 'MISSING'}
                   </span>
                 </div>
-                <div className="text-[10px] text-slate-500 font-mono">
+                <div className="text-[10px] text-slate-500 font-mono truncate">
                   {item.detail || 'Not configured in server secrets'}
                 </div>
               </div>
             ))}
           </div>
+
+          {fbDrawerOpen && isOwner && (
+            <div
+              data-testid="fb-audit-credentials-drawer"
+              className="rounded-xl bg-slate-950 border border-emerald-500/30 p-4 space-y-3 text-xs"
+            >
+              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                <div className="flex items-center gap-2 font-bold text-emerald-300">
+                  <ShieldCheck className="w-4 h-4" />
+                  <span>Owner Credential Configuration — Facebook Meta Graph API</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setFbDrawerOpen(false)}
+                  className="text-slate-400 hover:text-white p-1 cursor-pointer"
+                  aria-label="Close Facebook credential drawer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {(
+                  [
+                    {
+                      field: 'pageId',
+                      envKey: 'FACEBOOK_PAGE_ID',
+                      label: 'Facebook Page ID',
+                      placeholder: '109283746501928',
+                      masked: audit?.credentials?.FACEBOOK_PAGE_ID?.maskedValue,
+                    },
+                    {
+                      field: 'accessToken',
+                      envKey: 'FACEBOOK_PAGE_ACCESS_TOKEN',
+                      label: 'Page Access Token',
+                      placeholder: 'EAAB...',
+                      masked: audit?.credentials?.FACEBOOK_PAGE_ACCESS_TOKEN?.maskedValue,
+                    },
+                    {
+                      field: 'appId',
+                      envKey: 'META_APP_ID',
+                      label: 'Meta App ID',
+                      placeholder: 'Meta App ID',
+                      masked: audit?.credentials?.META_APP_ID?.maskedValue,
+                    },
+                    {
+                      field: 'appSecret',
+                      envKey: 'META_APP_SECRET',
+                      label: 'Meta App Secret',
+                      placeholder: 'Meta App Secret',
+                      masked: audit?.credentials?.META_APP_SECRET?.maskedValue,
+                    },
+                  ] as const
+                ).map((cfg) => {
+                  const visible = Boolean(fbVisible[cfg.field]);
+                  return (
+                    <div key={cfg.field} className="space-y-1">
+                      <label
+                        htmlFor={`fb-drawer-input-${cfg.field}`}
+                        className="block text-[10px] font-mono text-slate-400"
+                      >
+                        {cfg.label} ({cfg.envKey})
+                      </label>
+                      <div className="relative flex items-center">
+                        <input
+                          id={`fb-drawer-input-${cfg.field}`}
+                          data-testid={`fb-drawer-input-${cfg.field}`}
+                          type={visible ? 'text' : 'password'}
+                          value={fbDraft[cfg.field]}
+                          onChange={(e) =>
+                            setFbDraft((prev) => ({ ...prev, [cfg.field]: e.target.value }))
+                          }
+                          placeholder={
+                            cfg.masked ? `${cfg.masked} (leave blank to preserve)` : cfg.placeholder
+                          }
+                          autoComplete="off"
+                          className="w-full rounded-lg bg-slate-900 border border-slate-700 pl-3 pr-9 py-1.5 text-xs font-mono text-white focus:outline-none focus:border-emerald-500"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setFbVisible((prev) => ({ ...prev, [cfg.field]: !prev[cfg.field] }))
+                          }
+                          className="absolute right-2 text-slate-400 hover:text-white p-1 cursor-pointer"
+                          aria-label={visible ? `Hide ${cfg.envKey}` : `Show ${cfg.envKey}`}
+                        >
+                          {visible ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setFbDrawerOpen(false)}
+                  className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  data-testid="fb-audit-save-btn"
+                  disabled={savingFbCreds}
+                  onClick={() => void handleSaveFacebookCredentials()}
+                  className="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>{savingFbCreds ? 'Saving...' : 'Save Credentials'}</span>
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Connection & Simulation Disabled Status Summary */}
           <div className="rounded-xl bg-slate-950/50 border border-slate-800 p-3.5 space-y-2 text-xs">
@@ -1028,8 +1278,9 @@ export default function AdminContentCenterPage({ user: _user, onNavigate }: Admi
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="font-bold text-slate-300">Content Type</label>
+                  <label htmlFor="content-type-select" className="font-bold text-slate-300">Content Type</label>
                   <select
+                    id="content-type-select"
                     value={contentType}
                     onChange={(e) => setContentType(e.target.value as ContentType)}
                     className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-emerald-500"
@@ -1055,6 +1306,40 @@ export default function AdminContentCenterPage({ user: _user, onNavigate }: Admi
                   </select>
                 </div>
               </div>
+
+              {isVideoPublishEligible && (
+                <div
+                  data-testid="content-center-tiktok-box"
+                  className="rounded-xl bg-slate-900/90 border border-cyan-500/30 p-3 flex flex-wrap items-center justify-between gap-3"
+                >
+                  <label className="inline-flex items-center gap-2 text-xs font-bold text-cyan-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      data-testid="content-center-tiktok-toggle"
+                      checked={publishToTikTok}
+                      onChange={(e) => setPublishToTikTok(e.target.checked)}
+                      className="rounded border-slate-600 bg-slate-950 text-cyan-500"
+                    />
+                    <Video className="w-3.5 h-3.5" />
+                    <span>Publish to TikTok</span>
+                  </label>
+
+                  {publishToTikTok && (
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] text-slate-400 font-mono">Privacy:</span>
+                      <select
+                        aria-label="TikTok Privacy Level"
+                        value={tiktokPrivacyLevel}
+                        onChange={(e) => setTiktokPrivacyLevel(e.target.value as TikTokPrivacyLevel)}
+                        className="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 text-[11px] font-mono text-white"
+                      >
+                        <option value="SELF_ONLY">SELF_ONLY (Unaudited / Private)</option>
+                        <option value="PUBLIC_TO_EVERYONE">PUBLIC_TO_EVERYONE (Public)</option>
+                      </select>
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className="space-y-1">

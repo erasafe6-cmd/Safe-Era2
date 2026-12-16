@@ -4,10 +4,12 @@ import { test, expect } from '@playwright/test';
 
 const PODCAST_STORE_FILE = path.resolve(process.cwd(), 'data/content/podcast_episodes.json');
 const CACHE_FILE = path.resolve(process.cwd(), 'data/content/content_cache.json');
+const LOGS_FILE = path.resolve(process.cwd(), 'data/content/publisher_logs.json');
 
 test.describe('Phase 8.7A — Podcast Hub & RSS Distribution System', () => {
   let podcastBackup: string | null = null;
   let cacheBackup: string | null = null;
+  let logsBackup: string | null = null;
 
   test.beforeAll(() => {
     if (fs.existsSync(PODCAST_STORE_FILE)) {
@@ -15,6 +17,9 @@ test.describe('Phase 8.7A — Podcast Hub & RSS Distribution System', () => {
     }
     if (fs.existsSync(CACHE_FILE)) {
       cacheBackup = fs.readFileSync(CACHE_FILE, 'utf8');
+    }
+    if (fs.existsSync(LOGS_FILE)) {
+      logsBackup = fs.readFileSync(LOGS_FILE, 'utf8');
     }
   });
 
@@ -24,6 +29,9 @@ test.describe('Phase 8.7A — Podcast Hub & RSS Distribution System', () => {
     }
     if (cacheBackup !== null) {
       fs.writeFileSync(CACHE_FILE, cacheBackup, 'utf8');
+    }
+    if (logsBackup !== null) {
+      fs.writeFileSync(LOGS_FILE, logsBackup, 'utf8');
     }
   });
 
@@ -116,6 +124,20 @@ test.describe('Phase 8.7A — Podcast Hub & RSS Distribution System', () => {
     await expect(page.getByTestId('admin-podcast-kpis')).toBeVisible();
     await expect(page.getByTestId('admin-podcast-create-form')).toBeVisible();
 
+    // Verify Voice Source selector & Owner ElevenLabs toggle
+    const voiceSelector = page.getByTestId('podcast-voice-source-selector');
+    await expect(voiceSelector).toBeVisible();
+    await expect(page.getByTestId('voice-source-option-elevenlabs')).toContainText('My Cloned Voice (ElevenLabs)');
+    await expect(page.getByTestId('voice-source-option-gemini')).toContainText(
+      'Studio Human AI Voice (Free Gemini Audio)',
+    );
+    await page.getByTestId('voice-source-option-elevenlabs').click();
+    await page.getByTestId('voice-source-option-gemini').click();
+
+    await page.getByTestId('podcast-studio-elevenlabs-toggle').click();
+    await expect(page.getByTestId('podcast-studio-elevenlabs-drawer')).toBeVisible();
+    await page.getByTestId('podcast-studio-elevenlabs-toggle').click();
+
     await page.locator('#ep-title-input').fill('سلامة السقالات والعمل على المرتفعات');
     await page.locator('#ep-en-title-input').fill('Scaffolding Inspection & Fall Arrest Controls');
     await page.locator('#ep-summary-input').fill(
@@ -136,6 +158,20 @@ test.describe('Phase 8.7A — Podcast Hub & RSS Distribution System', () => {
 
     const inspector = page.getByTestId('admin-podcast-distribution-inspector');
     await expect(inspector).toContainText(newEpisodeId);
+    await expect(page.getByTestId('podcast-audio-studio-bar')).toBeVisible();
+    await expect(page.getByTestId('generate-episode-audio-btn')).toBeVisible();
+    await expect(page.getByTestId('download-episode-mp3-btn')).toBeVisible();
+    await expect(page.getByTestId('inspector-rss-sync-link')).toBeVisible();
+    await expect(page.getByTestId('publish-episode-youtube-btn')).toBeVisible();
+
+    // Sync episode to YouTube Podcasts + RSS
+    const ytPromise = page.waitForResponse(
+      (r) => r.url().includes(`/api/podcasts/episodes/${newEpisodeId}/publish-youtube`) && r.request().method() === 'POST',
+    );
+    await page.getByTestId('publish-episode-youtube-btn').click();
+    const ytRes = await ytPromise;
+    expect(ytRes.status()).toBe(200);
+
     await expect(inspector).toContainText(/1\. Article Summary/i);
     await expect(inspector).toContainText(/2\. Facebook Teaser/i);
     await expect(inspector).toContainText(/3\. Telegram Post/i);

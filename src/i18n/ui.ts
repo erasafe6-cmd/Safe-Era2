@@ -176,6 +176,8 @@ export const UI_STRINGS: Record<AppLang, {
     brand: string;
     payments: string;
     verifyLink: string;
+    privacyLink: string;
+    termsLink: string;
   };
 }> = {
   ar: {
@@ -411,6 +413,8 @@ export const UI_STRINGS: Record<AppLang, {
       brand: 'Safe Era — منصة السلامة والصحة المهنية في مصر والوطن العربي',
       payments: 'الدفع المعتمد: إنستا باي (InstaPay) · المحافظ الإلكترونية (كاش)',
       verifyLink: 'بوابة التحقق للشركات والأفراد',
+      privacyLink: 'سياسة الخصوصية',
+      termsLink: 'شروط الخدمة',
     },
   },
   en: {
@@ -646,6 +650,8 @@ export const UI_STRINGS: Record<AppLang, {
       brand: 'Safe Era — Occupational Safety & Health Academy & Registry',
       payments: 'Accepted Payments: InstaPay · Mobile Wallets',
       verifyLink: 'Employer & Member Verification Portal',
+      privacyLink: 'Privacy Policy',
+      termsLink: 'Terms of Service',
     },
   },
   fr: {
@@ -881,6 +887,8 @@ export const UI_STRINGS: Record<AppLang, {
       brand: 'Safe Era — Académie et Registre de Santé & Sécurité au Travail',
       payments: 'Paiements Acceptés : InstaPay · Portefeuilles Mobiles',
       verifyLink: 'Portail de Vérification Entreprises & Membres',
+      privacyLink: 'Politique de confidentialité',
+      termsLink: "Conditions d'utilisation",
     },
   },
 };

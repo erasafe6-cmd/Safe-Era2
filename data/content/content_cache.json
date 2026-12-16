@@ -1,5 +1,650 @@
 [
   {
+    "contentId": "auto_a641e0cac98fdf90",
+    "title": "Landlord sentenced after failing to carry out annual gas safety checks",
+    "contentType": "Safety Lessons Learned",
+    "publishTarget": "Platform Feed",
+    "language": "en",
+    "summary": "Landlord given suspended sentence for failing to have gas appliances checked at Burnley property Gas safety is a basic legal requirement for landlords Failure to act put lives of those living at property at risk A landlord in Burn...",
+    "contentBody": "Official Source: UK Health & Safety Executive (HSE) (hse.gov.uk)\n\nEducational Summary:\nLandlord given suspended sentence for failing to have gas appliances checked at Burnley property Gas safety is a basic legal requirement for landlords Failure to act put lives of those living at property at risk A landlord in Burnley has been given a suspended prison sentence after she failed to ensure safety checks on gas […]\n\nSafe Era extracts non-graphic preventive lessons and regulatory controls from verified public releases so HSE professionals across Egypt, the Gulf, and global operations can apply proactive controls on site.",
+    "bannerTheme": "emerald",
+    "externalUrl": "https://press.hse.gov.uk/2026/12/15/landlord-sentenced-after-failing-to-carry-out-annual-gas-safety-checks/",
+    "status": "published",
+    "facebookPosted": false,
+    "facebookEngagement": {
+      "shares": 0,
+      "reactions": 0,
+      "comments": 0,
+      "clicks": 0,
+      "reach": 0
+    },
+    "platformViews": 3,
+    "platformClicks": 0,
+    "funnelMetrics": {
+      "readMoreClicks": 0,
+      "pageVisits": 3,
+      "completionCount": 2,
+      "courseEnrollments": 0,
+      "podcastPlays": 0,
+      "jobClicks": 0
+    },
+    "authorEmail": "safety-intelligence@safe-era.com",
+    "createdAt": "2026-12-15T10:14:31.000Z",
+    "publishedAt": "2026-12-15T10:14:31.000Z",
+    "country": "Global",
+    "industry": "Oil & Gas",
+    "incidentType": "Industrial Plants",
+    "severity": "Moderate",
+    "featured": false,
+    "reviewStatus": "Approved",
+    "autoIngested": true,
+    "sourceHash": "a641e0cac98fdf90",
+    "incidentDetails": {
+      "whatHappened": "Landlord given suspended sentence for failing to have gas appliances checked at Burnley property Gas safety is a basic legal requirement for landlords Failure to act put lives of those living at property at risk A landlord in Burn...",
+      "location": "Global / UK Health & Safety Executive (HSE)",
+      "industry": "Oil & Gas",
+      "incidentCategory": "Safety Lessons Learned",
+      "incidentType": "Industrial Plants",
+      "potentialCauses": [
+        "Gaps in pre-task Job Safety Analysis (JSA) verification prior to work authorization",
+        "Insufficient verification of engineering and administrative controls at site boundary"
+      ],
+      "contributingFactors": [
+        "Subcontractor onboarding alignment and toolbox briefing consistency",
+        "Environmental and operational tempo pressures during peak activity windows"
+      ],
+      "lessonsLearned": [
+        "Verify physical and procedural barriers before authorizing high-risk tasks",
+        "Embed daily supervisor safety walkdowns with documented close-out verification"
+      ],
+      "recommendedControls": [
+        "Mandate Permit-to-Work (PTW) hold points and independent pre-start inspections",
+        "Reinforce hierarchy of controls (Elimination & Engineering Controls) over PPE alone"
+      ],
+      "relatedSafetyTopics": [
+        "Oil & Gas",
+        "Industrial Plants",
+        "Safety Lessons Learned",
+        "Preventive Controls"
+      ]
+    },
+    "educationalLayer": {
+      "educationalSummary": "Safe Era Educational Digest: Landlord given suspended sentence for failing to have gas appliances checked at Burnley property Gas safety is a basic legal requirement for landlords Failure to act put lives of those living at property at risk A landlord in Burn... This briefing translates field findings into actionable risk prevention controls for HSE teams across Global.",
+      "rootCauseInsights": [
+        "Gaps in pre-task Job Safety Analysis (JSA) verification prior to work authorization",
+        "Insufficient verification of engineering and administrative controls at site boundary"
+      ],
+      "preventiveActions": [
+        "Mandate Permit-to-Work (PTW) hold points and independent pre-start inspections",
+        "Reinforce hierarchy of controls (Elimination & Engineering Controls) over PPE alone"
+      ],
+      "trainingRecommendations": [
+        "Complete verified competency module linked to Oil & Gas hazard controls",
+        "Conduct targeted 15-minute crew toolbox talk covering lessons learned and stop-work authority"
+      ]
+    },
+    "knowledgeEnrichment": {
+      "linkedCourses": [
+        {
+          "id": "ac-1",
+          "title": "دبلوم تطبيقات السلامة المهنية المتقدمة OSHA & ISO 45001",
+          "route": "/#catalog"
+        },
+        {
+          "id": "ac-3",
+          "title": "تقييم المخاطر الكيميائية ومناولة المواد الخطرة HAZMAT & COSHH",
+          "route": "/#catalog"
+        },
+        {
+          "id": "pp-1",
+          "title": "الحلقة المعمقة ١: نظام تصاريح العمل PTW وعزل الطاقة LOTO",
+          "route": "/#catalog"
+        }
+      ],
+      "linkedStickers": [
+        {
+          "key": "iso-45001-internal-auditor",
+          "code": "ISO-45",
+          "name": "ISO 45001 Internal Auditor"
+        },
+        {
+          "key": "chemical-safety",
+          "code": "CHM-01",
+          "name": "Chemical Safety"
+        },
+        {
+          "key": "electrical-safety",
+          "code": "ES-01",
+          "name": "Electrical Safety"
+        }
+      ],
+      "helmetCompetencies": [
+        "ISO 45001 Auditing & Site HSE Governance",
+        "HAZMAT Containment & Environmental Risk Control",
+        "Permit-to-Work & Zero-Energy LOTO Isolation"
+      ],
+      "recommendedLearningPaths": [
+        "Certified Safety Lead & ISO 45001 Auditor Track",
+        "Chemical & Environmental Process Safety Track",
+        "Industrial Plant & Energy Isolation Track"
+      ],
+      "careerPaths": [
+        "Permit-to-Work Coordinator",
+        "Process Safety Engineer",
+        "Corporate HSE Director"
+      ]
+    },
+    "sourceMeta": {
+      "authorityCategory": "Occupational Safety Agencies",
+      "sourceName": "UK Health & Safety Executive (HSE)",
+      "validationStatus": "Verified",
+      "qualityScore": 99,
+      "nonGraphicCompliant": true
+    },
+    "facebookTeaser": {
+      "mode": "teaser",
+      "language": "en",
+      "headline": "Safety Briefing: Landlord sentenced after failing to carry out annual gas safety checks",
+      "headlineAr": "ملخص توعوي لحادث سلامة: Landlord sentenced after failing to carry out annual gas safety checks",
+      "summary": "Landlord given suspended sentence for failing to have gas appliances checked at Burnley property Gas safety is a basic legal requirement for landlords Failure to act put lives of those living at property at risk A landlo",
+      "summaryAr": "Landlord given suspended sentence for failing to have gas appliances checked at Burnley property Gas safety is a basic legal requirement for landlords Failure to act put lives of those living at property at risk A landlo",
+      "keyTakeaway": "Non-graphic executive digest focused on root causes and preventive controls on Safe Era.",
+      "curiosityTrigger": "Investigation identified key contributing factors and preventive engineering controls.",
+      "ctaLabel": "Read Full Investigation",
+      "ctaLabelAr": "اقرأ التحليل والدروس المستفادة",
+      "hashtags": [
+        "#SafetyLessons",
+        "#RootCauseAnalysis",
+        "#ZeroIncidents",
+        "#SafeEra"
+      ],
+      "canonicalUrl": "https://safe-era.com/news/auto_a641e0cac98fdf90",
+      "trackingUrl": "https://safe-era.com/news/auto_a641e0cac98fdf90?utm_source=facebook&utm_medium=social&utm_campaign=safety_lessons_learned&utm_content=auto_a641e0cac98fdf90",
+      "utm": {
+        "source": "facebook",
+        "medium": "social",
+        "campaign": "safety_lessons_learned",
+        "content": "auto_a641e0cac98fdf90"
+      }
+    },
+    "facebookPublishingMode": "teaser"
+  },
+  {
+    "contentId": "auto_cb91641c5b58ff25",
+    "title": "HSE publishes final Opinion on restricting PFAS in firefighting foams",
+    "contentType": "Fire Incidents",
+    "publishTarget": "Platform Feed",
+    "language": "en",
+    "summary": "HSE’s final Opinion proposes restricting the use and market of firefighting foams that contain PFAS (per- and polyfluoroalkyl substances) Transition periods would differ by sector. Sectors with longer transition periods would need...",
+    "contentBody": "Official Source: UK Health & Safety Executive (HSE) (hse.gov.uk)\n\nEducational Summary:\nHSE’s final Opinion proposes restricting the use and market of firefighting foams that contain PFAS (per- and polyfluoroalkyl substances) Transition periods would differ by sector. Sectors with longer transition periods would need to manage risks from use and keep a management plan The government will now consider the proposals before making any decision on restrictions […]\n\nSafe Era extracts non-graphic preventive lessons and regulatory controls from verified public releases so HSE professionals across Egypt, the Gulf, and global operations can apply proactive controls on site.",
+    "bannerTheme": "emerald",
+    "externalUrl": "https://press.hse.gov.uk/2026/12/08/hse-publishes-final-opinion-on-restricting-pfas-in-firefighting-foams/",
+    "status": "published",
+    "facebookPosted": false,
+    "facebookEngagement": {
+      "shares": 0,
+      "reactions": 0,
+      "comments": 0,
+      "clicks": 0,
+      "reach": 0
+    },
+    "platformViews": 1,
+    "platformClicks": 0,
+    "funnelMetrics": {
+      "readMoreClicks": 0,
+      "pageVisits": 1,
+      "completionCount": 0,
+      "courseEnrollments": 0,
+      "podcastPlays": 0,
+      "jobClicks": 0
+    },
+    "authorEmail": "safety-intelligence@safe-era.com",
+    "createdAt": "2026-12-08T10:28:34.000Z",
+    "publishedAt": "2026-12-08T10:28:34.000Z",
+    "country": "Global",
+    "industry": "Public Safety",
+    "incidentType": "Public Safety Events",
+    "severity": "Moderate",
+    "featured": false,
+    "reviewStatus": "Approved",
+    "autoIngested": true,
+    "sourceHash": "cb91641c5b58ff25",
+    "incidentDetails": {
+      "whatHappened": "HSE’s final Opinion proposes restricting the use and market of firefighting foams that contain PFAS (per- and polyfluoroalkyl substances) Transition periods would differ by sector. Sectors with longer transition periods would need...",
+      "location": "Global / UK Health & Safety Executive (HSE)",
+      "industry": "Public Safety",
+      "incidentCategory": "Fire Incidents",
+      "incidentType": "Public Safety Events",
+      "potentialCauses": [
+        "Gaps in pre-task Job Safety Analysis (JSA) verification prior to work authorization",
+        "Insufficient verification of engineering and administrative controls at site boundary"
+      ],
+      "contributingFactors": [
+        "Subcontractor onboarding alignment and toolbox briefing consistency",
+        "Environmental and operational tempo pressures during peak activity windows"
+      ],
+      "lessonsLearned": [
+        "Verify physical and procedural barriers before authorizing high-risk tasks",
+        "Embed daily supervisor safety walkdowns with documented close-out verification"
+      ],
+      "recommendedControls": [
+        "Mandate Permit-to-Work (PTW) hold points and independent pre-start inspections",
+        "Reinforce hierarchy of controls (Elimination & Engineering Controls) over PPE alone"
+      ],
+      "relatedSafetyTopics": [
+        "Public Safety",
+        "Public Safety Events",
+        "Fire Incidents",
+        "Fire Prevention",
+        "Preventive Controls"
+      ]
+    },
+    "educationalLayer": {
+      "educationalSummary": "Safe Era Educational Digest: HSE’s final Opinion proposes restricting the use and market of firefighting foams that contain PFAS (per- and polyfluoroalkyl substances) Transition periods would differ by sector. Sectors with longer transition periods would need... This briefing translates field findings into actionable risk prevention controls for HSE teams across Global.",
+      "rootCauseInsights": [
+        "Gaps in pre-task Job Safety Analysis (JSA) verification prior to work authorization",
+        "Insufficient verification of engineering and administrative controls at site boundary"
+      ],
+      "preventiveActions": [
+        "Mandate Permit-to-Work (PTW) hold points and independent pre-start inspections",
+        "Reinforce hierarchy of controls (Elimination & Engineering Controls) over PPE alone"
+      ],
+      "trainingRecommendations": [
+        "Complete verified competency module linked to Public Safety hazard controls",
+        "Conduct targeted 15-minute crew toolbox talk covering lessons learned and stop-work authority"
+      ]
+    },
+    "knowledgeEnrichment": {
+      "linkedCourses": [
+        {
+          "id": "ac-2",
+          "title": "هندسة الوقاية من الحرائق وخطط الطوارئ والإخلاء الصناعي",
+          "route": "/#catalog"
+        },
+        {
+          "id": "fp-2",
+          "title": "الحلقة ٢: تحليل المخاطر الميداني JSA & HIRA من الصفر",
+          "route": "/#catalog"
+        }
+      ],
+      "linkedStickers": [
+        {
+          "key": "fire-safety",
+          "code": "FS-01",
+          "name": "Fire Safety"
+        },
+        {
+          "key": "lifting-operations",
+          "code": "LO-01",
+          "name": "Lifting Operations"
+        }
+      ],
+      "helmetCompetencies": [
+        "Industrial Fire Prevention & Emergency Response",
+        "Field HIRA / JSA & Rigging Control Planning"
+      ],
+      "recommendedLearningPaths": [
+        "Fire Protection & Emergency Readiness Specialist",
+        "Safe Era Field Risk Assessment Core Track"
+      ],
+      "careerPaths": [
+        "Public Venue Emergency Coordinator",
+        "Civil Fire Readiness Specialist",
+        "Public Safety Advisor"
+      ]
+    },
+    "sourceMeta": {
+      "authorityCategory": "Occupational Safety Agencies",
+      "sourceName": "UK Health & Safety Executive (HSE)",
+      "validationStatus": "Verified",
+      "qualityScore": 99,
+      "nonGraphicCompliant": true
+    },
+    "facebookTeaser": {
+      "mode": "teaser",
+      "language": "en",
+      "headline": "Safety Briefing: HSE publishes final Opinion on restricting PFAS in firefighting foams",
+      "headlineAr": "ملخص توعوي لحادث سلامة: HSE publishes final Opinion on restricting PFAS in firefighting foams",
+      "summary": "HSE’s final Opinion proposes restricting the use and market of firefighting foams that contain PFAS (per- and polyfluoroalkyl substances) Transition periods would differ by sector. Sectors with longer transition periods ",
+      "summaryAr": "HSE’s final Opinion proposes restricting the use and market of firefighting foams that contain PFAS (per- and polyfluoroalkyl substances) Transition periods would differ by sector. Sectors with longer transition periods ",
+      "keyTakeaway": "Non-graphic executive digest focused on root causes and preventive controls on Safe Era.",
+      "curiosityTrigger": "Investigation identified key contributing factors and preventive engineering controls.",
+      "ctaLabel": "Read Full Investigation",
+      "ctaLabelAr": "اقرأ التحليل والدروس المستفادة",
+      "hashtags": [
+        "#SafetyLessons",
+        "#RootCauseAnalysis",
+        "#ZeroIncidents",
+        "#SafeEra"
+      ],
+      "canonicalUrl": "https://safe-era.com/news/auto_cb91641c5b58ff25",
+      "trackingUrl": "https://safe-era.com/news/auto_cb91641c5b58ff25?utm_source=facebook&utm_medium=social&utm_campaign=fire_incidents&utm_content=auto_cb91641c5b58ff25",
+      "utm": {
+        "source": "facebook",
+        "medium": "social",
+        "campaign": "fire_incidents",
+        "content": "auto_cb91641c5b58ff25"
+      }
+    },
+    "facebookPublishingMode": "teaser"
+  },
+  {
+    "contentId": "std_hse_wah_guidance_ref",
+    "title": "HSE Guidance on Working at Height Hierarchy & Fragile Roof Controls",
+    "contentType": "Safety Lessons Learned",
+    "publishTarget": "Platform Feed",
+    "language": "en",
+    "summary": "Official HSE working-at-height regulatory lessons highlighting the hierarchy of avoidance, collective edge protection, and fragile surface crawl boards.",
+    "contentBody": "Authoritative Reference: UK Health & Safety Executive (HSE)\n\nOfficial HSE working-at-height regulatory lessons highlighting the hierarchy of avoidance, collective edge protection, and fragile surface crawl boards.\n\nPublished to the Safe Era Global Safety Intelligence Center with full engineering controls, Safe Era course mapping, and Safety Sticker competency paths.",
+    "bannerTheme": "emerald",
+    "externalUrl": "https://www.hse.gov.uk/work-at-height/",
+    "status": "published",
+    "facebookPosted": false,
+    "facebookEngagement": {
+      "shares": 0,
+      "reactions": 0,
+      "comments": 0,
+      "clicks": 0,
+      "reach": 0
+    },
+    "platformViews": 12,
+    "platformClicks": 4,
+    "funnelMetrics": {
+      "readMoreClicks": 4,
+      "pageVisits": 12,
+      "completionCount": 9,
+      "courseEnrollments": 2,
+      "podcastPlays": 0,
+      "jobClicks": 0
+    },
+    "authorEmail": "safety-intelligence@safe-era.com",
+    "createdAt": "2026-12-16T08:07:23.003Z",
+    "publishedAt": "2026-12-16T08:07:23.003Z",
+    "country": "Global",
+    "industry": "Construction",
+    "incidentType": "Construction Sites",
+    "severity": "High",
+    "featured": false,
+    "reviewStatus": "Approved",
+    "autoIngested": true,
+    "sourceHash": "9c33244551254918",
+    "incidentDetails": {
+      "whatHappened": "Official HSE working-at-height regulatory lessons highlighting the hierarchy of avoidance, collective edge protection, and fragile surface crawl boards.",
+      "location": "Global · UK Health & Safety Executive (HSE)",
+      "industry": "Construction",
+      "incidentCategory": "Safety Lessons Learned",
+      "incidentType": "Construction Sites",
+      "potentialCauses": [
+        "Selecting personal fall arrest before evaluating collective edge guardrails or MEWPs",
+        "Unmarked fragile roof sheets traversed without load-spreading staging boards"
+      ],
+      "contributingFactors": [
+        "Short-duration maintenance work bypassing formal Work-at-Height permits",
+        "Weathered roof skylights masked by surface dust"
+      ],
+      "lessonsLearned": [
+        "Avoid work at height where ground-level assembly or extendable tooling is viable",
+        "Collective passive protection (scaffolds, edge rails, nets) consistently outperforms harness-only controls"
+      ],
+      "recommendedControls": [
+        "Mandate fragile-surface signage, physical barriers, and crawl-board permits",
+        "Inspect guardrail toe-boards and scaffold tie-ins before every shift handover"
+      ],
+      "relatedSafetyTopics": [
+        "Working at Height",
+        "Fall Prevention",
+        "Scaffold Safety",
+        "HSE Guidance"
+      ]
+    },
+    "educationalLayer": {
+      "educationalSummary": "Safe Era Educational Digest: Official HSE working-at-height regulatory lessons highlighting the hierarchy of avoidance, collective edge protection, and fragile surface crawl boards. This briefing translates field findings into actionable risk prevention controls for HSE teams across Global.",
+      "rootCauseInsights": [
+        "Selecting personal fall arrest before evaluating collective edge guardrails or MEWPs",
+        "Unmarked fragile roof sheets traversed without load-spreading staging boards"
+      ],
+      "preventiveActions": [
+        "Mandate fragile-surface signage, physical barriers, and crawl-board permits",
+        "Inspect guardrail toe-boards and scaffold tie-ins before every shift handover"
+      ],
+      "trainingRecommendations": [
+        "Complete verified competency module linked to Construction hazard controls",
+        "Conduct targeted 15-minute crew toolbox talk covering lessons learned and stop-work authority"
+      ]
+    },
+    "knowledgeEnrichment": {
+      "linkedCourses": [
+        {
+          "id": "ac-1",
+          "title": "دبلوم تطبيقات السلامة المهنية المتقدمة OSHA & ISO 45001",
+          "route": "/#catalog"
+        },
+        {
+          "id": "fp-3",
+          "title": "الحلقة ٣: العمل على المرتفعات وفحص السقالات بأمان",
+          "route": "/#catalog"
+        }
+      ],
+      "linkedStickers": [
+        {
+          "key": "iso-45001-internal-auditor",
+          "code": "ISO-45",
+          "name": "ISO 45001 Internal Auditor"
+        },
+        {
+          "key": "working-at-height",
+          "code": "WAH-01",
+          "name": "Working At Height"
+        }
+      ],
+      "helmetCompetencies": [
+        "ISO 45001 Auditing & Site HSE Governance",
+        "Fall Protection & Elevated Work Inspection"
+      ],
+      "recommendedLearningPaths": [
+        "Certified Safety Lead & ISO 45001 Auditor Track",
+        "Construction & Heavy Operations Field Safety Track"
+      ],
+      "careerPaths": [
+        "Site HSE Officer",
+        "Rigging & Working-at-Height Supervisor",
+        "EPC HSE Manager"
+      ]
+    },
+    "sourceMeta": {
+      "authorityCategory": "Occupational Safety Agencies",
+      "sourceName": "UK Health & Safety Executive (HSE)",
+      "validationStatus": "Verified",
+      "qualityScore": 99,
+      "nonGraphicCompliant": true
+    },
+    "facebookTeaser": {
+      "mode": "teaser",
+      "language": "en",
+      "headline": "Safety Briefing: HSE Guidance on Working at Height Hierarchy & Fragile Roof Controls",
+      "headlineAr": "ملخص توعوي لحادث سلامة: HSE Guidance on Working at Height Hierarchy & Fragile Roof Controls",
+      "summary": "Official HSE working-at-height regulatory lessons highlighting the hierarchy of avoidance, collective edge protection, and fragile surface crawl boards.",
+      "summaryAr": "Official HSE working-at-height regulatory lessons highlighting the hierarchy of avoidance, collective edge protection, and fragile surface crawl boards.",
+      "keyTakeaway": "Non-graphic executive digest focused on root causes and preventive controls on Safe Era.",
+      "curiosityTrigger": "Investigation identified key contributing factors and preventive engineering controls.",
+      "ctaLabel": "Read Full Investigation",
+      "ctaLabelAr": "اقرأ التحليل والدروس المستفادة",
+      "hashtags": [
+        "#SafetyLessons",
+        "#RootCauseAnalysis",
+        "#ZeroIncidents",
+        "#SafeEra"
+      ],
+      "canonicalUrl": "https://safe-era.com/news/std_hse_wah_guidance_ref",
+      "trackingUrl": "https://safe-era.com/news/std_hse_wah_guidance_ref?utm_source=facebook&utm_medium=social&utm_campaign=safety_lessons_learned&utm_content=std_hse_wah_guidance_ref",
+      "utm": {
+        "source": "facebook",
+        "medium": "social",
+        "campaign": "safety_lessons_learned",
+        "content": "std_hse_wah_guidance_ref"
+      }
+    },
+    "facebookPublishingMode": "teaser"
+  },
+  {
+    "contentId": "std_osha_loto_1910_147_ref",
+    "title": "OSHA 29 CFR 1910.147 Hazardous Energy Control (LOTO) Periodic Audit Standard",
+    "contentType": "Regulatory Updates",
+    "publishTarget": "Platform Feed",
+    "language": "en",
+    "summary": "Regulatory compliance reference detailing mandatory annual LOTO energy-control procedure inspections, stored-energy bleeding, and verification try-outs.",
+    "contentBody": "Authoritative Reference: US OSHA Standards Library\n\nRegulatory compliance reference detailing mandatory annual LOTO energy-control procedure inspections, stored-energy bleeding, and verification try-outs.\n\nPublished to the Safe Era Global Safety Intelligence Center with full engineering controls, Safe Era course mapping, and Safety Sticker competency paths.",
+    "bannerTheme": "emerald",
+    "externalUrl": "https://www.osha.gov/control-hazardous-energy",
+    "status": "published",
+    "facebookPosted": false,
+    "facebookEngagement": {
+      "shares": 0,
+      "reactions": 0,
+      "comments": 0,
+      "clicks": 0,
+      "reach": 0
+    },
+    "platformViews": 12,
+    "platformClicks": 4,
+    "funnelMetrics": {
+      "readMoreClicks": 4,
+      "pageVisits": 12,
+      "completionCount": 9,
+      "courseEnrollments": 2,
+      "podcastPlays": 0,
+      "jobClicks": 0
+    },
+    "authorEmail": "safety-intelligence@safe-era.com",
+    "createdAt": "2026-12-16T08:07:23.003Z",
+    "publishedAt": "2026-12-16T08:07:23.003Z",
+    "country": "Global",
+    "industry": "Manufacturing",
+    "incidentType": "Factories",
+    "severity": "High",
+    "featured": false,
+    "reviewStatus": "Approved",
+    "autoIngested": true,
+    "sourceHash": "ea7e26dcf4155779",
+    "incidentDetails": {
+      "whatHappened": "Regulatory compliance reference detailing mandatory annual LOTO energy-control procedure inspections, stored-energy bleeding, and verification try-outs.",
+      "location": "Global · US OSHA Standards Library",
+      "industry": "Manufacturing",
+      "incidentCategory": "Regulatory Updates",
+      "incidentType": "Factories",
+      "potentialCauses": [
+        "Clearing jams under interlocks instead of applying full electrical and pneumatic isolation",
+        "Missing verification of zero-energy state prior to servicing rotating drives"
+      ],
+      "contributingFactors": [
+        "Multiple shift crews servicing shared conveyor or packaging lines",
+        "Incomplete machine-specific isolation placards"
+      ],
+      "lessonsLearned": [
+        "Machine-specific LOTO steps and annual observed audits significantly cut unexpected start-up risk",
+        "Verify residual hydraulic, pneumatic, and gravitational stored energy before barrier removal"
+      ],
+      "recommendedControls": [
+        "Apply personal locks and group lockboxes for multi-craft maintenance",
+        "Enforce mandatory Try-Step verification after lock application"
+      ],
+      "relatedSafetyTopics": [
+        "LOTO",
+        "Machine Guarding",
+        "Zero-Energy Isolation",
+        "OSHA 1910.147"
+      ]
+    },
+    "educationalLayer": {
+      "educationalSummary": "Safe Era Educational Digest: Regulatory compliance reference detailing mandatory annual LOTO energy-control procedure inspections, stored-energy bleeding, and verification try-outs. This briefing translates field findings into actionable risk prevention controls for HSE teams across Global.",
+      "rootCauseInsights": [
+        "Clearing jams under interlocks instead of applying full electrical and pneumatic isolation",
+        "Missing verification of zero-energy state prior to servicing rotating drives"
+      ],
+      "preventiveActions": [
+        "Apply personal locks and group lockboxes for multi-craft maintenance",
+        "Enforce mandatory Try-Step verification after lock application"
+      ],
+      "trainingRecommendations": [
+        "Complete verified competency module linked to Manufacturing hazard controls",
+        "Conduct targeted 15-minute crew toolbox talk covering lessons learned and stop-work authority"
+      ]
+    },
+    "knowledgeEnrichment": {
+      "linkedCourses": [
+        {
+          "id": "ac-1",
+          "title": "دبلوم تطبيقات السلامة المهنية المتقدمة OSHA & ISO 45001",
+          "route": "/#catalog"
+        },
+        {
+          "id": "pp-1",
+          "title": "الحلقة المعمقة ١: نظام تصاريح العمل PTW وعزل الطاقة LOTO",
+          "route": "/#catalog"
+        }
+      ],
+      "linkedStickers": [
+        {
+          "key": "iso-45001-internal-auditor",
+          "code": "ISO-45",
+          "name": "ISO 45001 Internal Auditor"
+        },
+        {
+          "key": "electrical-safety",
+          "code": "ES-01",
+          "name": "Electrical Safety"
+        }
+      ],
+      "helmetCompetencies": [
+        "ISO 45001 Auditing & Site HSE Governance",
+        "Permit-to-Work & Zero-Energy LOTO Isolation"
+      ],
+      "recommendedLearningPaths": [
+        "Certified Safety Lead & ISO 45001 Auditor Track",
+        "Industrial Plant & Energy Isolation Track"
+      ],
+      "careerPaths": [
+        "Plant Safety Specialist",
+        "LOTO & Machine Guarding Auditor",
+        "Operations HSE Lead"
+      ]
+    },
+    "sourceMeta": {
+      "authorityCategory": "Occupational Safety Agencies",
+      "sourceName": "US OSHA Standards Library",
+      "validationStatus": "Verified",
+      "qualityScore": 99,
+      "nonGraphicCompliant": true
+    },
+    "facebookTeaser": {
+      "mode": "teaser",
+      "language": "en",
+      "headline": "Standards & Compliance Update: OSHA 29 CFR 1910.147 Hazardous Energy Control (LOTO) Periodic Audit Standard",
+      "headlineAr": "تحديث المعايير واللوائح: OSHA 29 CFR 1910.147 Hazardous Energy Control (LOTO) Periodic Audit Standard",
+      "summary": "Regulatory compliance reference detailing mandatory annual LOTO energy-control procedure inspections, stored-energy bleeding, and verification try-outs.",
+      "summaryAr": "Regulatory compliance reference detailing mandatory annual LOTO energy-control procedure inspections, stored-energy bleeding, and verification try-outs.",
+      "keyTakeaway": "Non-graphic executive digest focused on root causes and preventive controls on Safe Era.",
+      "curiosityTrigger": "New regulatory update may impact site safety programs and audit readiness.",
+      "ctaLabel": "Read Standards Analysis",
+      "ctaLabelAr": "اقرأ تحليل المعيار الكامل",
+      "hashtags": [
+        "#ISO45001",
+        "#OSHA",
+        "#NFPA",
+        "#SafetyCompliance"
+      ],
+      "canonicalUrl": "https://safe-era.com/news/std_osha_loto_1910_147_ref",
+      "trackingUrl": "https://safe-era.com/news/std_osha_loto_1910_147_ref?utm_source=facebook&utm_medium=social&utm_campaign=regulatory_updates&utm_content=std_osha_loto_1910_147_ref",
+      "utm": {
+        "source": "facebook",
+        "medium": "social",
+        "campaign": "regulatory_updates",
+        "content": "std_osha_loto_1910_147_ref"
+      }
+    },
+    "facebookPublishingMode": "teaser"
+  },
+  {
     "contentId": "auto_f4b3e612c651c878",
     "title": "Solar company fined after apprentice ‘robbed of his future’ following devastating fall",
     "contentType": "Construction Incidents",

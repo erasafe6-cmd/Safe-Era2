@@ -23,6 +23,11 @@ import {
   detectContentLanguage,
 } from '../src/services/contentTemplateService.ts';
 import { buildSeededPhase81IntelligenceItems } from './safetyIntelligenceSeed.ts';
+import {
+  maskSecretValue,
+  resolveChannelCredentialsWithSource,
+} from './publisherSettingsEngine.ts';
+import { publishVideoToTikTok } from './tiktokPublisher.ts';
 
 export const FACEBOOK_SIMULATION_MODE = false;
 
@@ -290,17 +295,28 @@ export function saveContentCache(items: PublishedContentItem[]): void {
 }
 
 export function resolveMetaCredentials() {
-  const pageId = (process.env.FACEBOOK_PAGE_ID || process.env.FB_PAGE_ID || '').trim() || undefined;
-  const token =
-    (process.env.FACEBOOK_PAGE_ACCESS_TOKEN || process.env.FB_PAGE_ACCESS_TOKEN || '').trim() || undefined;
-  const appId = (process.env.META_APP_ID || process.env.FB_APP_ID || '').trim() || undefined;
-  const appSecret = (process.env.META_APP_SECRET || process.env.FB_APP_SECRET || '').trim() || undefined;
+  const resolved = resolveChannelCredentialsWithSource('facebook');
+  const pageId = resolved.pageId?.value || undefined;
+  const token = resolved.accessToken?.value || undefined;
+  const appId = resolved.appId?.value || undefined;
+  const appSecret = resolved.appSecret?.value || undefined;
 
-  return { pageId, token, appId, appSecret };
+  return {
+    pageId,
+    token,
+    appId,
+    appSecret,
+    sources: {
+      pageId: resolved.pageId?.source || 'none',
+      token: resolved.accessToken?.source || 'none',
+      appId: resolved.appId?.source || 'none',
+      appSecret: resolved.appSecret?.source || 'none',
+    },
+  };
 }
 
 export async function auditFacebookConnection(): Promise<FacebookConnectionAuditResult> {
-  const { pageId, token, appId, appSecret } = resolveMetaCredentials();
+  const { pageId, token, appId, appSecret, sources } = resolveMetaCredentials();
 
   const missing: string[] = [];
   if (!pageId) missing.push('FACEBOOK_PAGE_ID');
@@ -308,18 +324,31 @@ export async function auditFacebookConnection(): Promise<FacebookConnectionAudit
   if (!appId) missing.push('META_APP_ID');
   if (!appSecret) missing.push('META_APP_SECRET');
 
-  const maskId = (val?: string) =>
-    val && val.length > 6 ? `${val.slice(0, 3)}***${val.slice(-3)}` : val ? '***' : undefined;
-
   const credentials = {
-    FACEBOOK_PAGE_ID: { present: Boolean(pageId), maskedValue: maskId(pageId) },
-    FACEBOOK_PAGE_ACCESS_TOKEN: { present: Boolean(token) },
-    META_APP_ID: { present: Boolean(appId), maskedValue: maskId(appId) },
-    META_APP_SECRET: { present: Boolean(appSecret) },
+    FACEBOOK_PAGE_ID: {
+      present: Boolean(pageId),
+      maskedValue: pageId ? maskSecretValue(pageId) : undefined,
+      source: sources.pageId,
+    },
+    FACEBOOK_PAGE_ACCESS_TOKEN: {
+      present: Boolean(token),
+      maskedValue: token ? maskSecretValue(token) : undefined,
+      source: sources.token,
+    },
+    META_APP_ID: {
+      present: Boolean(appId),
+      maskedValue: appId ? maskSecretValue(appId) : undefined,
+      source: sources.appId,
+    },
+    META_APP_SECRET: {
+      present: Boolean(appSecret),
+      maskedValue: appSecret ? maskSecretValue(appSecret) : undefined,
+      source: sources.appSecret,
+    },
   };
 
   const requiredNotice =
-    'Simulation Mode is disabled. Live publishing requires server environment secrets: FACEBOOK_PAGE_ID, FACEBOOK_PAGE_ACCESS_TOKEN (with CREATE_CONTENT / MANAGE / ANALYZE tasks), META_APP_ID, and META_APP_SECRET.';
+    'Simulation Mode is disabled. Live publishing requires Meta Graph API credentials configured via the Owner Credentials drawer or server environment secrets (FACEBOOK_PAGE_ID, FACEBOOK_PAGE_ACCESS_TOKEN, META_APP_ID, META_APP_SECRET).';
 
   if (!pageId || !token) {
     return {
@@ -660,7 +689,11 @@ export async function publishContentItem(
     'contentId' | 'createdAt' | 'platformViews' | 'platformClicks' | 'facebookEngagement'
   >,
   adminEmail: string,
-): Promise<{ item: PublishedContentItem; fbResult?: { success: boolean; postId?: string; error?: string } }> {
+): Promise<{
+  item: PublishedContentItem;
+  fbResult?: { success: boolean; postId?: string; error?: string };
+  tiktokResult?: { success: boolean; publishId?: string; privacyLevel: string; error?: string };
+}> {
   const items = readContentCache();
   const now = new Date().toISOString();
   const contentId = `cnt_${Date.now().toString(36)}`;
@@ -699,6 +732,29 @@ export async function publishContentItem(
     }
   }
 
+  let tiktokPosted = false;
+  let tiktokPublishId: string | undefined = undefined;
+  let tiktokError: string | undefined = undefined;
+  let tiktokResult:
+    | { success: boolean; publishId?: string; privacyLevel: string; error?: string }
+    | undefined = undefined;
+
+  if (payload.publishToTikTok) {
+    tiktokResult = await publishVideoToTikTok({
+      videoId: contentId,
+      title: payload.title,
+      caption: payload.summary,
+      videoUrl: payload.externalUrl,
+      privacyLevel: payload.tiktokPrivacyLevel || 'SELF_ONLY',
+    });
+    if (tiktokResult.success && tiktokResult.publishId) {
+      tiktokPosted = true;
+      tiktokPublishId = tiktokResult.publishId;
+    } else {
+      tiktokError = tiktokResult.error || 'TikTok publishing failed.';
+    }
+  }
+
   const quality = evaluateContentQuality(payload);
 
   const rawItem: PublishedContentItem = {
@@ -707,6 +763,15 @@ export async function publishContentItem(
     facebookPosted,
     facebookPostId,
     ...(facebookError ? { facebookError } : {}),
+    ...(payload.publishToTikTok
+      ? {
+          publishToTikTok: true,
+          tiktokPrivacyLevel: payload.tiktokPrivacyLevel || 'SELF_ONLY',
+          tiktokPosted,
+          ...(tiktokPublishId ? { tiktokPublishId } : {}),
+          ...(tiktokError ? { tiktokError } : {}),
+        }
+      : {}),
     facebookEngagement: {
       shares: 0,
       reactions: 0,
@@ -733,7 +798,7 @@ export async function publishContentItem(
   items.unshift(newItem);
   saveContentCache(items);
 
-  return { item: newItem, fbResult };
+  return { item: newItem, fbResult, tiktokResult };
 }
 
 export function recordContentInteraction(

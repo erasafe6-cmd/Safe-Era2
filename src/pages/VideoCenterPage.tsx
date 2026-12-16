@@ -87,11 +87,13 @@ export default function VideoCenterPage({ user: _user, onNavigate }: VideoCenter
       YouTube: 0,
       Spotify: 0,
       Facebook: 0,
+      TikTok: 0,
       Telegram: 0,
       Direct: 0,
     };
     const entries = [
       { key: 'YouTube', label: 'YouTube → Safe Era', count: src.YouTube || 0, color: 'bg-rose-500' },
+      { key: 'TikTok', label: 'TikTok → Safe Era', count: src.TikTok || 0, color: 'bg-cyan-500' },
       { key: 'Spotify', label: 'Spotify → Safe Era', count: src.Spotify || 0, color: 'bg-emerald-500' },
       { key: 'Facebook', label: 'Facebook → Safe Era', count: src.Facebook || 0, color: 'bg-sky-500' },
       { key: 'Telegram', label: 'Telegram → Safe Era', count: src.Telegram || 0, color: 'bg-indigo-500' },

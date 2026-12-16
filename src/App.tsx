@@ -120,6 +120,8 @@ import VideoPlayerPage from './pages/VideoPlayerPage';
 import AdminVideoStudioPage from './pages/AdminVideoStudioPage';
 import NewsFeedPage from './pages/NewsFeedPage';
 import { AdminPublisherSettingsPage } from './pages/AdminPublisherSettingsPage';
+import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
+import TermsOfServicePage from './pages/TermsOfServicePage';
 import { PlatformNavigation } from './components/PlatformNavigation';
 import type { ActiveSectionView, AppLang } from './i18n/types';
 import { UI_STRINGS } from './i18n/ui';
@@ -1397,6 +1399,8 @@ export default function App() {
   const profileRouteMatch = routePath.match(/^\/profile\/([a-zA-Z0-9_\-]+)\/?$/);
   const progressRouteMatch = routePath.match(/^\/dashboard\/progress\/?$/);
   const verifyRouteMatch = routePath.match(/^\/verify\/?$/);
+  const privacyRouteMatch = routePath.match(/^\/privacy\/?$/);
+  const termsRouteMatch = routePath.match(/^\/terms\/?$/);
   const monitorRouteMatch = routePath.match(/^\/admin\/launch-monitor\/?$/);
   const jobsMonitorRouteMatch = routePath.match(/^\/admin\/jobs-monitor\/?$/);
   const contentCenterRouteMatch = routePath.match(/^\/admin\/content-center\/?$/);
@@ -1439,6 +1443,14 @@ export default function App() {
 
   if (publisherSettingsRouteMatch) {
     return <AdminPublisherSettingsPage user={user} onNavigate={navigateToPath} />;
+  }
+
+  if (privacyRouteMatch) {
+    return <PrivacyPolicyPage onNavigate={navigateToPath} />;
+  }
+
+  if (termsRouteMatch) {
+    return <TermsOfServicePage onNavigate={navigateToPath} />;
   }
 
   if (templateLibraryRouteMatch) {
@@ -2206,6 +2218,26 @@ export default function App() {
           </div>
           <div className="flex flex-wrap items-center gap-4">
             <span>{footerT.payments}</span>
+            <a
+              href="/privacy"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateToPath('/privacy');
+              }}
+              className="text-slate-700 font-semibold hover:text-[#064E3B] hover:underline cursor-pointer"
+            >
+              {footerT.privacyLink}
+            </a>
+            <a
+              href="/terms"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateToPath('/terms');
+              }}
+              className="text-slate-700 font-semibold hover:text-[#064E3B] hover:underline cursor-pointer"
+            >
+              {footerT.termsLink}
+            </a>
             <button
               type="button"
               onClick={() => navigateToPath('/verify')}

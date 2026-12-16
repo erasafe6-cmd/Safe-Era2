@@ -75,8 +75,10 @@ import {
   getPodcastHubSummary,
   incrementEpisodePlayCount,
   publishPodcastEpisodeDistribution,
+  publishPodcastEpisodeToYouTube,
   updatePodcastEpisodeAudio,
 } from './server/podcastHubEngine.ts';
+import { generateAndPersistPodcastAudio } from './server/podcastAudioEngine.ts';
 import {
   deleteVideoAsset,
   generateAiVideoIntelligence,
@@ -84,6 +86,7 @@ import {
   getVideoCenterSummary,
   markYoutubePublished,
   processUploadedVideo,
+  publishExistingVideoToTikTok,
   readVideoCertificates,
   recordVideoAnalyticsEvent,
   submitVideoQuizAndIssueCertificate,
@@ -92,12 +95,17 @@ import { AUTOMATED_SOURCE_REGISTRY } from './src/services/safetyIntelligenceServ
 import {
   getPublisherSettings,
   savePublisherSettings,
+  saveChannelCredentials,
   testChannelConnection,
   getPublishingLogs,
   getOwnerDashboardSummary,
   toggleChannelConnection,
+  getElevenLabsStatus,
+  saveElevenLabsCredentials,
+  testElevenLabsConnection,
   type SupportedPublisherChannel,
 } from './server/publisherSettingsEngine.ts';
+import type { PodcastGeminiVoiceName, PodcastVoiceSource } from './src/types/platform.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -546,10 +554,14 @@ async function startServer() {
   const app = express();
   app.use(express.json({ limit: '50mb' }));
 
-  // Serve persisted permanent podcast, promo & standards audio files securely
+  // Serve persisted permanent podcast, promo & standards audio files securely (.mp3 & .wav)
   app.get('/media/audio/:filename', (req, res) => {
     const filename = String(req.params.filename || '');
-    if (!/^(episode_[a-zA-Z0-9_-]{1,80}|std_[a-zA-Z0-9_-]{1,80}|promo_fusha_scene_[1-4])\.wav$/.test(filename)) {
+    if (
+      !/^(episode_[a-zA-Z0-9_-]{1,80}|std_[a-zA-Z0-9_-]{1,80}|promo_fusha_scene_[1-4]|insight_[a-zA-Z0-9_-]{1,80})\.(wav|mp3)$/.test(
+        filename,
+      )
+    ) {
       res.status(400).json({ error: 'اسم الملف غير صالح.' });
       return;
     }
@@ -558,8 +570,16 @@ async function startServer() {
       res.status(404).json({ error: 'الملف الصوتي غير موجود.' });
       return;
     }
-    res.setHeader('Content-Type', 'audio/wav');
-    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    const stat = fs.statSync(targetPath);
+    const contentType = filename.endsWith('.mp3') ? 'audio/mpeg' : 'audio/wav';
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Content-Length', String(stat.size));
+    res.setHeader('Accept-Ranges', 'bytes');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    if (req.method === 'HEAD') {
+      res.status(200).end();
+      return;
+    }
     fs.createReadStream(targetPath).pipe(res);
   });
 
@@ -1057,10 +1077,22 @@ ${modulesText}
     }
   });
 
-  // Generate permanent podcast audio (first time only, saved permanently on disk)
+  // Generate permanent podcast audio (ElevenLabs Multilingual v2 primary + Gemini Native Audio fallback -> MP3)
   app.post('/api/podcast/generate-audio', async (req: Request, res: Response) => {
     try {
-      const { episodeId, title, script, description, categoryLabel, autoPublishTelegram } = req.body || {};
+      const {
+        episodeId,
+        title,
+        script,
+        description,
+        categoryLabel,
+        autoPublishTelegram,
+        voiceSource,
+        hostVoice,
+        coHostVoice,
+        voiceMode,
+        forceRegenerate,
+      } = req.body || {};
       if (autoPublishTelegram) {
         const resolved = await resolveVerifiedUserFromRequest(req);
         if (!resolved.user || !isVerifiedAdmin(resolved.user)) {
@@ -1071,12 +1103,16 @@ ${modulesText}
 
       const safeId = sanitizeSafeId(episodeId);
       const seeded = SEED_CATALOG.find((item) => item.id === safeId);
+      const storedEp = getPodcastEpisodeById(safeId);
 
-      const resolvedTitle = seeded ? seeded.title : String(title || '').trim().slice(0, 240);
-      const resolvedScript = seeded ? seeded.script : String(script || '').trim().slice(0, 6000);
-      const resolvedDesc = seeded ? seeded.description : String(description || '').trim().slice(0, 800);
+      const resolvedTitle = storedEp?.title || (seeded ? seeded.title : String(title || '').trim().slice(0, 240));
+      const resolvedScript =
+        storedEp?.transcript || (seeded ? seeded.script : String(script || '').trim().slice(0, 6000));
+      const resolvedDesc =
+        storedEp?.summary || (seeded ? seeded.description : String(description || '').trim().slice(0, 800));
       const resolvedCat =
         categoryLabel ||
+        storedEp?.categoryLabel ||
         (seeded?.category === 'paid_podcast'
           ? 'بوابتك للمجال'
           : seeded?.category === 'advanced_course'
@@ -1088,8 +1124,35 @@ ${modulesText}
         return;
       }
 
-      const audioResult = await generateAndPersistEpisodeAudio(safeId, resolvedTitle, resolvedScript);
-      updatePodcastEpisodeAudio(safeId, audioResult.audioUrl);
+      const audioResult = await generateAndPersistPodcastAudio({
+        episodeId: safeId,
+        title: resolvedTitle,
+        scriptText: resolvedScript,
+        voiceSource:
+          voiceSource === 'elevenlabs' || voiceSource === 'gemini'
+            ? (voiceSource as PodcastVoiceSource)
+            : undefined,
+        hostVoice:
+          hostVoice === 'Charon' || hostVoice === 'Puck' || hostVoice === 'Aoede'
+            ? (hostVoice as PodcastGeminiVoiceName)
+            : 'Charon',
+        coHostVoice:
+          coHostVoice === 'Aoede' || coHostVoice === 'Charon' || coHostVoice === 'Puck'
+            ? (coHostVoice as PodcastGeminiVoiceName)
+            : 'Aoede',
+        voiceMode:
+          voiceMode === 'single' || voiceMode === 'dual' || voiceMode === 'auto' ? voiceMode : 'auto',
+        forceRegenerate: Boolean(forceRegenerate),
+      });
+
+      const origin = `${req.protocol}://${req.get('host') || 'localhost:3000'}`;
+      const updatedEpisode = updatePodcastEpisodeAudio(safeId, audioResult.audioUrl, origin, {
+        voiceProvider: audioResult.provider,
+        voiceName: audioResult.voiceName,
+        audioGeneratedAt: new Date().toISOString(),
+        mimeType: audioResult.mimeType,
+        byteLength: audioResult.byteLength,
+      });
 
       let telegramResult: Record<string, unknown> | null = null;
       if (autoPublishTelegram) {
@@ -1106,13 +1169,23 @@ ${modulesText}
         ok: true,
         episodeId: safeId,
         audioUrl: audioResult.audioUrl,
+        mimeType: audioResult.mimeType,
+        byteLength: audioResult.byteLength,
         generatedNow: audioResult.generatedNow,
+        provider: audioResult.provider,
+        voiceName: audioResult.voiceName,
+        fallbackUsed: audioResult.fallbackUsed,
+        fallbackReason: audioResult.fallbackReason,
+        episode: updatedEpisode,
         telegram: telegramResult,
       });
     } catch (error) {
+      const msg = error instanceof Error ? error.message : 'تعذر توليد الملف الصوتي.';
+      const status = msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED') ? 429 : 500;
       console.error('Audio generation error:', error);
-      res.status(500).json({
-        error: error instanceof Error ? error.message : 'تعذر توليد الملف الصوتي.',
+      res.status(status).json({
+        ok: false,
+        error: msg,
       });
     }
   });
@@ -3444,6 +3517,118 @@ ${groundedSummaryBlock}
     }
   });
 
+  app.post('/api/podcasts/episodes/:episodeId/generate-audio', verifyFirebaseUser, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      if (!isVerifiedAdmin(req.verifiedUser)) {
+        res.status(403).json({ ok: false, error: 'Safe Era admin privileges are required.' });
+        return;
+      }
+      const origin = `${req.protocol}://${req.get('host') || 'localhost:3000'}`;
+      const epId = String(req.params.episodeId || '');
+      const ep = getPodcastEpisodeById(epId, origin);
+      if (!ep) {
+        res.status(404).json({ ok: false, error: 'Podcast episode not found.' });
+        return;
+      }
+      const { voiceSource, hostVoice, coHostVoice, voiceMode, forceRegenerate } = req.body || {};
+      const audioResult = await generateAndPersistPodcastAudio({
+        episodeId: ep.episodeId,
+        title: ep.title,
+        scriptText: ep.transcript,
+        voiceSource:
+          voiceSource === 'elevenlabs' || voiceSource === 'gemini'
+            ? (voiceSource as PodcastVoiceSource)
+            : undefined,
+        hostVoice:
+          hostVoice === 'Charon' || hostVoice === 'Puck' || hostVoice === 'Aoede'
+            ? (hostVoice as PodcastGeminiVoiceName)
+            : 'Charon',
+        coHostVoice:
+          coHostVoice === 'Aoede' || coHostVoice === 'Charon' || coHostVoice === 'Puck'
+            ? (coHostVoice as PodcastGeminiVoiceName)
+            : 'Aoede',
+        voiceMode:
+          voiceMode === 'single' || voiceMode === 'dual' || voiceMode === 'auto' ? voiceMode : 'auto',
+        forceRegenerate: forceRegenerate !== false,
+      });
+
+      const updatedEpisode = updatePodcastEpisodeAudio(ep.episodeId, audioResult.audioUrl, origin, {
+        voiceProvider: audioResult.provider,
+        voiceName: audioResult.voiceName,
+        audioGeneratedAt: new Date().toISOString(),
+        mimeType: audioResult.mimeType,
+        byteLength: audioResult.byteLength,
+      });
+
+      res.json({
+        ok: true,
+        episode: updatedEpisode,
+        audioUrl: audioResult.audioUrl,
+        mimeType: audioResult.mimeType,
+        byteLength: audioResult.byteLength,
+        provider: audioResult.provider,
+        voiceName: audioResult.voiceName,
+        fallbackUsed: audioResult.fallbackUsed,
+        fallbackReason: audioResult.fallbackReason,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to synthesize podcast audio.';
+      const status = msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED') ? 429 : 500;
+      res.status(status).json({ ok: false, error: msg });
+    }
+  });
+
+  app.get('/api/podcasts/episodes/:episodeId/download-audio', (req: Request, res: Response) => {
+    try {
+      const safeId = sanitizeSafeId(String(req.params.episodeId || ''));
+      const mp3Path = path.resolve(AUDIO_DIR, `episode_${safeId}.mp3`);
+      const wavPath = path.resolve(AUDIO_DIR, `episode_${safeId}.wav`);
+
+      if (fs.existsSync(mp3Path) && mp3Path.startsWith(AUDIO_DIR + path.sep)) {
+        res.setHeader('Content-Type', 'audio/mpeg');
+        res.setHeader('Content-Disposition', `attachment; filename="SafeEra-${safeId}.mp3"`);
+        res.setHeader('Content-Length', String(fs.statSync(mp3Path).size));
+        fs.createReadStream(mp3Path).pipe(res);
+        return;
+      }
+
+      if (fs.existsSync(wavPath) && wavPath.startsWith(AUDIO_DIR + path.sep)) {
+        res.setHeader('Content-Type', 'audio/wav');
+        res.setHeader('Content-Disposition', `attachment; filename="SafeEra-${safeId}.wav"`);
+        res.setHeader('Content-Length', String(fs.statSync(wavPath).size));
+        fs.createReadStream(wavPath).pipe(res);
+        return;
+      }
+
+      res.status(404).json({
+        ok: false,
+        error: 'Audio file has not been generated for this episode yet. Click Generate Human Audio first.',
+      });
+    } catch (err) {
+      res.status(400).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Invalid episode ID.',
+      });
+    }
+  });
+
+  app.post('/api/podcasts/episodes/:episodeId/publish-youtube', verifyFirebaseUser, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      if (!isVerifiedAdmin(req.verifiedUser)) {
+        res.status(403).json({ ok: false, error: 'Safe Era admin privileges are required.' });
+        return;
+      }
+      const origin = `${req.protocol}://${req.get('host') || 'localhost:3000'}`;
+      const result = await publishPodcastEpisodeToYouTube(String(req.params.episodeId), origin);
+      res.json(result);
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Failed to publish podcast to YouTube.',
+      });
+    }
+  });
+
   app.delete('/api/podcasts/episodes/:episodeId', verifyFirebaseUser, (req: AuthenticatedRequest, res: Response) => {
     if (!isVerifiedAdmin(req.verifiedUser)) {
       res.status(403).json({ ok: false, error: 'Safe Era admin privileges are required.' });
@@ -3564,6 +3749,38 @@ ${groundedSummaryBlock}
     res.json({ ok: true, video: updated });
   });
 
+  app.post('/api/videos/:videoId/tiktok-publish', verifyFirebaseUser, async (req: AuthenticatedRequest, res: Response) => {
+    if (!isVerifiedAdmin(req.verifiedUser)) {
+      res.status(403).json({ ok: false, error: 'Safe Era admin privileges are required.' });
+      return;
+    }
+    try {
+      const origin = `${req.protocol}://${req.get('host') || 'localhost:3000'}`;
+      const privacyLevel =
+        req.body?.privacyLevel === 'PUBLIC_TO_EVERYONE' ? 'PUBLIC_TO_EVERYONE' : 'SELF_ONLY';
+      const result = await publishExistingVideoToTikTok(
+        String(req.params.videoId),
+        privacyLevel,
+        origin,
+      );
+      if (!result) {
+        res.status(404).json({ ok: false, error: 'Video not found.' });
+        return;
+      }
+      res.status(result.tiktokResult.success ? 200 : 400).json({
+        ok: result.tiktokResult.success,
+        video: result.video,
+        tiktokResult: result.tiktokResult,
+        error: result.tiktokResult.error,
+      });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'TikTok publishing failed.',
+      });
+    }
+  });
+
   app.delete('/api/videos/:videoId', verifyFirebaseUser, (req: AuthenticatedRequest, res: Response) => {
     if (!isVerifiedAdmin(req.verifiedUser)) {
       res.status(403).json({ ok: false, error: 'Safe Era admin privileges are required.' });
@@ -3626,6 +3843,42 @@ ${groundedSummaryBlock}
     res.json({ ok: true, channels: getPublisherSettings() });
   });
 
+  app.post('/api/publisher/credentials', verifyFirebaseUser, async (req: AuthenticatedRequest, res: Response) => {
+    if (!isVerifiedOwner(req.verifiedUser)) {
+      res.status(403).json({ ok: false, error: 'Access Restricted: Safe Era Platform Owner privileges required.' });
+      return;
+    }
+    const { channelId, credentials, accountName, channelName, clearFields } = req.body || {};
+    if (!channelId || typeof channelId !== 'string') {
+      res.status(400).json({ ok: false, error: 'Valid channelId is required.' });
+      return;
+    }
+    if (!credentials || typeof credentials !== 'object') {
+      res.status(400).json({ ok: false, error: 'Credentials object is required.' });
+      return;
+    }
+    try {
+      const updatedChannels = saveChannelCredentials(
+        channelId as SupportedPublisherChannel,
+        credentials,
+        { accountName, channelName, clearFields },
+      );
+      const summary = getOwnerDashboardSummary();
+      const audit = channelId === 'facebook' ? await auditFacebookConnection() : undefined;
+      res.json({
+        ok: true,
+        channels: updatedChannels,
+        summary,
+        ...(audit ? { audit } : {}),
+      });
+    } catch (err) {
+      res.status(400).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Failed to save channel credentials.',
+      });
+    }
+  });
+
   app.post('/api/publisher/test-channel', verifyFirebaseUser, async (req: AuthenticatedRequest, res: Response) => {
     if (!isVerifiedOwner(req.verifiedUser)) {
       res.status(403).json({ ok: false, error: 'Access Restricted: Safe Era Platform Owner privileges required.' });
@@ -3645,6 +3898,35 @@ ${groundedSummaryBlock}
         error: err instanceof Error ? err.message : 'Channel connection test failed.',
       });
     }
+  });
+
+  // Owner-only ElevenLabs Voice Cloning credentials endpoints
+  app.get('/api/publisher/elevenlabs', verifyFirebaseUser, (req: AuthenticatedRequest, res: Response) => {
+    if (!isVerifiedOwner(req.verifiedUser)) {
+      res.status(403).json({ ok: false, error: 'Access Restricted: Safe Era Platform Owner privileges required.' });
+      return;
+    }
+    res.json({ ok: true, elevenlabs: getElevenLabsStatus() });
+  });
+
+  app.post('/api/publisher/elevenlabs', verifyFirebaseUser, (req: AuthenticatedRequest, res: Response) => {
+    if (!isVerifiedOwner(req.verifiedUser)) {
+      res.status(403).json({ ok: false, error: 'Access Restricted: Safe Era Platform Owner privileges required.' });
+      return;
+    }
+    const { apiKey, voiceId, clearFields } = req.body || {};
+    const status = saveElevenLabsCredentials({ apiKey, voiceId, clearFields });
+    res.json({ ok: true, elevenlabs: status });
+  });
+
+  app.post('/api/publisher/elevenlabs/test', verifyFirebaseUser, async (req: AuthenticatedRequest, res: Response) => {
+    if (!isVerifiedOwner(req.verifiedUser)) {
+      res.status(403).json({ ok: false, error: 'Access Restricted: Safe Era Platform Owner privileges required.' });
+      return;
+    }
+    const { apiKey, voiceId } = req.body || {};
+    const result = await testElevenLabsConnection({ apiKey, voiceId });
+    res.json({ ok: true, ...result });
   });
 
   startAutomatedJobAggregatorCron();
