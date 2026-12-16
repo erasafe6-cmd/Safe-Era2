@@ -566,6 +566,27 @@ async function startServer() {
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '50mb' }));
 
+  // Serve TikTok Developers Domain / URL-Prefix verification files at root or any prefix (/tiktok*.txt, /tiktok-developers-site-verification.txt)
+  const PRIMARY_TIKTOK_VERIFICATION =
+    'tiktok-developers-site-verification=wL4vvhZOba6P8tyneYoVEVBbzZziSLI3';
+  const KNOWN_TIKTOK_SITE_VERIFICATION_TOKENS = [
+    'eWvBTyB4Ev2wegdO8YGHnD9sF23Izwn3',
+    'NhJ20bTXMLMQsX3LwdXbxbmxzll75Txy',
+    'wL4vvhZOba6P8tyneYoVEVBbzZziSLI3',
+  ] as const;
+
+  app.get(/\/tiktok[^/]*\.txt$/, (req: Request, res: Response) => {
+    const filename = path.basename(req.path);
+    const matchedToken = KNOWN_TIKTOK_SITE_VERIFICATION_TOKENS.find(
+      (token) => filename === `tiktok${token}.txt`,
+    );
+    const body = matchedToken
+      ? `tiktok-developers-site-verification=${matchedToken}`
+      : PRIMARY_TIKTOK_VERIFICATION;
+
+    res.status(200).type('text/plain').send(body);
+  });
+
   // Serve persisted permanent podcast, promo & standards audio files securely (.mp3 & .wav)
   app.get('/media/audio/:filename', (req, res) => {
     const filename = String(req.params.filename || '');
