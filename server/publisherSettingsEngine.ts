@@ -43,6 +43,7 @@ export interface ChannelCredentialValues {
   // TikTok
   clientKey?: string;
   refreshToken?: string;
+  tokenExpiresAt?: string;
   // Podcast / RSS
   rssUrl?: string;
   apiSecret?: string;
@@ -123,6 +124,7 @@ const SECRET_FIELDS = new Set([
   'clientSecret',
   'clientKey',
   'refreshToken',
+  'tokenExpiresAt',
   'pageId',
   'appId',
   'clientId',
@@ -577,6 +579,7 @@ export function getPublisherSettings(): PublisherChannelConfig[] {
     // Mask ALL sensitive values for API GET safety — never expose plaintext tokens or secrets
     const maskedCredentials: ChannelCredentialValues = {};
     for (const [field, st] of Object.entries(statusMap)) {
+      if (field === 'tokenExpiresAt') continue;
       if (field === 'rssUrl') {
         if (st.maskedValue) maskedCredentials.rssUrl = st.maskedValue;
       } else if (st.isConfigured) {
@@ -897,12 +900,22 @@ export async function refreshTikTokOAuthToken(): Promise<{
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: params.toString(),
     });
-    const data = (await res.json()) as {
+    const rawBody = await res.text();
+    let data: {
       access_token?: string;
       refresh_token?: string;
+      expires_in?: number;
       error?: string;
       error_description?: string;
-    };
+    } = {};
+    try {
+      data = JSON.parse(rawBody);
+    } catch {
+      return {
+        success: false,
+        error: `TikTok token refresh returned invalid JSON (HTTP ${res.status}).`,
+      };
+    }
 
     if (!res.ok || !data.access_token) {
       return {
@@ -911,11 +924,17 @@ export async function refreshTikTokOAuthToken(): Promise<{
       };
     }
 
+    const tokenExpiresAt =
+      typeof data.expires_in === 'number' && data.expires_in > 0
+        ? String(Date.now() + data.expires_in * 1000)
+        : undefined;
+
     saveChannelCredentials(
       'tiktok',
       {
         accessToken: data.access_token,
         ...(data.refresh_token ? { refreshToken: data.refresh_token } : {}),
+        ...(tokenExpiresAt ? { tokenExpiresAt } : {}),
       },
       { autoConnect: true },
     );
@@ -930,6 +949,147 @@ export async function refreshTikTokOAuthToken(): Promise<{
       success: false,
       error: err instanceof Error ? err.message : 'Network error refreshing TikTok token.',
     };
+  }
+}
+
+export async function exchangeTikTokAuthorizationCode(
+  code: string,
+  redirectUri: string,
+): Promise<{
+  success: boolean;
+  channelName?: string;
+  error?: string;
+}> {
+  const resolved = resolveChannelCredentials('tiktok');
+  const clientKey = resolved.clientKey || '';
+  const clientSecret = resolved.clientSecret || '';
+
+  if (!clientKey || !clientSecret) {
+    return {
+      success: false,
+      error: 'TIKTOK_CLIENT_KEY and TIKTOK_CLIENT_SECRET must be saved before completing OAuth.',
+    };
+  }
+
+  try {
+    const params = new URLSearchParams({
+      client_key: clientKey,
+      client_secret: clientSecret,
+      code,
+      grant_type: 'authorization_code',
+      redirect_uri: redirectUri,
+    });
+
+    const tokenRes = await fetch('https://open.tiktokapis.com/v2/oauth/token/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'Cache-Control': 'no-cache',
+      },
+      body: params.toString(),
+    });
+
+    const rawText = await tokenRes.text();
+    let tokenData: {
+      access_token?: string;
+      refresh_token?: string;
+      expires_in?: number;
+      open_id?: string;
+      scope?: string;
+      error?: string;
+      error_description?: string;
+    } = {};
+    try {
+      tokenData = JSON.parse(rawText);
+    } catch {
+      return {
+        success: false,
+        error: `TikTok token endpoint returned invalid response (HTTP ${tokenRes.status}).`,
+      };
+    }
+
+    if (!tokenRes.ok || !tokenData.access_token) {
+      const errMsg =
+        tokenData.error_description ||
+        tokenData.error ||
+        `TikTok OAuth code exchange failed (HTTP ${tokenRes.status}).`;
+      recordPublishingLog({
+        channelId: 'tiktok',
+        channelName: 'TikTok Video Channel',
+        action: 'TikTok OAuth Code Exchange',
+        status: 'failed',
+        details: errMsg,
+      });
+      return { success: false, error: errMsg };
+    }
+
+    // Best-effort lookup of authorized TikTok creator handle/display name
+    let channelName = '@safeera.hse';
+    try {
+      const profileRes = await fetch(
+        'https://open.tiktokapis.com/v2/user/info/?fields=open_id,display_name,username',
+        {
+          headers: { Authorization: `Bearer ${tokenData.access_token}` },
+        },
+      );
+      if (profileRes.ok) {
+        const profileJson = (await profileRes.json()) as {
+          data?: { user?: { username?: string; display_name?: string } };
+        };
+        const userObj = profileJson.data?.user;
+        if (userObj?.username) {
+          channelName = userObj.username.startsWith('@')
+            ? userObj.username
+            : `@${userObj.username}`;
+        } else if (userObj?.display_name) {
+          channelName = userObj.display_name;
+        }
+      }
+    } catch {
+      // Non-fatal; keep default channel label
+    }
+
+    const tokenExpiresAt =
+      typeof tokenData.expires_in === 'number' && tokenData.expires_in > 0
+        ? String(Date.now() + tokenData.expires_in * 1000)
+        : undefined;
+
+    saveChannelCredentials(
+      'tiktok',
+      {
+        accessToken: tokenData.access_token,
+        ...(tokenData.refresh_token ? { refreshToken: tokenData.refresh_token } : {}),
+        ...(tokenExpiresAt ? { tokenExpiresAt } : {}),
+      },
+      {
+        accountName: 'Safe Era TikTok Studio',
+        channelName,
+        autoConnect: true,
+      },
+    );
+
+    recordPublishingLog({
+      channelId: 'tiktok',
+      channelName: 'TikTok Video Channel',
+      action: 'TikTok 1-Click OAuth Connected',
+      status: 'success',
+      details: `Authorized TikTok account (${channelName}) and stored encrypted access + refresh tokens.`,
+    });
+
+    return {
+      success: true,
+      channelName,
+    };
+  } catch (err) {
+    const errMsg = err instanceof Error ? err.message : 'Network error exchanging TikTok OAuth code.';
+    recordPublishingLog({
+      channelId: 'tiktok',
+      channelName: 'TikTok Video Channel',
+      action: 'TikTok OAuth Code Exchange',
+      status: 'failed',
+      details: errMsg,
+    });
+    return { success: false, error: errMsg };
   }
 }
 

@@ -96,6 +96,8 @@ import {
   getPublisherSettings,
   savePublisherSettings,
   saveChannelCredentials,
+  resolveChannelCredentials,
+  exchangeTikTokAuthorizationCode,
   testChannelConnection,
   getPublishingLogs,
   getOwnerDashboardSummary,
@@ -105,6 +107,15 @@ import {
   testElevenLabsConnection,
   type SupportedPublisherChannel,
 } from './server/publisherSettingsEngine.ts';
+import {
+  TIKTOK_CALLBACK_PATH,
+  TIKTOK_STATE_COOKIE_NAME,
+  consumeTikTokOAuthState,
+  createTikTokOAuthState,
+  getTikTokRedirectUri,
+  parseCookies,
+  renderTikTokOAuthCallbackHtml,
+} from './server/oauthHelpers.ts';
 import type { PodcastGeminiVoiceName, PodcastVoiceSource } from './src/types/platform.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -552,6 +563,7 @@ async function publishAudioToTelegram(params: {
 
 async function startServer() {
   const app = express();
+  app.set('trust proxy', 1);
   app.use(express.json({ limit: '50mb' }));
 
   // Serve persisted permanent podcast, promo & standards audio files securely (.mp3 & .wav)
@@ -3927,6 +3939,131 @@ ${groundedSummaryBlock}
     const { apiKey, voiceId } = req.body || {};
     const result = await testElevenLabsConnection({ apiKey, voiceId });
     res.json({ ok: true, ...result });
+  });
+
+  // --- TikTok 1-Click OAuth 2.0 Flow (Platform Owner Only Initiation + Public Callback) ---
+  app.get('/api/auth/tiktok/url', verifyFirebaseUser, (req: AuthenticatedRequest, res: Response) => {
+    if (!isVerifiedOwner(req.verifiedUser)) {
+      res.status(403).json({ ok: false, error: 'Access Restricted: Safe Era Platform Owner privileges required.' });
+      return;
+    }
+
+    const creds = resolveChannelCredentials('tiktok');
+    if (!creds.clientKey || !creds.clientSecret) {
+      res.status(400).json({
+        ok: false,
+        error: 'Please save TIKTOK_CLIENT_KEY and TIKTOK_CLIENT_SECRET first before connecting TikTok.',
+      });
+      return;
+    }
+
+    const { state, nonce } = createTikTokOAuthState(req.verifiedUser?.uid || 'owner');
+    res.cookie(TIKTOK_STATE_COOKIE_NAME, nonce, {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'none',
+      path: TIKTOK_CALLBACK_PATH,
+      maxAge: 10 * 60 * 1000,
+    });
+
+    const redirectUri = getTikTokRedirectUri();
+    const params = new URLSearchParams({
+      client_key: creds.clientKey,
+      scope: 'user.info.basic,video.publish,video.upload',
+      response_type: 'code',
+      redirect_uri: redirectUri,
+      state,
+    });
+
+    res.json({
+      ok: true,
+      url: `https://www.tiktok.com/v2/auth/authorize/?${params.toString()}`,
+      redirectUri,
+    });
+  });
+
+  app.get([TIKTOK_CALLBACK_PATH, `${TIKTOK_CALLBACK_PATH}/`], async (req: Request, res: Response) => {
+    const error = typeof req.query.error === 'string' ? req.query.error : undefined;
+    const errorDescription =
+      typeof req.query.error_description === 'string' ? req.query.error_description : undefined;
+    const code = typeof req.query.code === 'string' ? req.query.code : undefined;
+    const state = typeof req.query.state === 'string' ? req.query.state : undefined;
+
+    const cookies = parseCookies(req.headers.cookie);
+    const stateNonce = cookies[TIKTOK_STATE_COOKIE_NAME];
+
+    res.clearCookie(TIKTOK_STATE_COOKIE_NAME, {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'none',
+      path: TIKTOK_CALLBACK_PATH,
+    });
+
+    if (error) {
+      res
+        .status(400)
+        .type('html')
+        .send(
+          renderTikTokOAuthCallbackHtml({
+            success: false,
+            errorMessage: errorDescription || error,
+          }),
+        );
+      return;
+    }
+
+    const stateCheck = consumeTikTokOAuthState(state, stateNonce);
+    if (!code || !stateCheck.valid) {
+      res
+        .status(400)
+        .type('html')
+        .send(
+          renderTikTokOAuthCallbackHtml({
+            success: false,
+            errorMessage: !code
+              ? 'Missing TikTok authorization code.'
+              : 'Invalid or expired OAuth state. Please start again from Publisher Settings.',
+          }),
+        );
+      return;
+    }
+
+    try {
+      const exchange = await exchangeTikTokAuthorizationCode(code, getTikTokRedirectUri());
+      if (!exchange.success) {
+        res
+          .status(400)
+          .type('html')
+          .send(
+            renderTikTokOAuthCallbackHtml({
+              success: false,
+              errorMessage: exchange.error || 'TikTok token exchange failed.',
+            }),
+          );
+        return;
+      }
+
+      res
+        .status(200)
+        .type('html')
+        .send(
+          renderTikTokOAuthCallbackHtml({
+            success: true,
+            channelName: exchange.channelName,
+          }),
+        );
+    } catch (err) {
+      console.error('TikTok OAuth callback error:', err);
+      res
+        .status(500)
+        .type('html')
+        .send(
+          renderTikTokOAuthCallbackHtml({
+            success: false,
+            errorMessage: 'Unexpected error exchanging TikTok authorization code.',
+          }),
+        );
+    }
   });
 
   startAutomatedJobAggregatorCron();

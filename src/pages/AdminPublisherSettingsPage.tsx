@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
   AlertTriangle,
@@ -23,6 +23,9 @@ import {
   Settings2,
   ShieldCheck,
   Mic,
+  Link2,
+  Copy,
+  Check,
 } from 'lucide-react';
 import { type User, isPlatformOwner } from '../lib/firebase';
 import { AdminSidebar } from '../components/AdminSidebar';
@@ -178,6 +181,54 @@ export function AdminPublisherSettingsPage({ user, onNavigate }: AdminPublisherS
   const [savingEleven, setSavingEleven] = useState(false);
   const [testingEleven, setTestingEleven] = useState(false);
 
+  // TikTok 1-Click OAuth popup state
+  const [tiktokOAuthConnecting, setTiktokOAuthConnecting] = useState(false);
+  const [copiedCallbackUri, setCopiedCallbackUri] = useState(false);
+  const tiktokPopupRef = useRef<Window | null>(null);
+  const tiktokPollRef = useRef<number | null>(null);
+
+  const stopTikTokPolling = () => {
+    if (tiktokPollRef.current !== null) {
+      window.clearInterval(tiktokPollRef.current);
+      tiktokPollRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    if (!isOwner) return;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const tiktokParam = params.get('tiktok');
+      if (tiktokParam === 'connected') {
+        setNotice({
+          type: 'success',
+          message:
+            'TikTok account connected via OAuth 2.0! Access and refresh tokens saved securely with auto-refresh enabled.',
+        });
+        params.delete('tiktok');
+        const nextSearch = params.toString();
+        window.history.replaceState(
+          {},
+          '',
+          `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}`,
+        );
+      } else if (tiktokParam === 'error') {
+        const reason = params.get('reason') || 'TikTok authorization failed.';
+        setNotice({ type: 'error', message: `TikTok OAuth failed: ${reason}` });
+        params.delete('tiktok');
+        params.delete('reason');
+        const nextSearch = params.toString();
+        window.history.replaceState(
+          {},
+          '',
+          `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}`,
+        );
+      }
+    } catch {
+      // ignore URL cleanup errors
+    }
+  }, [isOwner]);
+
   useEffect(() => {
     if (isOwner) {
       void fetchAllData();
@@ -185,6 +236,39 @@ export function AdminPublisherSettingsPage({ user, onNavigate }: AdminPublisherS
       setLoading(false);
     }
   }, [isOwner, user]);
+
+  useEffect(() => {
+    const handleOAuthMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      if (!tiktokPopupRef.current || event.source !== tiktokPopupRef.current) return;
+      if (event.data?.provider !== 'tiktok') return;
+
+      if (event.data?.type === 'OAUTH_AUTH_SUCCESS') {
+        stopTikTokPolling();
+        tiktokPopupRef.current = null;
+        setTiktokOAuthConnecting(false);
+        setNotice({
+          type: 'success',
+          message: `TikTok account connected (${event.data.channelName || '@safeera.hse'}) via OAuth 2.0! Auto-refresh is active.`,
+        });
+        void fetchAllData();
+      } else if (event.data?.type === 'OAUTH_AUTH_ERROR') {
+        stopTikTokPolling();
+        tiktokPopupRef.current = null;
+        setTiktokOAuthConnecting(false);
+        setNotice({
+          type: 'error',
+          message: event.data.error || 'TikTok OAuth authorization failed.',
+        });
+      }
+    };
+
+    window.addEventListener('message', handleOAuthMessage);
+    return () => {
+      window.removeEventListener('message', handleOAuthMessage);
+      stopTikTokPolling();
+    };
+  }, [user]);
 
   const fetchAllData = async () => {
     try {
@@ -499,6 +583,122 @@ export function AdminPublisherSettingsPage({ user, onNavigate }: AdminPublisherS
       setNotice({ type: 'error', message: 'Network error during channel verification.' });
     } finally {
       setTestingId(null);
+    }
+  };
+
+  const handleConnectTikTokOAuth = async (channel: PublisherChannelConfig) => {
+    try {
+      setTiktokOAuthConnecting(true);
+      setNotice(null);
+      const token = user ? await user.getIdToken() : '';
+      const authHeaders: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
+
+      // Auto-save draft TIKTOK_CLIENT_KEY / TIKTOK_CLIENT_SECRET if user entered them without clicking Save first
+      const draft = credentialDrafts.tiktok || {};
+      const pendingKey = (draft.clientKey || '').trim();
+      const pendingSecret = (draft.clientSecret || '').trim();
+      if (pendingKey || pendingSecret) {
+        const saveRes = await fetch('/api/publisher/credentials', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...authHeaders,
+          },
+          body: JSON.stringify({
+            channelId: 'tiktok',
+            credentials: {
+              ...(pendingKey ? { clientKey: pendingKey } : {}),
+              ...(pendingSecret ? { clientSecret: pendingSecret } : {}),
+            },
+          }),
+        });
+        const saveData = await saveRes.json().catch(() => ({}));
+        if (!saveRes.ok || !saveData.ok) {
+          setTiktokOAuthConnecting(false);
+          setNotice({
+            type: 'error',
+            message: saveData.error || 'Failed to save TikTok Client Key/Secret before OAuth.',
+          });
+          return;
+        }
+        if (Array.isArray(saveData.channels)) {
+          setChannels(saveData.channels.filter((c: any) => c.channelId !== 'telegram'));
+        }
+      } else {
+        const hasKey = Boolean(channel.credentialStatus?.clientKey?.isConfigured);
+        const hasSecret = Boolean(channel.credentialStatus?.clientSecret?.isConfigured);
+        if (!hasKey || !hasSecret) {
+          setTiktokOAuthConnecting(false);
+          if (expandedChannelId !== 'tiktok') {
+            openCredentialsDrawer(channel);
+          }
+          setNotice({
+            type: 'error',
+            message:
+              'Enter and save TIKTOK_CLIENT_KEY and TIKTOK_CLIENT_SECRET first, then click Connect TikTok Account (OAuth).',
+          });
+          return;
+        }
+      }
+
+      const urlRes = await fetch('/api/auth/tiktok/url', {
+        credentials: 'include',
+        headers: authHeaders,
+      });
+      const urlData = (await urlRes.json()) as { ok?: boolean; url?: string; error?: string };
+      if (!urlRes.ok || !urlData.ok || !urlData.url) {
+        setTiktokOAuthConnecting(false);
+        setNotice({
+          type: 'error',
+          message: urlData.error || 'Failed to build TikTok OAuth authorization URL.',
+        });
+        return;
+      }
+
+      const popup = window.open(
+        urlData.url,
+        'tiktok_oauth_popup',
+        'width=620,height=740,menubar=no,toolbar=no,resizable=yes,scrollbars=yes',
+      );
+      if (!popup) {
+        setTiktokOAuthConnecting(false);
+        setNotice({
+          type: 'error',
+          message: 'Please allow popups for this site so TikTok OAuth can open securely.',
+        });
+        return;
+      }
+
+      tiktokPopupRef.current = popup;
+      stopTikTokPolling();
+      tiktokPollRef.current = window.setInterval(() => {
+        if (!popup.closed) return;
+        stopTikTokPolling();
+        tiktokPopupRef.current = null;
+        setTiktokOAuthConnecting(false);
+        void fetchAllData();
+      }, 500);
+    } catch (err) {
+      setTiktokOAuthConnecting(false);
+      setNotice({
+        type: 'error',
+        message: err instanceof Error ? err.message : 'Failed to initiate TikTok OAuth flow.',
+      });
+    }
+  };
+
+  const tiktokRedirectUri =
+    typeof window !== 'undefined'
+      ? `${window.location.origin}/api/auth/tiktok/callback`
+      : '/api/auth/tiktok/callback';
+
+  const handleCopyTikTokRedirectUri = async () => {
+    try {
+      await navigator.clipboard.writeText(tiktokRedirectUri);
+      setCopiedCallbackUri(true);
+      window.setTimeout(() => setCopiedCallbackUri(false), 2000);
+    } catch {
+      // ignore clipboard restrictions
     }
   };
 
@@ -880,6 +1080,60 @@ export function AdminPublisherSettingsPage({ user, onNavigate }: AdminPublisherS
                               <span>Preview XML</span>
                               <ExternalLink className="w-2.5 h-2.5" />
                             </a>
+                          </div>
+                        )}
+
+                        {channel.channelId === 'tiktok' && (
+                          <div
+                            data-testid="tiktok-oauth-box"
+                            className="mt-2 p-3 rounded-xl bg-cyan-950/20 border border-cyan-500/30 space-y-2.5"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="space-y-0.5 min-w-0">
+                                <div className="text-xs font-bold text-cyan-300 flex items-center gap-1.5">
+                                  <Link2 className="w-3.5 h-3.5 shrink-0" />
+                                  <span>1-Click TikTok OAuth 2.0</span>
+                                </div>
+                                <p className="text-[10px] text-slate-400">
+                                  Scopes: <span className="font-mono text-slate-300">user.info.basic,video.publish,video.upload</span>
+                                  {channel.credentialStatus?.refreshToken?.isConfigured && (
+                                    <span className="ml-2 text-emerald-400 font-semibold">· Auto-Refresh Active</span>
+                                  )}
+                                </p>
+                              </div>
+
+                              <button
+                                type="button"
+                                data-testid="tiktok-oauth-connect-btn"
+                                disabled={tiktokOAuthConnecting}
+                                onClick={() => void handleConnectTikTokOAuth(channel)}
+                                className="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-50 cursor-pointer shrink-0 transition-colors"
+                              >
+                                <Link2 className={`w-3.5 h-3.5 ${tiktokOAuthConnecting ? 'animate-spin' : ''}`} />
+                                <span>
+                                  {tiktokOAuthConnecting
+                                    ? 'Connecting TikTok...'
+                                    : channel.credentialStatus?.accessToken?.isConfigured
+                                      ? 'Reconnect TikTok Account (OAuth)'
+                                      : 'Connect TikTok Account (OAuth)'}
+                                </span>
+                              </button>
+                            </div>
+
+                            <div className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-slate-950/80 border border-slate-800 text-[10px] font-mono">
+                              <span className="text-slate-400 truncate" title={tiktokRedirectUri}>
+                                Callback URI: <span className="text-slate-200">{tiktokRedirectUri}</span>
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => void handleCopyTikTokRedirectUri()}
+                                className="text-cyan-400 hover:text-cyan-300 inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                                title="Copy TikTok Redirect URI"
+                              >
+                                {copiedCallbackUri ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                                <span>{copiedCallbackUri ? 'Copied' : 'Copy'}</span>
+                              </button>
+                            </div>
                           </div>
                         )}
                       </div>

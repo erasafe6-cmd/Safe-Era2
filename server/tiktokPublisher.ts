@@ -54,9 +54,9 @@ export async function publishVideoToTikTok(
   const clientSecret = creds.clientSecret || '';
   let accessToken = creds.accessToken || '';
 
-  if (!clientKey || !clientSecret || !accessToken) {
+  if (!clientKey || !clientSecret || (!accessToken && !creds.refreshToken)) {
     const errorMsg =
-      'TikTok credentials (TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET, TIKTOK_ACCESS_TOKEN) are not configured in Owner Settings or server secrets.';
+      'TikTok credentials (TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET, and TIKTOK_ACCESS_TOKEN or OAuth connection) are not configured in Owner Settings or server secrets.';
     updateChannelPublishState('tiktok', {
       lastError: errorMsg,
       isConnected: false,
@@ -69,6 +69,25 @@ export async function publishVideoToTikTok(
       details: `${input.title}: ${errorMsg}`,
     });
     return { success: false, privacyLevel, error: errorMsg };
+  }
+
+  // Requirement 4: Automatically refresh access_token using refresh_token before publishing any video
+  if (creds.refreshToken) {
+    const refreshed = await refreshTikTokOAuthToken();
+    if (refreshed.success && refreshed.accessToken) {
+      accessToken = refreshed.accessToken;
+    } else if (!accessToken) {
+      const errMsg = refreshed.error || 'Failed to refresh TikTok OAuth access token.';
+      updateChannelPublishState('tiktok', { lastError: errMsg, isConnected: false });
+      recordPublishingLog({
+        channelId: 'tiktok',
+        channelName: 'TikTok Video Channel',
+        action: 'TikTok OAuth Auto-Refresh',
+        status: 'failed',
+        details: `${input.title}: ${errMsg}`,
+      });
+      return { success: false, privacyLevel, error: errMsg };
+    }
   }
 
   const captionText = `${input.title}${input.caption ? `\n\n${input.caption}` : ''}\n#SafeEra #HSE #SafetyTraining`.slice(

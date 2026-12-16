@@ -125,8 +125,8 @@
       "title": "Safe Era Predictive Safety Executive Summary",
       "titleAr": "الملخص التنفيذي لاستخبارات المخاطر التنبؤية",
       "periodLabel": "Current Rolling Cycle",
-      "summary": "Analysis of 65 cross-platform safety intelligence signals shows Working At Height leads cumulative risk exposure (index 96/100), while Working At Height shows the strongest upward velocity (+48%). Construction accounts for the highest sector share, driven primarily by Gaps in pre-task Job Safety Analysis (JSA) verification prior to work authorization.",
-      "summaryAr": "يوضح تحليل 65 مؤشر سلامة عبر المنصة تصدّر مخاطر العمل على المرتفعات (مؤشر 96/100)، مع تسارع في العمل على المرتفعات بنسبة (+48%).",
+      "summary": "Analysis of 66 cross-platform safety intelligence signals shows Working At Height leads cumulative risk exposure (index 96/100), while Working At Height shows the strongest upward velocity (+48%). Construction accounts for the highest sector share, driven primarily by Gaps in pre-task Job Safety Analysis (JSA) verification prior to work authorization.",
+      "summaryAr": "يوضح تحليل 66 مؤشر سلامة عبر المنصة تصدّر مخاطر العمل على المرتفعات (مؤشر 96/100)، مع تسارع في العمل على المرتفعات بنسبة (+48%).",
       "keyFindings": [
         "Primary risk exposure remains concentrated in Working At Height and Lifting Operations.",
         "Fastest growing category is Working At Height (+48%), prioritizing Comprehensive Introduction to Occupational Safety & Health (HSE Fundamentals).",
@@ -149,7 +149,7 @@
           "trajectory": "Rising"
         },
         {
-          "category": "Traffic Management",
+          "category": "Fire Protection",
           "riskScore": 96,
           "trajectory": "Rising"
         }
@@ -159,7 +159,7 @@
         "Verify WAH-01 Helmet Passport compliance prior to Permit-to-Work issuance.",
         "Integrate pre-task human factor & fatigue verification into supervisor shift handovers."
       ],
-      "generatedAt": "2026-12-16T08:26:19.373Z"
+      "generatedAt": "2026-12-16T10:31:55.118Z"
     },
     {
       "reportId": "exec_rep_2",
@@ -167,8 +167,8 @@
       "title": "Monthly Safety Intelligence Brief — Hazard Trajectory & Training Focus",
       "titleAr": "النشرة الشهرية لاستخبارات السلامة والتدريب",
       "periodLabel": "2026-12",
-      "summary": "Analysis of 65 cross-platform safety intelligence signals shows Working At Height leads cumulative risk exposure (index 96/100), while Working At Height shows the strongest upward velocity (+48%). Construction accounts for the highest sector share, driven primarily by Gaps in pre-task Job Safety Analysis (JSA) verification prior to work authorization.",
-      "summaryAr": "يوضح تحليل 65 مؤشر سلامة عبر المنصة تصدّر مخاطر العمل على المرتفعات (مؤشر 96/100)، مع تسارع في العمل على المرتفعات بنسبة (+48%).",
+      "summary": "Analysis of 66 cross-platform safety intelligence signals shows Working At Height leads cumulative risk exposure (index 96/100), while Working At Height shows the strongest upward velocity (+48%). Construction accounts for the highest sector share, driven primarily by Gaps in pre-task Job Safety Analysis (JSA) verification prior to work authorization.",
+      "summaryAr": "يوضح تحليل 66 مؤشر سلامة عبر المنصة تصدّر مخاطر العمل على المرتفعات (مؤشر 96/100)، مع تسارع في العمل على المرتفعات بنسبة (+48%).",
       "keyFindings": [
         "Primary risk exposure remains concentrated in Working At Height and Lifting Operations.",
         "Fastest growing category is Working At Height (+48%), prioritizing Comprehensive Introduction to Occupational Safety & Health (HSE Fundamentals).",
@@ -191,7 +191,7 @@
           "trajectory": "Rising"
         },
         {
-          "category": "Traffic Management",
+          "category": "Fire Protection",
           "riskScore": 96,
           "trajectory": "Rising"
         }
@@ -201,7 +201,7 @@
         "Verify WAH-01 Helmet Passport compliance prior to Permit-to-Work issuance.",
         "Integrate pre-task human factor & fatigue verification into supervisor shift handovers."
       ],
-      "generatedAt": "2026-12-16T08:26:19.373Z"
+      "generatedAt": "2026-12-16T10:31:55.118Z"
     },
     {
       "reportId": "exec_rep_3",
@@ -209,8 +209,8 @@
       "title": "Quarterly Risk & Root Cause Portfolio Report (Egypt, Gulf & Global)",
       "titleAr": "التقرير الربع سنوي لتحليل المخاطر والأسباب الجذرية",
       "periodLabel": "Q4 2026",
-      "summary": "Analysis of 65 cross-platform safety intelligence signals shows Working At Height leads cumulative risk exposure (index 96/100), while Working At Height shows the strongest upward velocity (+48%). Construction accounts for the highest sector share, driven primarily by Gaps in pre-task Job Safety Analysis (JSA) verification prior to work authorization.",
-      "summaryAr": "يوضح تحليل 65 مؤشر سلامة عبر المنصة تصدّر مخاطر العمل على المرتفعات (مؤشر 96/100)، مع تسارع في العمل على المرتفعات بنسبة (+48%).",
+      "summary": "Analysis of 66 cross-platform safety intelligence signals shows Working At Height leads cumulative risk exposure (index 96/100), while Working At Height shows the strongest upward velocity (+48%). Construction accounts for the highest sector share, driven primarily by Gaps in pre-task Job Safety Analysis (JSA) verification prior to work authorization.",
+      "summaryAr": "يوضح تحليل 66 مؤشر سلامة عبر المنصة تصدّر مخاطر العمل على المرتفعات (مؤشر 96/100)، مع تسارع في العمل على المرتفعات بنسبة (+48%).",
       "keyFindings": [
         "Primary risk exposure remains concentrated in Working At Height and Lifting Operations.",
         "Fastest growing category is Working At Height (+48%), prioritizing Comprehensive Introduction to Occupational Safety & Health (HSE Fundamentals).",
@@ -233,7 +233,7 @@
           "trajectory": "Rising"
         },
         {
-          "category": "Traffic Management",
+          "category": "Fire Protection",
           "riskScore": 96,
           "trajectory": "Rising"
         }
@@ -243,7 +243,7 @@
         "Verify WAH-01 Helmet Passport compliance prior to Permit-to-Work issuance.",
         "Integrate pre-task human factor & fatigue verification into supervisor shift handovers."
       ],
-      "generatedAt": "2026-12-16T08:26:19.373Z"
+      "generatedAt": "2026-12-16T10:31:55.118Z"
     },
     {
       "reportId": "exec_rep_4",
@@ -251,8 +251,8 @@
       "title": "Annual Preventive Risk & Competency Forecast Report",
       "titleAr": "التقرير السنوي لتوقعات المخاطر وبرامج الكفاءة المهنية",
       "periodLabel": "2026",
-      "summary": "Analysis of 65 cross-platform safety intelligence signals shows Working At Height leads cumulative risk exposure (index 96/100), while Working At Height shows the strongest upward velocity (+48%). Construction accounts for the highest sector share, driven primarily by Gaps in pre-task Job Safety Analysis (JSA) verification prior to work authorization.",
-      "summaryAr": "يوضح تحليل 65 مؤشر سلامة عبر المنصة تصدّر مخاطر العمل على المرتفعات (مؤشر 96/100)، مع تسارع في العمل على المرتفعات بنسبة (+48%).",
+      "summary": "Analysis of 66 cross-platform safety intelligence signals shows Working At Height leads cumulative risk exposure (index 96/100), while Working At Height shows the strongest upward velocity (+48%). Construction accounts for the highest sector share, driven primarily by Gaps in pre-task Job Safety Analysis (JSA) verification prior to work authorization.",
+      "summaryAr": "يوضح تحليل 66 مؤشر سلامة عبر المنصة تصدّر مخاطر العمل على المرتفعات (مؤشر 96/100)، مع تسارع في العمل على المرتفعات بنسبة (+48%).",
       "keyFindings": [
         "Primary risk exposure remains concentrated in Working At Height and Lifting Operations.",
         "Fastest growing category is Working At Height (+48%), prioritizing Comprehensive Introduction to Occupational Safety & Health (HSE Fundamentals).",
@@ -275,7 +275,7 @@
           "trajectory": "Rising"
         },
         {
-          "category": "Traffic Management",
+          "category": "Fire Protection",
           "riskScore": 96,
           "trajectory": "Rising"
         }
@@ -285,9 +285,9 @@
         "Verify WAH-01 Helmet Passport compliance prior to Permit-to-Work issuance.",
         "Integrate pre-task human factor & fatigue verification into supervisor shift handovers."
       ],
-      "generatedAt": "2026-12-16T08:26:19.373Z"
+      "generatedAt": "2026-12-16T10:31:55.118Z"
     }
   ],
   "campaignClicks": 0,
-  "lastUpdatedAt": "2026-12-16T08:26:19.374Z"
+  "lastUpdatedAt": "2026-12-16T10:31:55.119Z"
 }
