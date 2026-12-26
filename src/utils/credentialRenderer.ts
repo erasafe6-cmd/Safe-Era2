@@ -10,6 +10,7 @@ import {
 } from '../data/seedCatalog';
 import type { IssuedCredential } from '../types/platform';
 import { CERTIFICATE_CONFIG } from '../config/certificate.config';
+import { buildCertificateVerifyUrl } from '../config/site.config';
 
 const LOGO_SRC = '/assets/aistudio/logo_b3db4c48.png';
 export const FOUNDER_SIGNATURE_STORAGE_KEY = 'safe_era_founder_signature_url';
@@ -269,7 +270,7 @@ export function resolveCertificateData(
   const serialDigits = (cred.serialNumber || '').replace(/[^a-zA-Z0-9-]/g, '').toUpperCase();
   const serialNumber = serialDigits || `SE-${year}-${compositeCode}`;
   const certificateId = serialDigits || `SE-${year}-OSH-${compositeCode}`;
-  const verifyUrl = `https://safe-era.com/certificate/${encodeURIComponent(certificateId)}`;
+  const verifyUrl = buildCertificateVerifyUrl(certificateId);
 
   const storedSignature =
     options?.founderSignatureUrl ||
@@ -364,7 +365,7 @@ async function generateCanvasFromDirectData(
 
   ctx.scale(scale, scale);
 
-  const verifyUrl = `https://safe-era.com/certificate/${encodeURIComponent(input.certificate_id)}`;
+  const verifyUrl = buildCertificateVerifyUrl(input.certificate_id);
   const [bgImg, qrDataUrl] = await Promise.all([
     loadImage(CERTIFICATE_CONFIG.background),
     QRCode.toDataURL(verifyUrl, {

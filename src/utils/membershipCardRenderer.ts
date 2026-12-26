@@ -13,6 +13,7 @@ import type {
 } from '../types/platform';
 import { transliterateArabicNameToEnglish } from './credentialRenderer';
 import { IDCARD_BACK_CONFIG, IDCARD_FRONT_CONFIG } from '../config/idcard.config';
+import { buildMemberVerifyUrl, buildPublicDisplayUrl } from '../config/site.config';
 import {
   MEMBERSHIP_LEVEL_BY_ID,
   resolveMembershipLevelFromStickers,
@@ -254,7 +255,7 @@ export function resolveMembershipCardData(input: ResolveMembershipInput): Member
         ? 'Inactive'
         : 'Active / Verified';
 
-  const verifyUrl = `https://verify.safe-era.com/member/${encodeURIComponent(memberId)}`;
+  const verifyUrl = buildMemberVerifyUrl(memberId);
   const serialCodePart = memberId.replace(/^SE-/i, '') || paddedCode || '000000';
   const serialNumber = `SN-${memberSinceYear}-${serialCodePart}`;
 
@@ -819,7 +820,7 @@ export async function renderMembershipCardFrontCanvas(
 
   ctx.fillStyle = '#0B5D4B';
   ctx.font = '700 13px "IBM Plex Mono", monospace';
-  ctx.fillText(`verify.safe-era.com/member/${data.memberId}`, panelCx, panelY + panelH - 28);
+  ctx.fillText(buildPublicDisplayUrl(`/member/${data.memberId}`), panelCx, panelY + panelH - 28);
 
   // --- BOTTOM FOOTER ---
   ctx.strokeStyle = 'rgba(200, 155, 60, 0.55)';
@@ -947,7 +948,7 @@ export async function renderMembershipCardBackCanvas(
   ctx.textAlign = 'center';
   ctx.fillStyle = '#0B5D4B';
   ctx.font = '800 15px "IBM Plex Mono", monospace';
-  ctx.fillText(`verify.safe-era.com/member/${data.memberId}`, qrCx, qrY + qrSize + 44);
+  ctx.fillText(buildPublicDisplayUrl(`/member/${data.memberId}`), qrCx, qrY + qrSize + 44);
 
   drawCompactGoldSeal(ctx, qrCx, qrBoxY + qrBoxH - 72, 50);
 
@@ -1414,7 +1415,7 @@ export async function renderIdCardBackCanvasFromConfig(
   const ctx = canvas.getContext('2d');
   if (!ctx) return canvas;
 
-  const qrUrl = `https://safe-era.com/member/${encodeURIComponent(input.member_id.trim())}`;
+  const qrUrl = buildMemberVerifyUrl(input.member_id);
   const [bgImg, qrDataUrl] = await Promise.all([
     loadImage(IDCARD_BACK_CONFIG.background),
     QRCode.toDataURL(qrUrl, {
@@ -1449,7 +1450,7 @@ export async function renderIdCardBackCanvasFromConfig(
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
 
-  // 2. Member ID suffix after verify.safe-era.com/
+  // 2. Member ID suffix in verification area
   ctx.fillStyle = f.verify_member_id.color;
   ctx.font = `${f.verify_member_id.weight} ${parseIdCardPtTo508DpiPx(f.verify_member_id.size)}px "Inter", "Plus Jakarta Sans", sans-serif`;
   ctx.fillText(

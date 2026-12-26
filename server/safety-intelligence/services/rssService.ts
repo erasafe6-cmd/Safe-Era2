@@ -1,4 +1,5 @@
 import Parser from 'rss-parser';
+import { PUBLIC_BASE_URL } from '../../../src/config/site.config.ts';
 
 export interface OfficialRssFeed {
   id: string;
@@ -81,7 +82,7 @@ export const OFFICIAL_HSE_RSS_FEEDS: OfficialRssFeed[] = [
 const parser = new Parser({
   timeout: 12000,
   headers: {
-    'User-Agent': 'SafeEra-Safety-Intelligence/1.0 (+https://safe-era.com)',
+    'User-Agent': `SafeEra-Safety-Intelligence/1.0 (+${PUBLIC_BASE_URL})`,
     Accept: 'application/rss+xml, application/xml, text/xml',
   },
 });

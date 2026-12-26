@@ -6,6 +6,7 @@ import type {
   FacebookTeaserPayload,
   PublishedContentItem,
 } from '../types/platform.ts';
+import { PUBLIC_BASE_URL } from '../config/site.config.ts';
 
 export const DEFAULT_CONTENT_TEMPLATES: ContentTemplateRecord[] = [
   {
@@ -215,7 +216,7 @@ export function resolveTemplateForType(
 
 export function buildCanonicalAndTrackingUrls(
   item: Pick<PublishedContentItem, 'contentId' | 'contentType' | 'externalUrl'>,
-  origin = 'https://safe-era.com',
+  origin = PUBLIC_BASE_URL,
 ): {
   canonicalUrl: string;
   trackingUrl: string;

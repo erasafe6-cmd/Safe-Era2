@@ -19,6 +19,7 @@ import type {
   RiskSafeEraIntegration,
   RiskTrendTrajectory,
 } from '../src/types/platform.ts';
+import { PUBLIC_BASE_URL } from '../src/config/site.config.ts';
 import { SEED_CATALOG } from '../src/data/seedCatalog.ts';
 import { STICKER_CATALOG } from '../src/services/stickerAssetService.ts';
 import { buildFacebookTeaserPayload } from '../src/services/contentTemplateService.ts';
@@ -685,7 +686,7 @@ function buildAutoCampaigns(
     existingByCatCadence.set(`${camp.riskCategory}::${camp.cadence}`, camp);
   }
 
-  const origin = (process.env.APP_URL || 'https://safe-era.com').replace(/\/+$/, '');
+  const origin = (process.env.APP_URL || PUBLIC_BASE_URL).replace(/\/+$/, '');
   const now = new Date().toISOString();
 
   return picks.map(({ profile, cadence }, idx) => {
@@ -1396,7 +1397,7 @@ export async function generateAiExecutiveOrCampaign(params: {
 
   if (params.action === 'campaign') {
     const cadence = params.cadence || 'Monthly';
-    const origin = (process.env.APP_URL || 'https://safe-era.com').replace(/\/+$/, '');
+    const origin = (process.env.APP_URL || PUBLIC_BASE_URL).replace(/\/+$/, '');
     const slug = profile.category.toLowerCase().replace(/[^a-z0-9]+/g, '_');
     const camp: RiskAwarenessCampaign = {
       campaignId: `cmp_ai_${Date.now().toString(36)}`,

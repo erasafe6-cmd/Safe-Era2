@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { CERTIFICATE_CONFIG } from '../config/certificate.config';
+import { buildCertificateVerifyUrl } from '../config/site.config';
 
 export interface CertificateData {
   student_name: string;
@@ -47,7 +48,7 @@ export function CertificateEngine({
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const [autoScale, setAutoScale] = useState<number>(1);
 
-  const verifyUrl = `https://safe-era.com/certificate/${encodeURIComponent(data.certificate_id)}`;
+  const verifyUrl = buildCertificateVerifyUrl(data.certificate_id);
 
   useEffect(() => {
     let active = true;

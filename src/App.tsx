@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
+import { buildPublicUrl } from './config/site.config';
 import {
   Award,
   BookOpen,
@@ -357,7 +358,7 @@ export default function App() {
     }
     try {
       document.title = pageTitle;
-      const canonicalUrl = `https://safe-era2.vercel.app${clean === '/' ? '/' : clean}`;
+      const canonicalUrl = buildPublicUrl(clean === '/' ? '/' : clean);
       let canonicalLink = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
       if (!canonicalLink) {
         canonicalLink = document.createElement('link');

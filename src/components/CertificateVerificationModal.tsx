@@ -1,6 +1,7 @@
 import { Award, CheckCircle2, FileText, QrCode, ShieldCheck, X } from 'lucide-react';
 import type { IssuedCredential } from '../types/platform';
 import { resolveCertificateData } from '../utils/credentialRenderer';
+import { PUBLIC_HOST } from '../config/site.config';
 
 interface CertificateVerificationModalProps {
   credential?: IssuedCredential | null;
@@ -55,7 +56,7 @@ export function CertificateVerificationModal({
                 بوابة التحقق الرسمية من الاعتمادات والشهادات
               </h3>
               <p className="text-xs text-slate-300">
-                Safe Era Occupational Safety & Health Academy — verify.safe-era.com
+                Safe Era Occupational Safety & Health Academy — {PUBLIC_HOST}
               </p>
             </div>
           </div>

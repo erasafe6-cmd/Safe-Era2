@@ -21,6 +21,7 @@ import {
 import type { MemberRecord, MemberStatus, UserProfile } from '../types/platform';
 import { IdCardFrontEngine } from './IdCardFrontEngine';
 import { IdCardBackEngine } from './IdCardBackEngine';
+import { buildMemberVerifyUrl } from '../config/site.config';
 import {
   downloadCustomIdCardBackPng,
   downloadCustomIdCardFrontAndBackPdf,
@@ -422,7 +423,7 @@ export function MemberCardPage({
                 <div className="flex items-center justify-between text-xs no-print">
                   <span className="font-bold text-slate-900">Back Side · Dynamic QR & Verification</span>
                   <span className="font-mono-num text-slate-500">
-                    https://safe-era.com/member/{member.memberId}
+                    {buildMemberVerifyUrl(member.memberId)}
                   </span>
                 </div>
                 <div className="bg-slate-950 rounded-xl p-4 sm:p-5 flex justify-center border border-slate-800 print-idcard-box">

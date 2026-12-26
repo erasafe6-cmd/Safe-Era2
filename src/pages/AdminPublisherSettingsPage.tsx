@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { buildPublicUrl } from '../config/site.config';
 import {
   CheckCircle2,
   AlertTriangle,
@@ -99,19 +100,19 @@ const CHANNEL_CREDENTIAL_FIELDS: Record<SupportedPublisherChannel, CredentialFie
     { key: 'refreshToken', label: 'TikTok Refresh Token (Auto-Refresh)', envName: 'TIKTOK_REFRESH_TOKEN', placeholder: 'rft....', sensitive: true },
   ],
   spotify: [
-    { key: 'rssUrl', label: 'Spotify Podcast RSS Feed URL', envName: 'SPOTIFY_RSS_URL', placeholder: 'https://safe-era.com/podcast/rss.xml', sensitive: false },
+    { key: 'rssUrl', label: 'Spotify Podcast RSS Feed URL', envName: 'SPOTIFY_RSS_URL', placeholder: buildPublicUrl('/podcast/rss.xml'), sensitive: false },
     { key: 'apiKey', label: 'Spotify API Token (Optional)', envName: 'SPOTIFY_API_KEY', placeholder: 'Optional token', sensitive: true },
   ],
   apple_podcasts: [
-    { key: 'rssUrl', label: 'Apple Podcasts RSS Feed URL', envName: 'APPLE_PODCASTS_RSS_URL', placeholder: 'https://safe-era.com/podcast/rss.xml', sensitive: false },
+    { key: 'rssUrl', label: 'Apple Podcasts RSS Feed URL', envName: 'APPLE_PODCASTS_RSS_URL', placeholder: buildPublicUrl('/podcast/rss.xml'), sensitive: false },
     { key: 'apiKey', label: 'Apple Connect API Key (Optional)', envName: 'APPLE_PODCASTS_API_KEY', placeholder: 'Optional key', sensitive: true },
   ],
   amazon_music: [
-    { key: 'rssUrl', label: 'Amazon Music RSS Feed URL', envName: 'AMAZON_MUSIC_RSS_URL', placeholder: 'https://safe-era.com/podcast/rss.xml', sensitive: false },
+    { key: 'rssUrl', label: 'Amazon Music RSS Feed URL', envName: 'AMAZON_MUSIC_RSS_URL', placeholder: buildPublicUrl('/podcast/rss.xml'), sensitive: false },
     { key: 'apiKey', label: 'Amazon Partner API Key (Optional)', envName: 'AMAZON_MUSIC_API_KEY', placeholder: 'Optional key', sensitive: true },
   ],
   podcast_index: [
-    { key: 'rssUrl', label: 'Podcast Index RSS Feed URL', envName: 'PODCAST_INDEX_RSS_URL', placeholder: 'https://safe-era.com/podcast/rss.xml', sensitive: false },
+    { key: 'rssUrl', label: 'Podcast Index RSS Feed URL', envName: 'PODCAST_INDEX_RSS_URL', placeholder: buildPublicUrl('/podcast/rss.xml'), sensitive: false },
     { key: 'apiKey', label: 'Podcast Index API Key', envName: 'PODCAST_INDEX_API_KEY', placeholder: 'API Key', sensitive: true },
     { key: 'apiSecret', label: 'Podcast Index API Secret', envName: 'PODCAST_INDEX_API_SECRET', placeholder: 'API Secret', sensitive: true },
   ],

@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import QRCode from 'qrcode';
+import { buildCertificateVerifyUrl } from '../config/site.config';
 import '../styles/certificate.css';
 
 export default function CertificateTemplate({
@@ -34,7 +35,7 @@ export default function CertificateTemplate({
     ? `${rawHours} ${Number(rawHours) === 1 ? 'Hour' : 'Hours'}`
     : rawHours;
 
-  const qrTargetUrl = `https://safe-era.com/certificate/${encodeURIComponent(certificateId)}`;
+  const qrTargetUrl = buildCertificateVerifyUrl(certificateId);
 
   useEffect(() => {
     let active = true;

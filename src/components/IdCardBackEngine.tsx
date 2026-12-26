@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { IDCARD_BACK_CONFIG } from '../config/idcard.config';
+import { buildMemberVerifyUrl } from '../config/site.config';
 
 export interface IdCardBackData {
   member_id: string;
@@ -59,7 +60,7 @@ export function IdCardBackEngine({
   const [autoScale, setAutoScale] = useState<number>(1.6);
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
 
-  const qrTargetUrl = `https://safe-era.com/member/${encodeURIComponent(data.member_id.trim())}`;
+  const qrTargetUrl = buildMemberVerifyUrl(data.member_id);
 
   useEffect(() => {
     let active = true;
@@ -127,7 +128,7 @@ export function IdCardBackEngine({
       }}
       className="membership-ivory-card rounded-lg shadow-2xl select-none"
     >
-      {/* 1. DYNAMIC QR CODE — centered inside left verification area above verify.safe-era.com/ */}
+      {/* 1. DYNAMIC QR CODE — centered inside left verification area */}
       <div
         style={{
           position: 'absolute',
@@ -150,7 +151,7 @@ export function IdCardBackEngine({
         )}
       </div>
 
-      {/* 2. MEMBER ID SUFFIX AFTER verify.safe-era.com/ */}
+      {/* 2. MEMBER ID SUFFIX IN VERIFICATION AREA */}
       <div
         style={{
           position: 'absolute',

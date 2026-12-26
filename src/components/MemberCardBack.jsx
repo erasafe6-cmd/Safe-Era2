@@ -1,6 +1,7 @@
 import React, { useRef, useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { IDCARD_BACK_CONFIG } from '../config/idcard.config';
+import { buildMemberVerifyUrl } from '../config/site.config';
 import '../styles/memberCard.css';
 
 export default function MemberCardBack({
@@ -22,9 +23,7 @@ export default function MemberCardBack({
   const issueDate = member?.issueDate || member?.issue_date || '07 December 2026';
   const status = member?.status || 'Active';
 
-  const qrTargetUrl = memberId
-    ? `https://safe-era.com/member/${encodeURIComponent(String(memberId).trim())}`
-    : 'https://safe-era.com/member';
+  const qrTargetUrl = buildMemberVerifyUrl(memberId);
 
   useEffect(() => {
     let active = true;
@@ -123,7 +122,7 @@ export default function MemberCardBack({
         )}
       </div>
 
-      {/* 2. Suffix after verify.safe-era.com/ */}
+      {/* 2. Member ID suffix in verification area */}
       <div
         style={{
           position: 'absolute',

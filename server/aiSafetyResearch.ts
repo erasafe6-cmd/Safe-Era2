@@ -14,6 +14,7 @@ import type {
   SafetyResearchRecord,
   SourceValidationTier,
 } from '../src/types/platform.ts';
+import { PUBLIC_BASE_URL, buildPublicUrl } from '../src/config/site.config.ts';
 import { STANDARD_CATEGORIES } from '../src/data/standardsLibrary.ts';
 import {
   enrichSafetyKnowledge,
@@ -363,7 +364,7 @@ function buildSeededResearchLibrary(): SafetyResearchRecord[] {
         englishArticle: `${s.title}\n\n${s.summary}\n\nLessons Learned:\n- ${s.lessonsLearned.join('\n- ')}\n\nRecommended Controls:\n- ${s.recommendedControls.join('\n- ')}`,
         safetyAlertVersion: `SAFETY ADVISORY (${s.industry}): ${s.summary} Immediate Control: ${s.recommendedControls[0]}`,
         facebookTeaser: `${teaser.headline}\n${teaser.curiosityTrigger}\n${teaser.ctaLabel}: ${teaser.trackingUrl}`,
-        linkedInPostVersion: `HSE Technical Insight: ${s.title}\n\n${s.summary}\n\nExplore Safe Era Research Library: https://safe-era.com/research`,
+        linkedInPostVersion: `HSE Technical Insight: ${s.title}\n\n${s.summary}\n\nExplore Safe Era Research Library: ${buildPublicUrl('/research')}`,
         newsletterVersion: `This week in Safe Era Safety Research: ${s.title}. ${s.summary}`,
       },
       sourceValidation: validateSourceCredibility(s.sourceUrl),
@@ -409,7 +410,7 @@ export async function fetchExternalSafetyText(url: string): Promise<string> {
     const res = await fetch(url, {
       signal: controller.signal,
       headers: {
-        'User-Agent': 'SafeEra-Research-Assistant/1.0 (+https://safe-era.com)',
+        'User-Agent': `SafeEra-Research-Assistant/1.0 (+${PUBLIC_BASE_URL})`,
         Accept: 'text/html,application/xhtml+xml,application/xml,text/plain',
       },
     });

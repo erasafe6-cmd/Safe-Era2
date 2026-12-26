@@ -15,6 +15,7 @@ import type {
   SafetyCountry,
   SafetyIndustry,
 } from '../src/types/platform.ts';
+import { PUBLIC_BASE_URL } from '../src/config/site.config.ts';
 import {
   buildDefaultEducationLayer,
   buildDefaultIncidentDetails,
@@ -202,7 +203,7 @@ const VERIFIED_STANDARDS_GUIDANCE_REFERENCES: Array<{
 const rssParser = new Parser({
   timeout: 8000,
   headers: {
-    'User-Agent': 'SafeEra-Global-Intelligence/2.0 (+https://safe-era.com)',
+    'User-Agent': `SafeEra-Global-Intelligence/2.0 (+${PUBLIC_BASE_URL})`,
     Accept: 'application/rss+xml, application/xml, text/xml, */*',
   },
 });

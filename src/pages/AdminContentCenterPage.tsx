@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { PUBLIC_BASE_URL } from '../config/site.config';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -1471,7 +1472,7 @@ export default function AdminContentCenterPage({ user: _user, onNavigate }: Admi
                     type="text"
                     value={externalUrl}
                     onChange={(e) => setExternalUrl(e.target.value)}
-                    placeholder="https://safe-era.com/... or /#catalog"
+                    placeholder={`${PUBLIC_BASE_URL}/... or /#catalog`}
                     className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
                   />
                 </div>

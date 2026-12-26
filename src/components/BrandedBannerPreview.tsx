@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Facebook, Globe, ShieldAlert } from 'lucide-react';
 import type { ContentLanguage, PublishTarget } from '../types/platform';
+import { PUBLIC_HOST } from '../config/site.config';
 
 interface BrandedBannerPreviewProps {
   title: string;
@@ -134,7 +135,7 @@ export function BrandedBannerPreview({
             )}
             <span>{isAr ? ctaLabelAr : ctaLabel}</span>
           </span>
-          <span className="font-mono text-amber-300">safe-era.com</span>
+          <span className="font-mono text-amber-300">{PUBLIC_HOST}</span>
         </div>
       </div>
     </div>

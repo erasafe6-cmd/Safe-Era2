@@ -7,6 +7,7 @@ import type {
   ElevenLabsCredentialStatus,
   SupportedPublisherChannel,
 } from '../src/types/platform.ts';
+import { buildPublicUrl } from '../src/config/site.config.ts';
 
 export type { SupportedPublisherChannel };
 
@@ -177,7 +178,7 @@ const DEFAULT_CHANNELS: PublisherChannelConfig[] = [
     lastPublish: new Date(Date.now() - 3600000 * 24).toISOString(),
     lastError: null,
     credentials: {
-      rssUrl: 'https://safe-era.com/podcast/rss.xml',
+      rssUrl: buildPublicUrl('/podcast/rss.xml'),
     },
     updatedAt: new Date().toISOString(),
   },
@@ -191,7 +192,7 @@ const DEFAULT_CHANNELS: PublisherChannelConfig[] = [
     lastPublish: new Date(Date.now() - 3600000 * 24).toISOString(),
     lastError: null,
     credentials: {
-      rssUrl: 'https://safe-era.com/podcast/rss.xml',
+      rssUrl: buildPublicUrl('/podcast/rss.xml'),
     },
     updatedAt: new Date().toISOString(),
   },
@@ -205,7 +206,7 @@ const DEFAULT_CHANNELS: PublisherChannelConfig[] = [
     lastPublish: 'Never',
     lastError: 'Authentication token not provisioned',
     credentials: {
-      rssUrl: 'https://safe-era.com/podcast/rss.xml',
+      rssUrl: buildPublicUrl('/podcast/rss.xml'),
     },
     updatedAt: new Date(Date.now() - 86400000 * 5).toISOString(),
   },
@@ -219,7 +220,7 @@ const DEFAULT_CHANNELS: PublisherChannelConfig[] = [
     lastPublish: new Date(Date.now() - 3600000 * 48).toISOString(),
     lastError: null,
     credentials: {
-      rssUrl: 'https://safe-era.com/podcast/rss.xml',
+      rssUrl: buildPublicUrl('/podcast/rss.xml'),
     },
     updatedAt: new Date().toISOString(),
   },
@@ -234,7 +235,7 @@ const DEFAULT_LOGS: PublisherLogEntry[] = [
     action: 'RSS Feed Episode Crawl Sync',
     status: 'success',
     details: 'Podcast episode syndicated via /podcast/rss.xml: Ep. 14 Zero Incidents Culture',
-    targetUrl: 'https://safe-era.com/podcast/fp-why-safety-complete',
+    targetUrl: buildPublicUrl('/podcast/fp-why-safety-complete'),
   },
   {
     id: 'log_ap_01',
@@ -244,7 +245,7 @@ const DEFAULT_LOGS: PublisherLogEntry[] = [
     action: 'Apple Podcasts Directory Syndication',
     status: 'success',
     details: 'iTunes standard XML enclosure verified: safeera-podcast-fp-why-safety-complete',
-    targetUrl: 'https://safe-era.com/podcast/rss.xml',
+    targetUrl: buildPublicUrl('/podcast/rss.xml'),
   },
   {
     id: 'log_pi_01',
@@ -254,7 +255,7 @@ const DEFAULT_LOGS: PublisherLogEntry[] = [
     action: 'Open Podcast Index Ping',
     status: 'success',
     details: 'PodcastIndex namespace 1.0 hub notify confirmed for podcast RSS feed',
-    targetUrl: 'https://safe-era.com/podcast/rss.xml',
+    targetUrl: buildPublicUrl('/podcast/rss.xml'),
   },
 ];
 

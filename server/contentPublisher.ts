@@ -9,6 +9,7 @@ import type {
   PublishedContentItem,
   SafetyIntelligenceMigrationReport,
 } from '../src/types/platform.ts';
+import { PUBLIC_BASE_URL } from '../src/config/site.config.ts';
 import {
   AUTOMATED_SOURCE_REGISTRY,
   buildDefaultEducationLayer,
@@ -574,7 +575,7 @@ export async function publishToFacebookPage(
   item: PublishedContentItem,
 ): Promise<{ success: boolean; postId?: string; error?: string; teaserPayload?: ReturnType<typeof buildFacebookTeaserPayload> }> {
   const { pageId, token } = resolveMetaCredentials();
-  const appOrigin = (process.env.APP_URL || 'https://safe-era.com').replace(/\/+$/, '');
+  const appOrigin = (process.env.APP_URL || PUBLIC_BASE_URL).replace(/\/+$/, '');
   const templates = readContentTemplates();
 
   // Phase 8.2 / 8.3 Traffic Funnel: Teaser Only — NEVER publish full analysis/lessons/course syllabus to Facebook

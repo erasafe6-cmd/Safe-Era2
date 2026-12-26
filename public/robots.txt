@@ -25,4 +25,4 @@ Disallow: /my-stickers
 Disallow: /skill-passport
 Disallow: /member-card/
 
-Sitemap: https://safe-era2.vercel.app/sitemap.xml
+Sitemap: __PUBLIC_BASE_URL__/sitemap.xml

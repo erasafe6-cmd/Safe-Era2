@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import type { TikTokPrivacyLevel } from '../src/types/platform.ts';
+import { buildPublicUrl } from '../src/config/site.config.ts';
 import {
   recordPublishingLog,
   refreshTikTokOAuthToken,
@@ -231,7 +232,7 @@ export async function publishVideoToTikTok(
       action: `TikTok Video Published (${privacyLevel})`,
       status: 'success',
       details: `Published "${input.title}" via Content Posting API v2 (publish_id: ${publishId})`,
-      targetUrl: input.videoId ? `https://safe-era.com/video/${input.videoId}` : undefined,
+      targetUrl: input.videoId ? buildPublicUrl(`/video/${input.videoId}`) : undefined,
     });
 
     return {

@@ -4,6 +4,7 @@ import QRCode from 'qrcode';
 import { db } from '../lib/firebase';
 import { resolveMembershipLevelFromStickers } from '../services/membershipLevelService';
 import { normalizeEarnedStickerKeys } from '../services/stickerAssetService';
+import { buildCertificateVerifyUrl, buildPublicDisplayUrl } from '../config/site.config';
 import '../styles/certificateVerification.css';
 
 export default function CertificateVerification({ certificateId: propCertId, onNavigate }) {
@@ -150,7 +151,7 @@ export default function CertificateVerification({ certificateId: propCertId, onN
   useEffect(() => {
     if (!cleanId) return;
     let active = true;
-    const certUrl = `https://safe-era.com/certificate/${encodeURIComponent(cleanId)}`;
+    const certUrl = buildCertificateVerifyUrl(cleanId);
 
     QRCode.toDataURL(certUrl, {
       width: 256,
@@ -511,7 +512,7 @@ export default function CertificateVerification({ certificateId: propCertId, onN
                           wordBreak: 'break-all',
                         }}
                       >
-                        safe-era.com/certificate/{cleanId}
+                        {buildPublicDisplayUrl(`/certificate/${cleanId}`)}
                       </div>
                     </div>
                   </div>

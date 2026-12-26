@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
+import { buildPublicUrl } from '../src/config/site.config.ts';
 
 const SETTINGS_FILE = path.resolve(process.cwd(), 'data/content/publisher_settings.json');
 const VAULT_FILE = path.resolve(process.cwd(), 'data/content/publisher_credentials.json');
@@ -114,7 +115,7 @@ test.describe('Publisher Settings, Encrypted Credentials Vault & TikTok Channel 
       data: {
         channelId: 'spotify',
         credentials: {
-          rssUrl: 'https://safe-era.com/podcast/rss.xml',
+          rssUrl: buildPublicUrl('/podcast/rss.xml'),
         },
       },
     });

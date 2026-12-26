@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { buildPublicUrl } from '../src/config/site.config.ts';
 
 test.describe('Phase 8 & 8.1 — Global Safety Intelligence Feed & Content Center', () => {
   test('Admin Content Center (/admin/content-center) displays publishing form, governance review queue, migration strip, and analytics table', async ({
@@ -257,8 +258,8 @@ test.describe('Phases 8.2, 8.3, 8.4 & 8.5 — Automated Population, Funnel Templ
             ctaLabel: 'Read Full Investigation',
             ctaLabelAr: 'اقرأ التحليل الكامل',
             hashtags: ['#SafeEra', '#LOTO'],
-            canonicalUrl: 'https://safe-era.com/news/aiw_e2e_seed_01',
-            trackingUrl: 'https://safe-era.com/news/aiw_e2e_seed_01?utm_source=facebook&utm_medium=social&utm_campaign=safety_incident&utm_content=aiw_e2e_seed_01',
+            canonicalUrl: buildPublicUrl('/news/aiw_e2e_seed_01'),
+            trackingUrl: buildPublicUrl('/news/aiw_e2e_seed_01?utm_source=facebook&utm_medium=social&utm_campaign=safety_incident&utm_content=aiw_e2e_seed_01'),
             utm: { source: 'facebook', medium: 'social', campaign: 'safety_incident', content: 'aiw_e2e_seed_01' },
           },
           qualityCheck: { professionalTone: true, nonGraphic: true, educationalValue: true, score: 96 },
