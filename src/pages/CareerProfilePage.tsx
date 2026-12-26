@@ -150,7 +150,7 @@ export default function CareerProfilePage({
   const [openToWork, setOpenToWork] = useState<boolean>(false);
   const [preferredCountries, setPreferredCountries] = useState<string[]>([]);
   const [targetRole, setTargetRole] = useState<string>('');
-  const [targetIndustry, setTargetIndustry] = useState<string>('Oil, Gas & Petrochemicals');
+  const [targetIndustry, setTargetIndustry] = useState<string>('');
   const [visibilityMode, setVisibilityMode] = useState<CareerVisibilityMode>('verified_employers_only');
   const [publicVisibility, setPublicVisibility] = useState<boolean>(true);
   const [contactVisibility, setContactVisibility] = useState<ContactVisibilityMode>('verified_employers');
@@ -462,7 +462,7 @@ export default function CareerProfilePage({
     setTargetIndustry(
       careerProfileDoc?.targetIndustry ??
         cachedPrefs?.targetIndustry ??
-        'Oil, Gas & Petrochemicals',
+        '',
     );
     setVisibilityMode(
       careerProfileDoc?.visibilityMode ??
@@ -1526,6 +1526,7 @@ export default function CareerProfilePage({
                     }}
                     className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500"
                   >
+                    <option value="">Select target industry</option>
                     <option value="Oil, Gas & Petrochemicals">Oil, Gas &amp; Petrochemicals</option>
                     <option value="Mega Construction & EPC Infrastructure">Mega Construction &amp; EPC</option>
                     <option value="Industrial Manufacturing & Logistics">Manufacturing &amp; Logistics</option>

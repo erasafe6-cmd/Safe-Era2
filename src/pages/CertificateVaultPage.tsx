@@ -403,16 +403,22 @@ export default function CertificateVaultPage({
               <span>Average Assessment Score</span>
               <TrendingUp className="w-4 h-4 text-amber-300" />
             </div>
-            <div className={`text-3xl font-extrabold ${averageScore !== null ? 'text-amber-300' : 'text-slate-400'}`}>
-              {averageScore !== null ? `${averageScore}%` : '—'}
+            <div
+              className={`text-3xl font-extrabold ${
+                totalCertificatesCount > 0 && averageScore !== null
+                  ? 'text-amber-300'
+                  : 'text-slate-400'
+              }`}
+            >
+              {totalCertificatesCount > 0 && averageScore !== null ? `${averageScore}%` : '—'}
             </div>
-            <div className="text-xs text-slate-400">
-              {averageScore === null
-                ? 'No assessments completed yet'
-                : averageScore >= 90
+            {totalCertificatesCount > 0 && averageScore !== null && (
+              <div className="text-xs text-slate-400">
+                {averageScore >= 90
                   ? 'Excellence threshold achieved'
                   : 'Average across completed assessments'}
-            </div>
+              </div>
+            )}
           </div>
         </section>
 
