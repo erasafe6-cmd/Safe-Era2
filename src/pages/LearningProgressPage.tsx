@@ -29,6 +29,7 @@ import { resolveMembershipLevelFromStickers } from '../services/membershipLevelS
 import { mapCourseToStickerKey } from '../services/courseStickerMapping';
 import type { IssuedCredential, QuizAttempt, UserProfile } from '../types/platform';
 import { formatMemberIssueDate, resolveUserMemberId, sanitizeMemberId } from '../utils/memberDirectory';
+import { AccountHeaderNav, type AccountNavItem } from '../components/AccountHeaderNav';
 
 interface LearningProgressPageProps {
   user: User | null;
@@ -227,43 +228,59 @@ export default function LearningProgressPage({
     }
   }, [earnedCount]);
 
+  const progressNavItems: AccountNavItem[] = [
+    {
+      id: 'progress',
+      label: 'Learning Progress',
+      onClick: () => onNavigate('/dashboard/progress'),
+      active: true,
+      pin: true,
+      className:
+        'px-3 py-1.5 rounded-lg bg-[#0B5D4B]/30 border border-emerald-400/50 text-xs font-bold text-emerald-200 whitespace-nowrap shrink-0 cursor-pointer',
+    },
+    {
+      id: 'dashboard',
+      label: 'Back to Dashboard',
+      onClick: () => onNavigate('/dashboard'),
+      pin: 'end',
+      icon: <ArrowLeft className="w-3.5 h-3.5 shrink-0" />,
+      className:
+        'px-3.5 py-1.5 rounded-lg bg-[#0B5D4B] hover:bg-[#094d3e] text-xs font-bold text-white flex items-center gap-1.5 cursor-pointer shadow-xs whitespace-nowrap shrink-0',
+    },
+  ];
+
   return (
     <div dir="ltr" className="min-h-screen bg-[#0B1120] text-slate-100 flex flex-col">
       {/* Top Header */}
       <header className="sticky top-0 z-40 bg-[#0F172A]/95 backdrop-blur border-b border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-3 min-w-0 shrink md:shrink-0">
             <button
               type="button"
               onClick={() => onNavigate('/dashboard')}
-              className="flex items-center gap-2.5 text-left cursor-pointer shrink-0"
+              className="flex items-center gap-2.5 text-left cursor-pointer min-w-0"
             >
               <img
                 src="/assets/aistudio/logo_b3db4c48.png"
                 alt="Safe Era"
-                className="w-9 h-9 rounded-lg object-cover border border-amber-400/30"
+                className="w-9 h-9 rounded-lg object-cover border border-amber-400/30 shrink-0"
               />
-              <div>
-                <div className="text-sm font-extrabold text-white leading-tight">
+              <div className="min-w-0">
+                <div className="text-sm font-extrabold text-white leading-tight truncate">
                   Learning Progress &amp; Career Growth Center
                 </div>
-                <div className="text-[11px] text-slate-400 leading-tight">
+                <div className="text-[11px] text-slate-400 leading-tight hidden sm:block truncate">
                   Guidance &amp; Achievement Pathway
                 </div>
               </div>
             </button>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => onNavigate('/dashboard')}
-              className="px-3.5 py-1.5 rounded-lg bg-[#0B5D4B] hover:bg-[#094d3e] text-xs font-bold text-white flex items-center gap-1.5 cursor-pointer shadow-xs"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back to Dashboard</span>
-            </button>
-          </div>
+          <AccountHeaderNav
+            items={progressNavItems}
+            dir="ltr"
+            ariaLabel="Learning Progress Navigation"
+          />
         </div>
       </header>
 

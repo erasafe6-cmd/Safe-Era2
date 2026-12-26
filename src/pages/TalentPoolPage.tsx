@@ -20,6 +20,7 @@ import {
   normalizeEarnedStickerKeys,
   STICKER_CATALOG,
 } from '../services/stickerAssetService';
+import { AccountHeaderNav, type AccountNavItem } from '../components/AccountHeaderNav';
 import type {
   CareerProfileRecord,
   EmployerProfile,
@@ -304,6 +305,44 @@ export default function TalentPoolPage({ user, onNavigate }: TalentPoolPageProps
     searchTerm,
   ]);
 
+  const talentNavItems: AccountNavItem[] = [
+    {
+      id: 'talent',
+      label: 'Talent Pool',
+      onClick: () => onNavigate('/talent'),
+      active: true,
+      pin: true,
+      className:
+        'px-3 py-2 rounded-lg bg-[#0B5D4B]/30 border border-emerald-400/50 text-xs font-bold text-emerald-200 flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0',
+    },
+    {
+      id: 'jobs',
+      label: 'HSE Jobs',
+      onClick: () => onNavigate('/jobs'),
+      icon: <Briefcase className="w-3.5 h-3.5 text-sky-400 shrink-0" />,
+      className:
+        'px-3 py-2 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-slate-200 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0',
+    },
+    {
+      id: 'employer',
+      label: 'Employer Portal',
+      onClick: () => onNavigate('/employer'),
+      pin: true,
+      icon: <Building2 className="w-3.5 h-3.5 shrink-0" />,
+      className:
+        'px-3.5 py-2 rounded-lg bg-[#0B5D4B] hover:bg-[#094d3e] text-xs font-bold text-white flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0',
+    },
+    {
+      id: 'career-profile',
+      label: 'My Career Profile',
+      onClick: () => onNavigate('/career-profile'),
+      pin: 'end',
+      icon: <ArrowLeft className="w-3.5 h-3.5 shrink-0" />,
+      className:
+        'px-3 py-2 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-slate-200 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0',
+    },
+  ];
+
   return (
     <div
       dir="ltr"
@@ -314,49 +353,28 @@ export default function TalentPoolPage({ user, onNavigate }: TalentPoolPageProps
           <button
             type="button"
             onClick={() => onNavigate('/')}
-            className="flex items-center gap-3 text-left cursor-pointer shrink-0"
+            className="flex items-center gap-3 text-left cursor-pointer min-w-0 shrink md:shrink-0"
           >
             <img
               src="/assets/aistudio/logo_b3db4c48.png"
               alt="Safe Era"
-              className="w-9 h-9 rounded-lg object-cover border border-amber-400/30"
+              className="w-9 h-9 rounded-lg object-cover border border-amber-400/30 shrink-0"
             />
-            <div>
-              <div className="text-sm font-extrabold text-white leading-tight">
+            <div className="min-w-0">
+              <div className="text-sm font-extrabold text-white leading-tight truncate">
                 Verified HSE Talent Pool
               </div>
-              <div className="text-[11px] text-slate-400 leading-tight">
+              <div className="text-[11px] text-slate-400 leading-tight hidden sm:block truncate">
                 Privacy-Protected Directory of Safe Era Accredited Members
               </div>
             </div>
           </button>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => onNavigate('/jobs')}
-              className="hidden sm:inline-flex px-3 py-2 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-slate-200 items-center gap-1.5 cursor-pointer whitespace-nowrap"
-            >
-              <Briefcase className="w-3.5 h-3.5 text-sky-400" />
-              <span>HSE Jobs</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('/employer')}
-              className="px-3.5 py-2 rounded-lg bg-[#0B5D4B] hover:bg-[#094d3e] text-xs font-bold text-white flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-            >
-              <Building2 className="w-3.5 h-3.5" />
-              <span>Employer Portal</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('/career-profile')}
-              className="hidden md:inline-flex px-3 py-2 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-slate-200 items-center gap-1.5 cursor-pointer whitespace-nowrap"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>My Career Profile</span>
-            </button>
-          </div>
+          <AccountHeaderNav
+            items={talentNavItems}
+            dir="ltr"
+            ariaLabel="Talent Pool Navigation"
+          />
         </div>
       </header>
 

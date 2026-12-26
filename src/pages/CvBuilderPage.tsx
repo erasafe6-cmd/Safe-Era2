@@ -46,6 +46,7 @@ import {
   sanitizeMemberId,
   saveMemberCvProfileToFirebase,
 } from '../utils/memberDirectory';
+import { AccountHeaderNav, type AccountNavItem } from '../components/AccountHeaderNav';
 import {
   CV_REQUIRED_FOOTER,
   exportAtsCvPdf,
@@ -780,6 +781,68 @@ export default function CvBuilderPage({
     linkedinUrl.trim(),
   ].filter(Boolean);
 
+  const cvNavItems: AccountNavItem[] = [
+    {
+      id: 'cv-builder',
+      label: 'CV Builder',
+      onClick: () => onNavigate('/dashboard/cv-builder'),
+      active: true,
+      pin: true,
+      className:
+        'px-3 py-2 rounded-lg border border-emerald-400/50 bg-[#0B5D4B]/30 text-xs font-bold text-emerald-200 whitespace-nowrap shrink-0 cursor-pointer',
+    },
+    {
+      id: 'save-resume',
+      label: saving ? 'Saving...' : 'Save Resume',
+      onClick: handleSaveToProfile,
+      disabled: saving,
+      testId: 'cv-save-btn',
+      pin: true,
+      icon: saving ? (
+        <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" />
+      ) : (
+        <Save className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+      ),
+      className:
+        'px-3.5 py-2 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60',
+    },
+    {
+      id: 'print-cv',
+      label: 'Print / Save PDF',
+      onClick: handlePrintCv,
+      icon: <Printer className="w-3.5 h-3.5 shrink-0" />,
+      className:
+        'px-3.5 py-2 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer',
+    },
+    {
+      id: 'download-pdf',
+      label: exportingPdf ? 'Exporting PDF...' : 'Download ATS PDF',
+      onClick: handleDownloadPdf,
+      disabled: exportingPdf,
+      testId: 'cv-download-pdf-btn',
+      pin: true,
+      icon: <Download className="w-3.5 h-3.5 shrink-0" />,
+      className:
+        'px-3.5 py-2 rounded-lg bg-[#0B5D4B] hover:bg-[#094d3e] text-xs font-bold text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60',
+    },
+    {
+      id: 'career-profile',
+      label: 'Career Profile',
+      onClick: () => onNavigate('/career-profile'),
+      className:
+        'px-3.5 py-2 rounded-lg border border-sky-500/40 bg-sky-500/10 text-xs font-semibold text-sky-200 hover:bg-sky-500/20 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer',
+    },
+    {
+      id: 'dashboard',
+      label: 'Dashboard',
+      onClick: () => onNavigate('/dashboard'),
+      pin: 'end',
+      icon: <ArrowLeft className="w-3.5 h-3.5 shrink-0" />,
+      className:
+        'px-3.5 py-2 rounded-lg border border-slate-700 text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer',
+    },
+  ];
+
   return (
     <div
       dir="ltr"
@@ -787,83 +850,35 @@ export default function CvBuilderPage({
     >
       {/* Top Action Header */}
       <header className="no-print sticky top-0 z-40 bg-[#0F172A]/95 backdrop-blur border-b border-slate-800">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0 shrink md:shrink-0">
             <button
               type="button"
               onClick={() => onNavigate('/dashboard')}
-              className="flex items-center gap-3 text-left cursor-pointer shrink-0"
+              className="flex items-center gap-3 text-left cursor-pointer min-w-0"
             >
               <img
                 src={SAFE_ERA_LOGO_PATH}
                 alt="Safe Era"
                 referrerPolicy="no-referrer"
-                className="w-9 h-9 rounded-lg object-cover border border-slate-700"
+                className="w-9 h-9 rounded-lg object-cover border border-slate-700 shrink-0"
               />
               <div className="min-w-0">
-                <div className="text-sm font-bold text-white leading-tight whitespace-nowrap">
+                <div className="text-sm font-bold text-white leading-tight truncate">
                   Professional CV Builder
                 </div>
-                <div className="text-xs text-slate-400 leading-tight whitespace-nowrap">
+                <div className="text-xs text-slate-400 leading-tight hidden sm:block truncate">
                   Member Dashboard / ATS Resume Studio
                 </div>
               </div>
             </button>
           </div>
 
-          <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar shrink-0">
-            <button
-              type="button"
-              onClick={handleSaveToProfile}
-              disabled={saving}
-              data-testid="cv-save-btn"
-              className="px-4 py-2 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
-            >
-              {saving ? (
-                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <Save className="w-3.5 h-3.5 text-emerald-400" />
-              )}
-              <span>{saving ? 'Saving...' : 'Save Resume'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handlePrintCv}
-              className="px-4 py-2 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Printer className="w-3.5 h-3.5" />
-              <span>Print / Save PDF</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleDownloadPdf}
-              disabled={exportingPdf}
-              data-testid="cv-download-pdf-btn"
-              className="px-4 py-2 rounded-lg bg-[#0B5D4B] hover:bg-[#094d3e] text-xs font-bold text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>{exportingPdf ? 'Exporting PDF...' : 'Download ATS PDF'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onNavigate('/career-profile')}
-              className="px-3.5 py-2 rounded-lg border border-sky-500/40 bg-sky-500/10 text-xs font-semibold text-sky-200 hover:bg-sky-500/20 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <span>Career Profile</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onNavigate('/dashboard')}
-              className="px-3.5 py-2 rounded-lg border border-slate-700 text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Dashboard</span>
-            </button>
-          </div>
+          <AccountHeaderNav
+            items={cvNavItems}
+            dir="ltr"
+            ariaLabel="CV Builder Navigation"
+          />
         </div>
       </header>
 

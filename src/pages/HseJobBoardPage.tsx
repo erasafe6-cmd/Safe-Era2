@@ -51,6 +51,7 @@ import type {
   NormalizedHseJob,
   UserProfile,
 } from '../types/platform';
+import { AccountHeaderNav, type AccountNavItem } from '../components/AccountHeaderNav';
 import {
   computeEarnedSkillIdsFromCredentials,
   resolveUserMemberId,
@@ -443,6 +444,42 @@ export default function HseJobBoardPage({
     }
   }
 
+  const jobBoardNavItems: AccountNavItem[] = [
+    {
+      id: 'jobs',
+      label: 'HSE Jobs',
+      onClick: () => onNavigate('/jobs'),
+      active: true,
+      pin: true,
+      className:
+        'px-3 py-2 rounded-lg bg-[#0B5D4B]/30 border border-emerald-400/50 text-xs font-bold text-emerald-200 flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0',
+    },
+    {
+      id: 'career-profile',
+      label: 'Career Profile',
+      onClick: () => onNavigate('/career-profile'),
+      icon: <Target className="w-3.5 h-3.5 text-emerald-400 shrink-0" />,
+      className:
+        'px-3 py-2 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-slate-200 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0',
+    },
+    {
+      id: 'careers',
+      label: 'Career Hub',
+      onClick: () => onNavigate('/careers'),
+      className:
+        'px-3 py-2 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-slate-200 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0',
+    },
+    {
+      id: 'jobs-monitor',
+      label: 'Jobs Monitor',
+      onClick: () => onNavigate('/admin/jobs-monitor'),
+      pin: 'end',
+      icon: <Layers className="w-3.5 h-3.5 shrink-0" />,
+      className:
+        'px-3.5 py-2 rounded-lg border border-amber-400/30 bg-amber-500/10 hover:bg-amber-500/20 text-xs font-bold text-amber-300 flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0',
+    },
+  ];
+
   return (
     <div
       dir="ltr"
@@ -454,48 +491,28 @@ export default function HseJobBoardPage({
           <button
             type="button"
             onClick={() => onNavigate('/')}
-            className="flex items-center gap-3 text-left cursor-pointer shrink-0"
+            className="flex items-center gap-3 text-left cursor-pointer min-w-0 shrink md:shrink-0"
           >
             <img
               src="/assets/aistudio/logo_b3db4c48.png"
               alt="Safe Era"
-              className="w-9 h-9 rounded-lg object-cover border border-amber-400/30"
+              className="w-9 h-9 rounded-lg object-cover border border-amber-400/30 shrink-0"
             />
-            <div>
-              <div className="text-sm font-extrabold text-white leading-tight">
+            <div className="min-w-0">
+              <div className="text-sm font-extrabold text-white leading-tight truncate">
                 Safe Era HSE Jobs Intelligence
               </div>
-              <div className="text-[11px] text-slate-400 leading-tight">
+              <div className="text-[11px] text-slate-400 leading-tight hidden sm:block truncate">
                 Automated Official API Aggregation · 19 HSE Roles · Career Match Engine
               </div>
             </div>
           </button>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => onNavigate('/career-profile')}
-              className="hidden sm:inline-flex px-3 py-2 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-slate-200 items-center gap-1.5 cursor-pointer whitespace-nowrap"
-            >
-              <Target className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Career Profile</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('/careers')}
-              className="hidden md:inline-flex px-3 py-2 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-slate-200 items-center gap-1.5 cursor-pointer whitespace-nowrap"
-            >
-              <span>Career Hub</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('/admin/jobs-monitor')}
-              className="px-3.5 py-2 rounded-lg border border-amber-400/30 bg-amber-500/10 hover:bg-amber-500/20 text-xs font-bold text-amber-300 flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-            >
-              <Layers className="w-3.5 h-3.5" />
-              <span>Jobs Monitor</span>
-            </button>
-          </div>
+          <AccountHeaderNav
+            items={jobBoardNavItems}
+            dir="ltr"
+            ariaLabel="HSE Job Board Navigation"
+          />
         </div>
       </header>
 

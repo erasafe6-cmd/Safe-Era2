@@ -48,6 +48,7 @@ import {
 } from '../utils/memberDirectory';
 import { resolveMembershipCardData } from '../utils/membershipCardRenderer';
 import { resolveMembershipLevelFromStickers } from '../services/membershipLevelService';
+import { AccountHeaderNav, type AccountNavItem } from '../components/AccountHeaderNav';
 import type {
   IssuedCredential,
   MemberCertificateEntry,
@@ -534,16 +535,148 @@ export default function MemberDashboard({
           .map((part) => part[0]?.toUpperCase() || '')
           .join('') || 'SE';
 
+  const dashboardNavItems: AccountNavItem[] = [
+    {
+      id: 'dashboard',
+      label: 'لوحة العضو',
+      href: cleanMemberId ? `/dashboard/${encodeURIComponent(cleanMemberId)}` : '/dashboard',
+      onClick: () =>
+        onNavigate(cleanMemberId ? `/dashboard/${encodeURIComponent(cleanMemberId)}` : '/dashboard'),
+      active: true,
+      pin: true,
+      className:
+        'px-3 py-1.5 rounded-lg bg-[#0B5D4B] border border-emerald-400/50 text-xs font-bold text-white whitespace-nowrap shrink-0 cursor-pointer',
+    },
+    {
+      id: 'stickers',
+      label: 'استيكرات الخوذة',
+      onClick: () =>
+        onNavigate(
+          cleanMemberId
+            ? `/my-stickers/${encodeURIComponent(cleanMemberId)}`
+            : '/my-stickers',
+        ),
+      className:
+        'px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-800/70 hover:bg-slate-800 text-xs font-semibold text-slate-200 whitespace-nowrap shrink-0 cursor-pointer',
+    },
+    {
+      id: 'skill-passport',
+      label: 'جواز خوذة السلامة',
+      href: cleanMemberId
+        ? `/skill-passport/${encodeURIComponent(cleanMemberId)}`
+        : '/skill-passport',
+      onClick: () =>
+        onNavigate(
+          cleanMemberId
+            ? `/skill-passport/${encodeURIComponent(cleanMemberId)}`
+            : '/skill-passport',
+        ),
+      className:
+        'px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-xs font-semibold text-amber-300 whitespace-nowrap shrink-0 cursor-pointer',
+    },
+    {
+      id: 'progress',
+      label: 'تقدم التعلم',
+      href: '/dashboard/progress',
+      onClick: () => onNavigate('/dashboard/progress'),
+      className:
+        'px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-xs font-semibold text-amber-300 whitespace-nowrap shrink-0 cursor-pointer',
+    },
+    {
+      id: 'certificates',
+      label: 'خزنة الشهادات',
+      href: '/dashboard/certificates',
+      onClick: () => onNavigate('/dashboard/certificates'),
+      className:
+        'px-3 py-1.5 rounded-lg border border-sky-500/40 bg-sky-500/10 hover:bg-sky-500/20 text-xs font-semibold text-sky-300 whitespace-nowrap shrink-0 cursor-pointer',
+    },
+    {
+      id: 'cv-builder',
+      label: 'منشئ السيرة الذاتية',
+      href: '/dashboard/cv-builder',
+      onClick: () => onNavigate('/dashboard/cv-builder'),
+      className:
+        'px-3 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-xs font-semibold text-emerald-300 whitespace-nowrap shrink-0 cursor-pointer',
+    },
+    {
+      id: 'career-profile',
+      label: 'الملف المهني',
+      href: '/career-profile',
+      onClick: () => onNavigate('/career-profile'),
+      className:
+        'px-3 py-1.5 rounded-lg border border-sky-500/40 bg-sky-500/10 hover:bg-sky-500/20 text-xs font-semibold text-sky-300 whitespace-nowrap shrink-0 cursor-pointer',
+    },
+    {
+      id: 'careers',
+      label: 'المركز المهني',
+      href: '/careers',
+      onClick: () => onNavigate('/careers'),
+      className:
+        'px-3 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-xs font-semibold text-emerald-300 whitespace-nowrap shrink-0 cursor-pointer',
+    },
+    {
+      id: 'jobs',
+      label: 'وظائف السلامة',
+      href: '/jobs',
+      onClick: () => onNavigate('/jobs'),
+      className:
+        'px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-xs font-semibold text-amber-300 whitespace-nowrap shrink-0 cursor-pointer',
+    },
+    {
+      id: 'talent',
+      label: 'دليل الكفاءات',
+      href: '/talent',
+      onClick: () => onNavigate('/talent'),
+      className:
+        'px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-800/70 hover:bg-slate-800 text-xs font-semibold text-slate-200 whitespace-nowrap shrink-0 cursor-pointer',
+    },
+    {
+      id: 'employer',
+      label: 'بوابة أصحاب الأعمال',
+      href: '/employer',
+      onClick: () => onNavigate('/employer'),
+      className:
+        'px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-800/70 hover:bg-slate-800 text-xs font-semibold text-slate-200 whitespace-nowrap shrink-0 cursor-pointer',
+    },
+    ...(cleanMemberId
+      ? [
+          {
+            id: 'public-profile',
+            label: 'الملف العام',
+            onClick: () => onNavigate(`/profile/${encodeURIComponent(cleanMemberId)}`),
+            className:
+              'px-3 py-1.5 rounded-lg border border-indigo-500/40 bg-indigo-500/10 hover:bg-indigo-500/20 text-xs font-semibold text-indigo-300 whitespace-nowrap shrink-0 cursor-pointer',
+          } satisfies AccountNavItem,
+          {
+            id: 'member-card',
+            label: 'بطاقة العضوية',
+            onClick: () => onNavigate(`/member-card/${encodeURIComponent(cleanMemberId)}`),
+            className:
+              'px-3 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-xs font-semibold text-emerald-300 whitespace-nowrap shrink-0 cursor-pointer',
+          } satisfies AccountNavItem,
+        ]
+      : []),
+    {
+      id: 'home',
+      label: 'الصفحة الرئيسية',
+      onClick: () => onNavigate('/'),
+      pin: 'end',
+      icon: <ArrowRight className="w-3.5 h-3.5 shrink-0" />,
+      className:
+        'px-3 py-1.5 rounded-lg bg-[#0B5D4B] hover:bg-[#094d3e] text-xs font-bold text-white flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer',
+    },
+  ];
+
   return (
     <div dir="rtl" className="min-h-screen bg-[#0B1120] text-slate-100 flex flex-col">
       {/* Top Navigation Bar */}
       <header className="sticky top-0 z-40 bg-[#0F172A]/95 backdrop-blur border-b border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0 shrink-0">
+          <div className="flex items-center gap-3 min-w-0 shrink md:shrink-0">
             <button
               type="button"
               onClick={() => onNavigate('/')}
-              className="flex items-center gap-2.5 text-right cursor-pointer shrink-0"
+              className="flex items-center gap-2.5 text-right cursor-pointer min-w-0"
             >
               <img
                 src="/assets/aistudio/logo_b3db4c48.png"
@@ -551,158 +684,21 @@ export default function MemberDashboard({
                 className="w-9 h-9 rounded-lg object-cover border border-amber-400/30 shrink-0"
               />
               <div className="min-w-0">
-                <div className="text-sm font-extrabold text-white leading-tight whitespace-nowrap">
+                <div className="text-sm font-extrabold text-white leading-tight truncate">
                   لوحة عضو Safe Era
                 </div>
-                <div className="text-[11px] text-slate-400 leading-tight hidden sm:block whitespace-nowrap">
+                <div className="text-[11px] text-slate-400 leading-tight hidden sm:block truncate">
                   العضوية الموحّدة والشهادات وجواز المهارات
                 </div>
               </div>
             </button>
           </div>
 
-          <nav
-            aria-label="تنقل لوحة العضو"
-            className="flex items-center gap-2 overflow-x-auto no-scrollbar min-w-0"
-          >
-            <button
-              type="button"
-              onClick={() =>
-                onNavigate(
-                  cleanMemberId
-                    ? `/my-stickers/${encodeURIComponent(cleanMemberId)}`
-                    : '/my-stickers',
-                )
-              }
-              className="px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-800/70 hover:bg-slate-800 text-xs font-semibold text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              استيكرات الخوذة
-            </button>
-            <a
-              href={
-                cleanMemberId
-                  ? `/skill-passport/${encodeURIComponent(cleanMemberId)}`
-                  : '/skill-passport'
-              }
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate(
-                  cleanMemberId
-                    ? `/skill-passport/${encodeURIComponent(cleanMemberId)}`
-                    : '/skill-passport',
-                );
-              }}
-              className="px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-xs font-semibold text-amber-300 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              جواز خوذة السلامة
-            </a>
-            <a
-              href="/dashboard/progress"
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate('/dashboard/progress');
-              }}
-              className="px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-xs font-semibold text-amber-300 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              تقدم التعلم
-            </a>
-            <a
-              href="/dashboard/certificates"
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate('/dashboard/certificates');
-              }}
-              className="px-3 py-1.5 rounded-lg border border-sky-500/40 bg-sky-500/10 hover:bg-sky-500/20 text-xs font-semibold text-sky-300 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              خزنة الشهادات
-            </a>
-            <a
-              href="/dashboard/cv-builder"
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate('/dashboard/cv-builder');
-              }}
-              className="px-3 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-xs font-semibold text-emerald-300 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              منشئ السيرة الذاتية
-            </a>
-            <a
-              href="/career-profile"
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate('/career-profile');
-              }}
-              className="px-3 py-1.5 rounded-lg border border-sky-500/40 bg-sky-500/10 hover:bg-sky-500/20 text-xs font-semibold text-sky-300 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              الملف المهني
-            </a>
-            <a
-              href="/careers"
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate('/careers');
-              }}
-              className="px-3 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-xs font-semibold text-emerald-300 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              المركز المهني
-            </a>
-            <a
-              href="/jobs"
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate('/jobs');
-              }}
-              className="px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-xs font-semibold text-amber-300 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              وظائف السلامة
-            </a>
-            <a
-              href="/talent"
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate('/talent');
-              }}
-              className="px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-800/70 hover:bg-slate-800 text-xs font-semibold text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              دليل الكفاءات
-            </a>
-            <a
-              href="/employer"
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate('/employer');
-              }}
-              className="px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-800/70 hover:bg-slate-800 text-xs font-semibold text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              بوابة أصحاب الأعمال
-            </a>
-            {cleanMemberId && (
-              <button
-                type="button"
-                onClick={() => onNavigate(`/profile/${encodeURIComponent(cleanMemberId)}`)}
-                className="px-3 py-1.5 rounded-lg border border-indigo-500/40 bg-indigo-500/10 hover:bg-indigo-500/20 text-xs font-semibold text-indigo-300 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                الملف العام
-              </button>
-            )}
-            {cleanMemberId && (
-              <button
-                type="button"
-                onClick={() => onNavigate(`/member-card/${encodeURIComponent(cleanMemberId)}`)}
-                className="px-3 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-xs font-semibold text-emerald-300 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                بطاقة العضوية
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => onNavigate('/')}
-              className="px-3 py-1.5 rounded-lg bg-[#0B5D4B] hover:bg-[#094d3e] text-xs font-bold text-white flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <ArrowRight className="w-3.5 h-3.5 shrink-0" />
-              <span>الصفحة الرئيسية</span>
-            </button>
-          </nav>
+          <AccountHeaderNav
+            items={dashboardNavItems}
+            dir="rtl"
+            ariaLabel="تنقل لوحة العضو"
+          />
         </div>
       </header>
 

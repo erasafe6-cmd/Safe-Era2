@@ -30,6 +30,7 @@ import {
 import { sanitizeMemberId } from '../utils/memberDirectory';
 import { resolveMembershipLevelFromStickers } from '../services/membershipLevelService';
 import { normalizeEarnedStickerKeys } from '../services/stickerAssetService';
+import { AccountHeaderNav, type AccountNavItem } from './AccountHeaderNav';
 
 interface MemberCardPageProps {
   memberId: string;
@@ -212,42 +213,59 @@ export function MemberCardPage({
     }
   }
 
+  const cardNavItems: AccountNavItem[] = [
+    {
+      id: 'member-card',
+      label: 'Member Card',
+      onClick: () => onNavigate(`/member-card/${encodeURIComponent(cleanId)}`),
+      active: true,
+      pin: true,
+      className:
+        'px-3 py-2 rounded-lg border border-[#0B5D4B]/40 bg-[#0B5D4B]/10 text-[#0B5D4B] text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer',
+    },
+    {
+      id: 'verify-page',
+      label: 'Public Verification Page',
+      onClick: () => onNavigate(`/member/${encodeURIComponent(cleanId)}`),
+      icon: <ExternalLink className="w-3.5 h-3.5 shrink-0" />,
+      className:
+        'px-3.5 py-2 rounded-lg border border-[#0B5D4B] text-[#0B5D4B] text-xs font-semibold hover:bg-[#0B5D4B]/5 transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer',
+    },
+    {
+      id: 'home',
+      label: 'Back to Platform',
+      onClick: () => onNavigate('/'),
+      pin: 'end',
+      icon: <ArrowRight className="w-3.5 h-3.5 rotate-180 shrink-0" />,
+      className:
+        'px-3.5 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer',
+    },
+  ];
+
   return (
     <div dir="ltr" className="min-h-screen bg-[#F6F7F8] text-[#111827] flex flex-col">
       {/* Top Institutional Navigation Bar */}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => onNavigate('/')}
-            className="flex items-center gap-2.5 text-slate-900 font-bold whitespace-nowrap shrink-0 cursor-pointer"
+            className="flex items-center gap-2.5 text-slate-900 font-bold min-w-0 shrink md:shrink-0 cursor-pointer"
           >
             <img
               src="/assets/aistudio/logo_b3db4c48.png"
               alt="Safe Era"
-              className="w-8 h-8 rounded object-cover"
+              className="w-8 h-8 rounded object-cover shrink-0"
             />
-            <span>Safe Era Academy</span>
+            <span className="truncate">Safe Era Academy</span>
           </button>
 
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => onNavigate(`/member/${encodeURIComponent(cleanId)}`)}
-              className="px-3.5 py-2 rounded-lg border border-[#0B5D4B] text-[#0B5D4B] text-xs font-semibold hover:bg-[#0B5D4B]/5 transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer"
-            >
-              <ExternalLink className="w-3.5 h-3.5" />
-              <span>Public Verification Page</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('/')}
-              className="px-3.5 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer"
-            >
-              <ArrowRight className="w-3.5 h-3.5 rotate-180" />
-              <span>Back to Platform</span>
-            </button>
-          </div>
+          <AccountHeaderNav
+            items={cardNavItems}
+            dir="ltr"
+            theme="light"
+            ariaLabel="Membership Card Navigation"
+          />
         </div>
       </header>
 

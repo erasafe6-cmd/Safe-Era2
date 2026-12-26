@@ -31,6 +31,7 @@ import {
 import { resolveMembershipLevelFromStickers } from '../services/membershipLevelService';
 import { IdCardFrontEngine } from '../components/IdCardFrontEngine';
 import { formatMemberIssueDate, sanitizeMemberId } from '../utils/memberDirectory';
+import { AccountHeaderNav, type AccountNavItem } from '../components/AccountHeaderNav';
 
 interface PublicProfilePageProps {
   memberId?: string;
@@ -255,6 +256,27 @@ export default function PublicProfilePage({ memberId: propMemberId, onNavigate }
 
   const isVerified = memberStatus === 'Active';
 
+  const publicProfileNavItems: AccountNavItem[] = [
+    {
+      id: 'public-profile',
+      label: 'Public Profile',
+      onClick: () => onNavigate(cleanId ? `/profile/${encodeURIComponent(cleanId)}` : '/profile'),
+      active: true,
+      pin: true,
+      className:
+        'px-3 py-1.5 rounded-lg bg-[#0B5D4B]/30 border border-emerald-400/50 text-xs font-bold text-emerald-200 whitespace-nowrap shrink-0 cursor-pointer',
+    },
+    {
+      id: 'home',
+      label: 'Platform Home',
+      onClick: () => onNavigate('/'),
+      pin: 'end',
+      icon: <ArrowLeft className="w-3.5 h-3.5 shrink-0" />,
+      className:
+        'px-3.5 py-1.5 rounded-lg bg-[#0B5D4B] hover:bg-[#094d3e] text-xs font-bold text-white flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0',
+    },
+  ];
+
   return (
     <div dir="ltr" className="min-h-screen bg-[#0B1120] text-slate-100 flex flex-col">
       {/* Top Professional Header */}
@@ -263,33 +285,28 @@ export default function PublicProfilePage({ memberId: propMemberId, onNavigate }
           <button
             type="button"
             onClick={() => onNavigate('/')}
-            className="flex items-center gap-2.5 text-left cursor-pointer shrink-0"
+            className="flex items-center gap-2.5 text-left cursor-pointer min-w-0 shrink md:shrink-0"
           >
             <img
               src="/assets/aistudio/logo_b3db4c48.png"
               alt="Safe Era"
-              className="w-9 h-9 rounded-lg object-cover border border-amber-400/30"
+              className="w-9 h-9 rounded-lg object-cover border border-amber-400/30 shrink-0"
             />
-            <div>
-              <div className="text-sm font-extrabold text-white leading-tight">
+            <div className="min-w-0">
+              <div className="text-sm font-extrabold text-white leading-tight truncate">
                 Safe Era Professional Profile
               </div>
-              <div className="text-[11px] text-slate-400 leading-tight">
+              <div className="text-[11px] text-slate-400 leading-tight hidden sm:block truncate">
                 Verified Occupational Safety &amp; Health Accreditation
               </div>
             </div>
           </button>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => onNavigate('/')}
-              className="px-3.5 py-1.5 rounded-lg bg-[#0B5D4B] hover:bg-[#094d3e] text-xs font-bold text-white flex items-center gap-1.5 cursor-pointer"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Platform Home</span>
-            </button>
-          </div>
+          <AccountHeaderNav
+            items={publicProfileNavItems}
+            dir="ltr"
+            ariaLabel="Public Profile Navigation"
+          />
         </div>
       </header>
 

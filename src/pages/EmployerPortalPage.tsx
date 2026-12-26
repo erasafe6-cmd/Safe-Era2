@@ -35,6 +35,7 @@ import type {
   JobApplicationStatus,
   MemberLevelTitle,
 } from '../types/platform';
+import { AccountHeaderNav, type AccountNavItem } from '../components/AccountHeaderNav';
 import {
   publishHseJobPosting,
   registerOrUpdateEmployerProfile,
@@ -586,6 +587,43 @@ export default function EmployerPortalPage({ user, onNavigate }: EmployerPortalP
     { id: 'analytics', label: 'Employer Analytics', icon: BarChart3 },
   ];
 
+  const employerNavItems: AccountNavItem[] = [
+    {
+      id: 'employer',
+      label: 'Employer Portal',
+      onClick: () => onNavigate('/employer'),
+      active: true,
+      pin: true,
+      className:
+        'px-3 py-2 rounded-lg bg-[#0B5D4B]/30 border border-emerald-400/50 text-xs font-bold text-emerald-200 flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0',
+    },
+    {
+      id: 'verify',
+      label: 'Credential Audit',
+      onClick: () => onNavigate('/verify'),
+      icon: <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />,
+      className:
+        'px-3 py-2 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-slate-200 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0',
+    },
+    {
+      id: 'jobs',
+      label: 'HSE Job Board',
+      onClick: () => onNavigate('/jobs'),
+      icon: <Briefcase className="w-3.5 h-3.5 text-sky-400 shrink-0" />,
+      className:
+        'px-3 py-2 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-slate-200 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0',
+    },
+    {
+      id: 'talent',
+      label: 'Talent Pool',
+      onClick: () => onNavigate('/talent'),
+      pin: 'end',
+      icon: <Users className="w-3.5 h-3.5 shrink-0" />,
+      className:
+        'px-3 py-2 rounded-lg bg-[#0B5D4B] hover:bg-[#094d3e] text-xs font-bold text-white flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0',
+    },
+  ];
+
   return (
     <div
       dir="ltr"
@@ -596,49 +634,28 @@ export default function EmployerPortalPage({ user, onNavigate }: EmployerPortalP
           <button
             type="button"
             onClick={() => onNavigate('/')}
-            className="flex items-center gap-3 text-left cursor-pointer shrink-0"
+            className="flex items-center gap-3 text-left cursor-pointer min-w-0 shrink md:shrink-0"
           >
             <img
               src="/assets/aistudio/logo_b3db4c48.png"
               alt="Safe Era"
-              className="w-9 h-9 rounded-lg object-cover border border-amber-400/30"
+              className="w-9 h-9 rounded-lg object-cover border border-amber-400/30 shrink-0"
             />
-            <div>
-              <div className="text-sm font-extrabold text-white leading-tight">
+            <div className="min-w-0">
+              <div className="text-sm font-extrabold text-white leading-tight truncate">
                 Safe Era Employer Portal
               </div>
-              <div className="text-[11px] text-slate-400 leading-tight">
+              <div className="text-[11px] text-slate-400 leading-tight hidden sm:block truncate">
                 Post HSE Roles · Verify Credentials · Review Matched Talent
               </div>
             </div>
           </button>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => onNavigate('/verify')}
-              className="hidden sm:inline-flex px-3 py-2 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-slate-200 items-center gap-1.5 cursor-pointer whitespace-nowrap"
-            >
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Credential Audit</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('/jobs')}
-              className="hidden sm:inline-flex px-3 py-2 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-slate-200 items-center gap-1.5 cursor-pointer whitespace-nowrap"
-            >
-              <Briefcase className="w-3.5 h-3.5 text-sky-400" />
-              <span>HSE Job Board</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('/talent')}
-              className="px-3 py-2 rounded-lg bg-[#0B5D4B] hover:bg-[#094d3e] text-xs font-bold text-white flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-            >
-              <Users className="w-3.5 h-3.5" />
-              <span>Talent Pool</span>
-            </button>
-          </div>
+          <AccountHeaderNav
+            items={employerNavItems}
+            dir="ltr"
+            ariaLabel="Employer Portal Navigation"
+          />
         </div>
       </header>
 
