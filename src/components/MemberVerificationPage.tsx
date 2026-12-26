@@ -44,6 +44,16 @@ export function MemberVerificationPage({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
+    try {
+      document.title = cleanId
+        ? `التحقق من العضوية ${cleanId} | Safe Era`
+        : 'التحقق من العضوية | Safe Era';
+    } catch {
+      // Ignore
+    }
+  }, [cleanId]);
+
+  useEffect(() => {
     if (!cleanId) {
       setMember(null);
       setStickerKeys(null);

@@ -144,9 +144,21 @@ const VIEW_TO_PATH: Record<ActiveSectionView, string> = {
   ai_hub: '/ai-hub',
 };
 
+const ROUTE_ALIASES: Record<string, string> = {
+  '/member': '/dashboard',
+  '/profile': '/career-profile',
+  '/certificate': '/verify',
+  '/competencies': '/skill-passport',
+};
+
+function resolveRouteAlias(pathname: string): string {
+  const clean = (pathname || '/').replace(/\/+$/, '') || '/';
+  return ROUTE_ALIASES[clean] || clean;
+}
+
 function pathToView(pathname: string): ActiveSectionView | null {
   const clean = (pathname || '/').replace(/\/+$/, '') || '/';
-  if (clean === '/') return 'home';
+  if (clean === '/' || clean === '/login') return 'home';
   if (clean === '/courses') return 'courses';
   if (clean === '/insights') return 'insights';
   if (clean === '/standards') return 'standards';
@@ -176,15 +188,55 @@ export default function App() {
   });
   const [routePath, setRoutePath] = useState<string>(() => {
     try {
-      return window.location.pathname || '/';
+      return resolveRouteAlias(window.location.pathname || '/');
     } catch {
       return '/';
     }
   });
 
   useEffect(() => {
+    try {
+      const currentRaw = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
+      const target = ROUTE_ALIASES[currentRaw];
+      if (target) {
+        const search = window.location.search || '';
+        const hash = window.location.hash || '';
+        window.history.replaceState({}, '', `${target}${search}${hash}`);
+        setRoutePath(target);
+      }
+    } catch {
+      // Ignore history errors
+    }
+  }, []);
+
+  useEffect(() => {
+    const clean = (routePath || '/').replace(/\/+$/, '') || '/';
+    if (clean !== '/login') return;
+    if (!authReady) return;
+    if (user && user.emailVerified) {
+      setRoutePath('/dashboard');
+      try {
+        window.history.replaceState({}, '', '/dashboard');
+      } catch {
+        // Ignore history errors
+      }
+    } else {
+      setAuthErrorInfo(null);
+      setAuthModalOpen(true);
+    }
+  }, [routePath, authReady, user]);
+
+  useEffect(() => {
     const onPopState = () => {
-      const nextPath = window.location.pathname || '/';
+      const rawPath = window.location.pathname || '/';
+      const nextPath = resolveRouteAlias(rawPath);
+      if (nextPath !== ((rawPath || '/').replace(/\/+$/, '') || '/')) {
+        try {
+          window.history.replaceState({}, '', `${nextPath}${window.location.search || ''}${window.location.hash || ''}`);
+        } catch {
+          // Ignore history errors
+        }
+      }
       setRoutePath(nextPath);
       const matchedView = pathToView(nextPath);
       if (matchedView) {
@@ -269,8 +321,13 @@ export default function App() {
           return;
         }
       }
-      const nextCleanPath = url.pathname || '/';
-      window.history.pushState({}, '', nextPath);
+      const rawCleanPath = (url.pathname || '/').replace(/\/+$/, '') || '/';
+      const nextCleanPath = resolveRouteAlias(rawCleanPath);
+      const historyTarget =
+        nextCleanPath !== rawCleanPath
+          ? `${nextCleanPath}${url.search || ''}${hash || ''}`
+          : nextPath;
+      window.history.pushState({}, '', historyTarget);
       setRoutePath(nextCleanPath);
       const matchedView = pathToView(nextCleanPath);
       if (matchedView) {
@@ -343,21 +400,93 @@ export default function App() {
       pageTitle = isAr ? 'المواصفات والتحديثات | Safe Era' : 'Standards & Updates | Safe Era';
     } else if (clean === '/ai-hub') {
       pageTitle = isAr ? 'المساعد ولوحة العضو | Safe Era' : 'AI Hub & Member Wallet | Safe Era';
+    } else if (clean === '/login') {
+      pageTitle = isAr ? 'تسجيل الدخول | Safe Era' : 'Sign In | Safe Era';
     } else if (clean === '/verify') {
-      pageTitle = isAr ? 'بوابة التحقق من الشهادات | Safe Era' : 'Verification Portal | Safe Era';
+      pageTitle = isAr ? 'بوابة التحقق من الشهادات والعضويات | Safe Era' : 'Verification Portal | Safe Era';
     } else if (clean === '/privacy') {
       pageTitle = isAr ? 'سياسة الخصوصية | Safe Era' : 'Privacy Policy | Safe Era';
     } else if (clean === '/terms') {
       pageTitle = isAr ? 'الشروط والأحكام | Safe Era' : 'Terms of Service | Safe Era';
-    } else if (clean.startsWith('/podcast')) {
+    } else if (/^\/dashboard\/certificates(?:\/|$)/.test(clean)) {
+      pageTitle = isAr ? 'خزينة الشهادات المعتمدة | Safe Era' : 'Certificate Vault | Safe Era';
+    } else if (/^\/dashboard\/progress(?:\/|$)/.test(clean)) {
+      pageTitle = isAr ? 'تقدم التعلم والمسار التدريبي | Safe Era' : 'Learning Progress | Safe Era';
+    } else if (/^\/dashboard\/cv-builder(?:\/|$)/.test(clean)) {
+      pageTitle = isAr ? 'منشئ السيرة الذاتية | Safe Era' : 'CV Builder | Safe Era';
+    } else if (/^\/dashboard(?:\/|$)/.test(clean)) {
+      pageTitle = isAr ? 'لوحة العضو | Safe Era' : 'Member Dashboard | Safe Era';
+    } else if (/^\/career-profile(?:\/|$)/.test(clean)) {
+      pageTitle = isAr ? 'الملف المهني والاستعداد الوظيفي | Safe Era' : 'Career Profile | Safe Era';
+    } else if (clean === '/careers') {
+      pageTitle = isAr ? 'المركز المهني للسلامة | Safe Era' : 'Career Center | Safe Era';
+    } else if (clean === '/jobs') {
+      pageTitle = isAr ? 'وظائف السلامة والصحة المهنية | Safe Era' : 'HSE Jobs Board | Safe Era';
+    } else if (/^\/job\/[^/]+$/.test(clean)) {
+      pageTitle = isAr ? 'تفاصيل الوظيفة | Safe Era' : 'Job Details | Safe Era';
+    } else if (clean === '/talent') {
+      pageTitle = isAr ? 'دليل الكفاءات والمتخصصين | Safe Era' : 'Talent Pool | Safe Era';
+    } else if (clean === '/employer') {
+      pageTitle = isAr ? 'بوابة أصحاب العمل | Safe Era' : 'Employer Portal | Safe Era';
+    } else if (/^\/profile\/[^/]+$/.test(clean)) {
+      pageTitle = isAr ? 'الملف العام للعضو | Safe Era' : 'Public Member Profile | Safe Era';
+    } else if (/^\/my-stickers(?:\/|$)/.test(clean)) {
+      pageTitle = isAr ? 'ملصقات السلامة الخاصة بي | Safe Era' : 'My Safety Stickers | Safe Era';
+    } else if (/^\/skill-passport(?:\/|$)/.test(clean)) {
+      pageTitle = isAr ? 'جواز مهارات وجدارات السلامة | Safe Era' : 'Skill Passport & Competencies | Safe Era';
+    } else if (/^\/certificate-generator\/[^/]+$/.test(clean)) {
+      pageTitle = isAr ? 'معاينة وطباعة الشهادة | Safe Era' : 'Certificate Generator | Safe Era';
+    } else if (/^\/certificate\/[^/]+$/.test(clean)) {
+      pageTitle = isAr ? 'التحقق من الشهادة | Safe Era' : 'Certificate Verification | Safe Era';
+    } else if (/^\/member-card\/[^/]+$/.test(clean)) {
+      pageTitle = isAr ? 'بطاقة العضوية | Safe Era' : 'Membership Card | Safe Era';
+    } else if (/^\/member\/[^/]+$/.test(clean)) {
+      pageTitle = isAr ? 'التحقق من العضوية | Safe Era' : 'Member Verification | Safe Era';
+    } else if (clean === '/news' || clean.startsWith('/news/')) {
+      pageTitle = isAr ? 'أخبار وتحديثات السلامة | Safe Era' : 'Safety News Feed | Safe Era';
+    } else if (clean === '/research') {
+      pageTitle = isAr ? 'مكتبة أبحاث السلامة | Safe Era' : 'Safety Research Library | Safe Era';
+    } else if (clean === '/risk-intelligence') {
+      pageTitle = isAr ? 'تحليل المخاطر والوقاية | Safe Era' : 'Risk Intelligence | Safe Era';
+    } else if (/^\/podcast\/[^/]+$/.test(clean)) {
+      pageTitle = isAr ? 'حلقة بودكاست | Safe Era' : 'Podcast Episode | Safe Era';
+    } else if (clean === '/podcast') {
       pageTitle = isAr ? 'البودكاست | Safe Era' : 'Podcast Hub | Safe Era';
+    } else if (/^\/video\/[^/]+$/.test(clean)) {
+      pageTitle = isAr ? 'مشاهدة فيديو | Safe Era' : 'Watch Video | Safe Era';
     } else if (clean.startsWith('/video')) {
       pageTitle = isAr ? 'مركز الفيديو | Safe Era' : 'Video Center | Safe Era';
+    } else if (clean === '/admin/launch-monitor') {
+      pageTitle = isAr ? 'مراقبة الإطلاق | Safe Era' : 'Launch Monitor | Safe Era';
+    } else if (clean === '/admin/jobs-monitor') {
+      pageTitle = isAr ? 'إدارة ومتابعة الوظائف | Safe Era' : 'Jobs Monitor | Safe Era';
+    } else if (clean === '/admin/content-center') {
+      pageTitle = isAr ? 'مركز إدارة المحتوى | Safe Era' : 'Content Center | Safe Era';
+    } else if (clean === '/admin/template-library') {
+      pageTitle = isAr ? 'مكتبة القوالب | Safe Era' : 'Template Library | Safe Era';
+    } else if (clean === '/admin/ai-writer') {
+      pageTitle = isAr ? 'محرر المحتوى الذكي | Safe Era' : 'AI Writer | Safe Era';
+    } else if (clean === '/admin/ai-research') {
+      pageTitle = isAr ? 'البحث الذكي | Safe Era' : 'AI Research | Safe Era';
+    } else if (clean === '/admin/risk-intelligence') {
+      pageTitle = isAr ? 'إدارة تحليل المخاطر | Safe Era' : 'Risk Intelligence Admin | Safe Era';
+    } else if (clean === '/admin/podcast') {
+      pageTitle = isAr ? 'إدارة البودكاست | Safe Era' : 'Podcast Admin | Safe Era';
+    } else if (clean === '/admin/video-studio') {
+      pageTitle = isAr ? 'استوديو الفيديو | Safe Era' : 'Video Studio | Safe Era';
+    } else if (clean === '/admin/publisher-settings') {
+      pageTitle = isAr ? 'إعدادات النشر | Safe Era' : 'Publisher Settings | Safe Era';
+    } else if (clean === '/admin/test-data') {
+      pageTitle = isAr ? 'أدوات اختبار الإطلاق | Safe Era' : 'Launch Testing Suite | Safe Era';
     } else if (clean.startsWith('/admin/')) {
       pageTitle = isAr ? 'لوحة الإدارة | Safe Era' : 'Admin Console | Safe Era';
+    } else if (clean !== '/') {
+      pageTitle = isAr ? 'الصفحة غير موجودة | Safe Era' : 'Page Not Found | Safe Era';
     }
     try {
       document.title = pageTitle;
+      const ogTitleMeta = document.querySelector('meta[property="og:title"]');
+      if (ogTitleMeta) ogTitleMeta.setAttribute('content', pageTitle);
       const canonicalUrl = buildPublicUrl(clean === '/' ? '/' : clean);
       let canonicalLink = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
       if (!canonicalLink) {
