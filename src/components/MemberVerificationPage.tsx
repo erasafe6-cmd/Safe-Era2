@@ -30,6 +30,54 @@ interface MemberVerificationPageProps {
   onNavigate: (path: string) => void;
 }
 
+const MEMBERSHIP_TITLE_AR: Record<string, string> = {
+  'Safety Learner': 'متعلم سلامة',
+  'Certified Professional': 'محترف معتمد',
+  'Safety Expert': 'خبير سلامة',
+};
+
+const MEMBER_STATUS_AR: Record<string, string> = {
+  active: 'نشط',
+  inactive: 'غير نشط',
+  suspended: 'معلّق',
+  expired: 'منتهي الصلاحية',
+  revoked: 'ملغى',
+  pending: 'قيد المراجعة',
+};
+
+const MONTH_AR: Record<string, string> = {
+  january: 'يناير',
+  february: 'فبراير',
+  march: 'مارس',
+  april: 'أبريل',
+  may: 'مايو',
+  june: 'يونيو',
+  july: 'يوليو',
+  august: 'أغسطس',
+  september: 'سبتمبر',
+  october: 'أكتوبر',
+  november: 'نوفمبر',
+  december: 'ديسمبر',
+};
+
+function translateMembershipTitle(title: string): string {
+  return MEMBERSHIP_TITLE_AR[title] || title;
+}
+
+function translateMemberStatus(status?: string | null): string {
+  if (!status) return '—';
+  return MEMBER_STATUS_AR[status.trim().toLowerCase()] || status;
+}
+
+function translateDateLabel(value?: string | null): string {
+  if (!value) return '—';
+  let out = value;
+  for (const [en, ar] of Object.entries(MONTH_AR)) {
+    out = out.replace(new RegExp(`\\b${en}\\b`, 'gi'), ar);
+  }
+  return out;
+}
+
 export function MemberVerificationPage({
   memberId,
   onNavigate,
@@ -42,6 +90,12 @@ export function MemberVerificationPage({
   );
   const [loading, setLoading] = useState(Boolean(cleanId && !initialCache));
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState(false);
+
+  const memberPhotoSrc = member?.photoUrl || member?.profilePhoto || '';
+  useEffect(() => {
+    setPhotoError(false);
+  }, [memberPhotoSrc]);
 
   useEffect(() => {
     try {
@@ -108,7 +162,7 @@ export function MemberVerificationPage({
               (err) => {
                 if (cancelled) return;
                 if (!latestMember) {
-                  setErrorMsg(err.message || 'Unable to verify membership record.');
+                  setErrorMsg(err.message || 'تعذّر التحقق من سجل العضوية.');
                   setLoading(false);
                 }
               },
@@ -198,7 +252,7 @@ export function MemberVerificationPage({
                 const message =
                   (sdkErr instanceof Error && sdkErr.message) ||
                   (restErr instanceof Error && restErr.message) ||
-                  'Unable to verify membership record.';
+                  'تعذّر التحقق من سجل العضوية.';
                 setErrorMsg(message);
               }
               setLoading(false);
@@ -210,7 +264,7 @@ export function MemberVerificationPage({
               setErrorMsg(
                 restErr instanceof Error
                   ? restErr.message
-                  : 'Unable to verify membership record.',
+                  : 'تعذّر التحقق من سجل العضوية.',
               );
             }
             setLoading(false);
@@ -244,40 +298,45 @@ export function MemberVerificationPage({
   const isVerifiedActive = member?.status === 'Active';
 
   return (
-    <div dir="ltr" className="min-h-screen bg-[#F6F7F8] text-[#111827] flex flex-col">
+    <div dir="rtl" className="min-h-screen bg-[#F6F7F8] text-[#111827] flex flex-col">
       {/* Header */}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-5xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4 min-w-0">
           <button
             type="button"
             onClick={() => onNavigate('/')}
-            className="flex items-center gap-2.5 text-slate-900 font-bold whitespace-nowrap shrink-0 cursor-pointer"
+            className="flex items-center gap-2 sm:gap-2.5 text-slate-900 font-bold text-right min-w-0 shrink cursor-pointer"
           >
             <img
               src="/assets/aistudio/logo_b3db4c48.png"
               alt="Safe Era"
-              className="w-8 h-8 rounded object-cover"
+              className="w-8 h-8 rounded object-cover shrink-0"
             />
-            <span>Safe Era Verification Registry</span>
+            <span className="truncate text-sm sm:text-base">
+              <span className="sm:hidden">Safe Era</span>
+              <span className="hidden sm:inline">سجل التحقق من Safe Era</span>
+            </span>
           </button>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             {member && (
               <button
                 type="button"
                 onClick={() => onNavigate(`/member-card/${encodeURIComponent(cleanId)}`)}
-                className="px-3.5 py-2 rounded-lg border border-[#0B5D4B] text-[#0B5D4B] text-xs font-semibold hover:bg-[#0B5D4B]/5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="px-2.5 sm:px-3.5 py-2 rounded-lg border border-[#0B5D4B] text-[#0B5D4B] text-xs font-semibold hover:bg-[#0B5D4B]/5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                View Membership Card
+                <span className="sm:hidden">بطاقة العضوية</span>
+                <span className="hidden sm:inline">عرض بطاقة العضوية</span>
               </button>
             )}
             <button
               type="button"
               onClick={() => onNavigate('/')}
-              className="px-3.5 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer"
+              className="px-2.5 sm:px-3.5 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer"
             >
-              <ArrowRight className="w-3.5 h-3.5 rotate-180" />
-              <span>Safe Era Home</span>
+              <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+              <span className="sm:hidden">الرئيسية</span>
+              <span className="hidden sm:inline">الرئيسية — Safe Era</span>
             </button>
           </div>
         </div>
@@ -287,19 +346,28 @@ export function MemberVerificationPage({
         {loading ? (
           <div className="bg-white border border-slate-200 rounded-xl p-12 flex flex-col items-center justify-center gap-3 text-slate-600">
             <Loader2 className="w-7 h-7 animate-spin text-[#0B5D4B]" />
-            <p className="text-sm font-medium">Verifying credential record ({cleanId})...</p>
+            <p className="text-sm font-medium text-center">
+              جارٍ التحقق من سجل العضوية (
+              <span dir="ltr" className="font-mono-num font-bold">
+                {cleanId}
+              </span>
+              )...
+            </p>
           </div>
         ) : !member ? (
           <div className="bg-white border border-red-200 rounded-xl p-8 sm:p-10 text-center space-y-4">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-red-50 border border-red-200 text-red-700 font-bold text-sm">
-              <XCircle className="w-5 h-5" />
-              <span>INVALID MEMBER</span>
+              <XCircle className="w-5 h-5 shrink-0" />
+              <span>عضوية غير صالحة</span>
             </div>
             <h1 className="text-xl font-bold text-slate-900">
-              Member ID <span className="font-mono-num">{cleanId}</span> Could Not Be Verified
+              تعذّر التحقق من رقم العضوية{' '}
+              <span dir="ltr" className="font-mono-num">
+                {cleanId}
+              </span>
             </h1>
             <p className="text-sm text-slate-600 max-w-lg mx-auto">
-              This membership identifier does not match an issued record in the Safe Era Occupational Safety & Health Academy directory.
+              لا يطابق رقم العضوية هذا أي سجل صادر في دليل أكاديمية Safe Era للسلامة والصحة المهنية.
             </p>
             {errorMsg && <p className="text-xs text-red-600">{errorMsg}</p>}
             <button
@@ -307,7 +375,7 @@ export function MemberVerificationPage({
               onClick={() => onNavigate('/')}
               className="px-5 py-2.5 rounded-lg bg-[#0F172A] text-white text-xs font-bold hover:bg-slate-800 cursor-pointer"
             >
-              Return to Safe Era
+              العودة إلى Safe Era
             </button>
           </div>
         ) : (
@@ -328,17 +396,20 @@ export function MemberVerificationPage({
                 )}
                 <div>
                   <div className="text-sm sm:text-base font-extrabold tracking-tight">
-                    {isVerifiedActive ? '✅ VERIFIED ACTIVE MEMBER' : '⚠ MEMBERSHIP INACTIVE'}
+                    {isVerifiedActive ? '✅ عضو نشط وموثّق' : '⚠ عضوية غير نشطة'}
                   </div>
                   <div className="text-xs opacity-85 mt-0.5">
                     {isVerifiedActive
-                      ? 'Official membership confirmed in real time by Safe Era Occupational Safety & Health Academy.'
-                      : `Current standing is recorded as "${member.status}". Please contact Safe Era Academy for renewal or reinstatement.`}
+                      ? 'تم تأكيد العضوية رسمياً وبشكل فوري من أكاديمية Safe Era للسلامة والصحة المهنية.'
+                      : `الحالة الحالية مسجّلة كـ «${translateMemberStatus(member.status)}». يرجى التواصل مع أكاديمية Safe Era للتجديد أو إعادة التفعيل.`}
                   </div>
                 </div>
               </div>
 
-              <span className="font-mono-num text-sm font-bold px-3.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-900">
+              <span
+                dir="ltr"
+                className="font-mono-num text-sm font-bold px-3.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-900 shrink-0"
+              >
                 {member.memberId}
               </span>
             </div>
@@ -346,10 +417,11 @@ export function MemberVerificationPage({
             {/* Member Information Details */}
             <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
               <div className="flex flex-wrap items-center gap-4 pb-4 border-b border-slate-200">
-                {member.photoUrl || member.profilePhoto ? (
+                {memberPhotoSrc && !photoError ? (
                   <img
-                    src={(member.photoUrl || member.profilePhoto) ?? undefined}
+                    src={memberPhotoSrc}
                     alt={member.memberName}
+                    onError={() => setPhotoError(true)}
                     className="w-16 h-20 rounded-lg object-cover border border-[#C89B3C] shrink-0"
                   />
                 ) : (
@@ -360,36 +432,43 @@ export function MemberVerificationPage({
 
                 <div className="space-y-1">
                   <div className="text-xs font-semibold text-[#0B5D4B]">
-                    Verified Member Record
+                    سجل عضو موثّق
                   </div>
                   <h1 className="text-2xl font-bold text-slate-900">{member.memberName}</h1>
                   <div className="text-xs text-slate-600 flex flex-wrap items-center gap-2">
-                    <span className="font-semibold text-[#0B5D4B]">{unifiedMembershipLevel}</span>
+                    <span className="font-semibold text-[#0B5D4B]">
+                      {translateMembershipTitle(unifiedMembershipLevel)}
+                    </span>
                     <span aria-hidden="true">·</span>
-                    <span>Member Since {member.memberSince}</span>
+                    <span>
+                      عضو منذ{' '}
+                      <span dir="ltr" className="font-mono-num">
+                        {member.memberSince}
+                      </span>
+                    </span>
                   </div>
                 </div>
               </div>
 
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
                 <div className="p-3.5 rounded-lg bg-[#F6F7F8] border border-slate-200">
-                  <div className="text-slate-500 font-medium">Member Name</div>
+                  <div className="text-slate-500 font-medium">اسم العضو</div>
                   <div className="text-sm font-bold text-slate-900 mt-1">{member.memberName}</div>
                 </div>
                 <div className="p-3.5 rounded-lg bg-[#F6F7F8] border border-slate-200">
-                  <div className="text-slate-500 font-medium">Member ID</div>
+                  <div className="text-slate-500 font-medium">رقم العضوية</div>
                   <div className="text-sm font-bold text-slate-900 font-mono-num mt-1">
-                    {member.memberId}
+                    <span dir="ltr">{member.memberId}</span>
                   </div>
                 </div>
                 <div className="p-3.5 rounded-lg bg-[#F6F7F8] border border-slate-200">
-                  <div className="text-slate-500 font-medium">Membership Level</div>
+                  <div className="text-slate-500 font-medium">مستوى العضوية</div>
                   <div className="text-sm font-bold text-[#0B5D4B] mt-1">
-                    {unifiedMembershipLevel}
+                    {translateMembershipTitle(unifiedMembershipLevel)}
                   </div>
                 </div>
                 <div className="p-3.5 rounded-lg bg-[#F6F7F8] border border-slate-200">
-                  <div className="text-slate-500 font-medium">Status</div>
+                  <div className="text-slate-500 font-medium">الحالة</div>
                   <div
                     className={`text-sm font-bold mt-1 ${
                       member.status === 'Active'
@@ -399,35 +478,39 @@ export function MemberVerificationPage({
                           : 'text-red-700'
                     }`}
                   >
-                    {member.status}
+                    {translateMemberStatus(member.status)}
                   </div>
                 </div>
                 <div className="p-3.5 rounded-lg bg-[#F6F7F8] border border-slate-200">
-                  <div className="text-slate-500 font-medium">Member Since</div>
+                  <div className="text-slate-500 font-medium">عضو منذ</div>
                   <div className="text-sm font-bold text-slate-900 font-mono-num mt-1">
-                    {member.memberSince}
+                    <span dir="ltr">{member.memberSince}</span>
                   </div>
                 </div>
                 <div className="p-3.5 rounded-lg bg-[#F6F7F8] border border-slate-200">
-                  <div className="text-slate-500 font-medium">Issue Date</div>
-                  <div className="text-sm font-bold text-slate-900 mt-1">{member.issueDate}</div>
+                  <div className="text-slate-500 font-medium">تاريخ الإصدار</div>
+                  <div className="text-sm font-bold text-slate-900 mt-1">
+                    {translateDateLabel(member.issueDate)}
+                  </div>
                 </div>
                 <div className="p-3.5 rounded-lg bg-[#F6F7F8] border border-slate-200">
-                  <div className="text-slate-500 font-medium">Certificates Earned</div>
+                  <div className="text-slate-500 font-medium">الشهادات المكتسبة</div>
                   <div className="text-sm font-bold text-[#0B5D4B] font-mono-num mt-1">
                     {member.certificateCount}
                   </div>
                 </div>
                 <div className="p-3.5 rounded-lg bg-[#F6F7F8] border border-slate-200">
-                  <div className="text-slate-500 font-medium">Skills Stickers Earned</div>
+                  <div className="text-slate-500 font-medium">استيكرات المهارات المكتسبة</div>
                   <div className="text-sm font-bold text-[#0B5D4B] font-mono-num mt-1">
-                    {earnedSkills.length} / 9
+                    <span dir="ltr">{earnedSkills.length} / 9</span>
                   </div>
                 </div>
                 <div className="p-3.5 rounded-lg bg-[#F6F7F8] border border-slate-200">
-                  <div className="text-slate-500 font-medium">Verification Status</div>
+                  <div className="text-slate-500 font-medium">حالة التحقق</div>
                   <div className="text-sm font-bold text-slate-900 mt-1">
-                    {isVerifiedActive ? 'Active / Verified' : `${member.status} / Unverified`}
+                    {isVerifiedActive
+                      ? 'نشط / موثّق'
+                      : `${translateMemberStatus(member.status)} / غير موثّق`}
                   </div>
                 </div>
               </div>
@@ -437,19 +520,19 @@ export function MemberVerificationPage({
             <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
                 <div className="flex items-center gap-2">
-                  <Award className="w-5 h-5 text-[#C89B3C]" />
+                  <Award className="w-5 h-5 text-[#C89B3C] shrink-0" />
                   <h2 className="text-lg font-bold text-slate-900">
-                    Earned Certificates ({member.certificateCount})
+                    الشهادات المكتسبة ({member.certificateCount})
                   </h2>
                 </div>
                 <span className="text-xs text-slate-500">
-                  Verified Academy Credentials
+                  اعتمادات الأكاديمية الموثّقة
                 </span>
               </div>
 
               {!member.certificates || member.certificates.length === 0 ? (
                 <div className="text-sm text-slate-600 py-4">
-                  No individual certificates are published under this member profile yet.
+                  لا توجد شهادات فردية منشورة ضمن ملف هذا العضو بعد.
                 </div>
               ) : (
                 <div className="grid sm:grid-cols-2 gap-4">
@@ -463,10 +546,11 @@ export function MemberVerificationPage({
                           {cert.courseName}
                         </div>
                         <div className="text-xs text-slate-600 flex flex-wrap items-center gap-2">
-                          <span>Issue Date: {cert.issueDate}</span>
+                          <span>تاريخ الإصدار: {translateDateLabel(cert.issueDate)}</span>
                           <span aria-hidden="true">·</span>
                           <span className="font-mono-num font-semibold text-[#0B5D4B]">
-                            No. {cert.certificateNumber}
+                            رقم{' '}
+                            <span dir="ltr">{cert.certificateNumber}</span>
                           </span>
                         </div>
                       </div>
@@ -481,8 +565,8 @@ export function MemberVerificationPage({
                           }
                           className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B5D4B] hover:underline cursor-pointer"
                         >
-                          <span>Verify Certificate Record</span>
-                          <ExternalLink className="w-3.5 h-3.5" />
+                          <span>التحقق من سجل الشهادة</span>
+                          <ExternalLink className="w-3.5 h-3.5 shrink-0" />
                         </button>
                       </div>
                     </div>
@@ -495,20 +579,23 @@ export function MemberVerificationPage({
             <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200">
                 <div className="flex items-center gap-2">
-                  <BadgeCheck className="w-5 h-5 text-[#0B5D4B]" />
-                  <h2 className="text-lg font-bold text-slate-900">Safety Skills Stickers</h2>
+                  <BadgeCheck className="w-5 h-5 text-[#0B5D4B] shrink-0" />
+                  <h2 className="text-lg font-bold text-slate-900">استيكرات مهارات السلامة</h2>
                 </div>
-                <div className="flex flex-wrap items-center gap-4 text-xs font-semibold">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-semibold">
                   <span className="text-[#0B5D4B]">
-                    Earned Stickers: <strong className="font-mono-num">{earnedSkills.length}</strong>
+                    الاستيكرات المكتسبة: <strong className="font-mono-num">{earnedSkills.length}</strong>
                   </span>
                   <span aria-hidden="true">·</span>
                   <span className="text-slate-600">
-                    Locked Stickers: <strong className="font-mono-num">{lockedSkills.length}</strong>
+                    الاستيكرات المقفلة: <strong className="font-mono-num">{lockedSkills.length}</strong>
                   </span>
                   <span aria-hidden="true">·</span>
                   <span className="text-emerald-700">
-                    Completion Percentage: <strong className="font-mono-num">{completionPct}%</strong>
+                    نسبة الإنجاز:{' '}
+                    <strong dir="ltr" className="font-mono-num inline-block">
+                      {completionPct}%
+                    </strong>
                   </span>
                 </div>
               </div>
@@ -516,10 +603,10 @@ export function MemberVerificationPage({
               {/* Earned Stickers Grid */}
               <div className="space-y-3">
                 <h3 className="text-sm font-bold text-slate-800">
-                  Earned Stickers ({earnedSkills.length})
+                  الاستيكرات المكتسبة ({earnedSkills.length})
                 </h3>
                 {earnedSkills.length === 0 ? (
-                  <p className="text-xs text-slate-500">No earned stickers recorded yet.</p>
+                  <p className="text-xs text-slate-500">لم يتم تسجيل استيكرات مكتسبة بعد.</p>
                 ) : (
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                     {earnedSkills.map((sk) => (
@@ -529,10 +616,13 @@ export function MemberVerificationPage({
                       >
                         <SafetySkillStickerView skill={sk} size="sm" statusLabel="COMPLETED" />
                         <div className="space-y-0.5 w-full">
-                          <div className="text-xs font-bold text-slate-900 truncate">
-                            {sk.skillName}
+                          <div className="text-xs font-bold text-slate-900 leading-snug">
+                            {sk.courseTitleArabic || sk.skillName}
                           </div>
-                          <div className="text-[11px] font-mono-num text-[#0B5D4B] font-semibold">
+                          <div
+                            dir="ltr"
+                            className="text-[11px] font-mono-num text-[#0B5D4B] font-semibold"
+                          >
                             {sk.code}
                           </div>
                         </div>
@@ -546,7 +636,7 @@ export function MemberVerificationPage({
               {lockedSkills.length > 0 && (
                 <div className="space-y-3 pt-2 border-t border-slate-200">
                   <h3 className="text-sm font-bold text-slate-700">
-                    Locked Stickers ({lockedSkills.length})
+                    الاستيكرات المقفلة ({lockedSkills.length})
                   </h3>
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
                     {lockedSkills.map((sk) => (
@@ -554,12 +644,12 @@ export function MemberVerificationPage({
                         key={sk.id}
                         className="p-3.5 rounded-xl border border-slate-200 bg-slate-100/80 flex flex-col items-center text-center gap-2 opacity-80 relative"
                       >
-                        <span className="absolute top-2.5 right-2.5 text-slate-600 z-10">
+                        <span className="absolute top-2.5 left-2.5 text-slate-600 z-10">
                           <Lock className="w-3.5 h-3.5" />
                         </span>
                         <SafetySkillStickerView skill={sk} size="sm" statusLabel="TRAINED" locked />
-                        <div className="text-[11px] font-semibold text-slate-700 truncate w-full">
-                          {sk.skillName}
+                        <div className="text-[11px] font-semibold text-slate-700 leading-snug w-full">
+                          {sk.courseTitleArabic || sk.skillName}
                         </div>
                       </div>
                     ))}

@@ -408,7 +408,7 @@ export function MemberCardPage({
                   type="button"
                   disabled={exporting !== null}
                   onClick={() => void handleDownload('front_png')}
-                  className="px-3.5 py-2.5 rounded-lg border border-[#0B5D4B] text-[#0B5D4B] text-xs font-bold hover:bg-[#0B5D4B]/5 disabled:opacity-50 flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                  className="px-3.5 py-2.5 rounded-lg border border-[#0B5D4B] text-[#0B5D4B] hover:bg-[#0B5D4B]/5 dark:border-[#C89B3C] dark:bg-[#C89B3C] dark:text-slate-950 dark:hover:bg-[#b5892f] text-xs font-bold disabled:opacity-50 flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5 shrink-0" />
                   <span>{exporting === 'front_png' ? 'جارٍ التصدير...' : 'تنزيل الوجه الأمامي PNG'}</span>
@@ -417,7 +417,7 @@ export function MemberCardPage({
                   type="button"
                   disabled={exporting !== null}
                   onClick={() => void handleDownload('back_png')}
-                  className="px-3.5 py-2.5 rounded-lg border border-[#0B5D4B] text-[#0B5D4B] text-xs font-bold hover:bg-[#0B5D4B]/5 disabled:opacity-50 flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                  className="px-3.5 py-2.5 rounded-lg border border-[#0B5D4B] text-[#0B5D4B] hover:bg-[#0B5D4B]/5 dark:border-[#C89B3C] dark:bg-[#C89B3C] dark:text-slate-950 dark:hover:bg-[#b5892f] text-xs font-bold disabled:opacity-50 flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5 shrink-0" />
                   <span>{exporting === 'back_png' ? 'جارٍ التصدير...' : 'تنزيل الوجه الخلفي PNG'}</span>
