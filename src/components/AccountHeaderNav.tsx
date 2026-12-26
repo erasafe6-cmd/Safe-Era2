@@ -309,7 +309,7 @@ export function AccountHeaderNav({
                 data-testid="desktop-nav-more-btn"
                 className={`px-3 py-1.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                   isLight
-                    ? 'border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-800'
+                    ? 'border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-800 dark:border-slate-700 dark:bg-slate-800/90 dark:hover:bg-slate-800 dark:text-slate-100'
                     : 'border-slate-700 bg-slate-800/90 hover:bg-slate-800 text-slate-100'
                 }`}
               >
@@ -317,7 +317,7 @@ export function AccountHeaderNav({
                 <span
                   className={`px-1.5 py-0.5 rounded text-[10px] font-bold tabular-nums ${
                     isLight
-                      ? 'bg-slate-200 text-slate-700'
+                      ? 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-amber-300'
                       : 'bg-slate-700 text-amber-300'
                   }`}
                 >
@@ -338,7 +338,7 @@ export function AccountHeaderNav({
                     isRtl ? 'left-0' : 'right-0'
                   } top-full mt-2 w-64 max-h-[75vh] overflow-y-auto rounded-xl border p-1.5 shadow-2xl z-50 space-y-1 ${
                     isLight
-                      ? 'bg-white border-slate-200 text-slate-800'
+                      ? 'bg-white border-slate-200 text-slate-800 dark:bg-[#111C2E] dark:border-slate-700 dark:text-slate-100'
                       : 'bg-[#111C2E] border-slate-700 text-slate-100'
                   }`}
                 >
@@ -358,7 +358,7 @@ export function AccountHeaderNav({
                         item.active
                           ? 'bg-[#0B5D4B] text-white'
                           : isLight
-                            ? 'text-slate-700 hover:bg-slate-100'
+                            ? 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white'
                             : 'text-slate-200 hover:bg-slate-800 hover:text-white'
                       }`}
                     >
@@ -403,7 +403,7 @@ export function AccountHeaderNav({
           data-testid="account-mobile-menu-btn"
           className={`min-w-[44px] min-h-[40px] px-2.5 py-1.5 rounded-lg border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 transition-colors ${
             isLight
-              ? 'border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-800'
+              ? 'border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-100'
               : 'border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-100'
           }`}
         >
@@ -422,7 +422,7 @@ export function AccountHeaderNav({
             aria-label={ariaLabel || resolvedMenuLabel}
             className={`fixed top-16 left-0 right-0 z-50 border-b shadow-2xl px-4 py-3 space-y-1.5 max-h-[calc(100vh-4.25rem)] overflow-y-auto ${
               isLight
-                ? 'bg-white border-slate-200 text-slate-900'
+                ? 'bg-white border-slate-200 text-slate-900 dark:bg-[#0F172A] dark:border-slate-800 dark:text-slate-100'
                 : 'bg-[#0F172A] border-slate-800 text-slate-100'
             }`}
           >
@@ -443,7 +443,7 @@ export function AccountHeaderNav({
                     ? 'bg-[#0B5D4B] text-white border border-emerald-400/50'
                     : item.mobileClassName ||
                       (isLight
-                        ? 'bg-slate-50 hover:bg-slate-100 text-slate-800 border border-slate-200'
+                        ? 'bg-slate-50 hover:bg-slate-100 text-slate-800 border border-slate-200 dark:bg-slate-900/90 dark:hover:bg-slate-800 dark:text-slate-200 dark:border-slate-800'
                         : 'bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-slate-800')
                 }`}
               >
