@@ -8,6 +8,11 @@ const memberRouteMatch =
     ? window.location.pathname.match(/^\/member\/([a-zA-Z0-9_\-]+)\/?$/)
     : null;
 
+if (memberRouteMatch && typeof document !== 'undefined') {
+  document.documentElement.lang = 'ar';
+  document.documentElement.dir = 'rtl';
+}
+
 const App = lazy(() => import('./App.tsx'));
 const MemberVerificationPage = lazy(() =>
   import('./components/MemberVerificationPage.tsx').then((mod) => ({

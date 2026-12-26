@@ -98,13 +98,26 @@ export function MemberVerificationPage({
   }, [memberPhotoSrc]);
 
   useEffect(() => {
+    const htmlEl = document.documentElement;
+    const prevLang = htmlEl.lang;
+    const prevDir = htmlEl.dir;
     try {
+      htmlEl.lang = 'ar';
+      htmlEl.dir = 'rtl';
       document.title = cleanId
         ? `التحقق من العضوية ${cleanId} | Safe Era`
         : 'التحقق من العضوية | Safe Era';
     } catch {
       // Ignore
     }
+    return () => {
+      try {
+        if (prevLang) htmlEl.lang = prevLang;
+        if (prevDir) htmlEl.dir = prevDir;
+      } catch {
+        // Ignore
+      }
+    };
   }, [cleanId]);
 
   useEffect(() => {
