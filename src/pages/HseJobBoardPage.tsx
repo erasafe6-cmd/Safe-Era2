@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowLeft,
-  ArrowUpRight,
+  ArrowRight,
+  ArrowUpLeft,
   Award,
   Bell,
   BookOpen,
@@ -57,6 +57,23 @@ import {
   resolveUserMemberId,
   sanitizeMemberId,
 } from '../utils/memberDirectory';
+import {
+  translateAlertReasonAr,
+  translateAlertTypeAr,
+  translateCompetencyBadgeAr,
+  translateCountryAr,
+  translateEmploymentTypeAr,
+  translateExperienceLabelAr,
+  translateIndustryAr,
+  translateLearningPathStepAr,
+  translateMatchClassificationAr,
+  translateMembershipLevelAr,
+  translateNextMilestoneAr,
+  translateRoleCategoryAr,
+  translateSalaryAr,
+  translateSourceTypeAr,
+  translateWorkModeAr,
+} from '../utils/careerArabicLabels';
 
 interface HseJobBoardPageProps {
   jobId?: string;
@@ -447,7 +464,7 @@ export default function HseJobBoardPage({
   const jobBoardNavItems: AccountNavItem[] = [
     {
       id: 'jobs',
-      label: 'HSE Jobs',
+      label: 'وظائف السلامة',
       onClick: () => onNavigate('/jobs'),
       active: true,
       pin: true,
@@ -456,7 +473,7 @@ export default function HseJobBoardPage({
     },
     {
       id: 'career-profile',
-      label: 'Career Profile',
+      label: 'الملف المهني',
       onClick: () => onNavigate('/career-profile'),
       icon: <Target className="w-3.5 h-3.5 text-emerald-400 shrink-0" />,
       className:
@@ -464,14 +481,14 @@ export default function HseJobBoardPage({
     },
     {
       id: 'careers',
-      label: 'Career Hub',
+      label: 'المركز المهني',
       onClick: () => onNavigate('/careers'),
       className:
         'px-3 py-2 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-slate-200 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0',
     },
     {
       id: 'jobs-monitor',
-      label: 'Jobs Monitor',
+      label: 'مراقبة الوظائف',
       onClick: () => onNavigate('/admin/jobs-monitor'),
       pin: 'end',
       icon: <Layers className="w-3.5 h-3.5 shrink-0" />,
@@ -482,8 +499,9 @@ export default function HseJobBoardPage({
 
   return (
     <div
-      dir="ltr"
-      className="min-h-screen bg-[#0B1120] text-slate-100 flex flex-col font-['Plus_Jakarta_Sans',sans-serif]"
+      lang="ar"
+      dir="rtl"
+      className="min-h-screen bg-[#0B1120] text-slate-100 flex flex-col"
     >
       {/* Top Bar */}
       <header className="sticky top-0 z-40 bg-[#0F172A]/95 backdrop-blur border-b border-slate-800">
@@ -491,7 +509,7 @@ export default function HseJobBoardPage({
           <button
             type="button"
             onClick={() => onNavigate('/')}
-            className="flex items-center gap-3 text-left cursor-pointer min-w-0 shrink md:shrink-0"
+            className="flex items-center gap-3 text-right cursor-pointer min-w-0 shrink md:shrink-0"
           >
             <img
               src="/assets/aistudio/logo_b3db4c48.png"
@@ -500,18 +518,18 @@ export default function HseJobBoardPage({
             />
             <div className="min-w-0">
               <div className="text-sm font-extrabold text-white leading-tight truncate">
-                Safe Era HSE Jobs Intelligence
+                منصة ذكاء وظائف HSE من Safe Era
               </div>
               <div className="text-[11px] text-slate-400 leading-tight hidden sm:block truncate">
-                Automated Official API Aggregation · 19 HSE Roles · Career Match Engine
+                تجميع تلقائي عبر API رسمي · 19 تصنيفاً للسلامة · محرك التطابق المهني
               </div>
             </div>
           </button>
 
           <AccountHeaderNav
             items={jobBoardNavItems}
-            dir="ltr"
-            ariaLabel="HSE Job Board Navigation"
+            dir="rtl"
+            ariaLabel="التنقل في لوحة وظائف HSE"
           />
         </div>
       </header>
@@ -525,33 +543,39 @@ export default function HseJobBoardPage({
               onClick={() => onNavigate('/jobs')}
               className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-400 hover:underline cursor-pointer"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back to HSE Jobs Board</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+              <span>العودة إلى لوحة وظائف HSE</span>
             </button>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              {/* Left 8 columns: Normalized Job Metadata & Requirements */}
+              {/* Primary 8 columns: Normalized Job Metadata & Requirements */}
               <div className="lg:col-span-8 rounded-2xl bg-[#0F172A] border border-slate-800 p-6 space-y-6">
                 <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-800 pb-5">
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center gap-2.5 text-xs font-bold">
-                      <span className="text-emerald-300">{selectedJobEntry.job.roleCategory}</span>
+                      <span className="text-emerald-300">
+                        {translateRoleCategoryAr(selectedJobEntry.job.roleCategory)}
+                      </span>
                       <span className="text-slate-600">·</span>
-                      <span className="text-slate-300">{selectedJobEntry.job.employmentType}</span>
+                      <span className="text-slate-300">
+                        {translateEmploymentTypeAr(selectedJobEntry.job.employmentType)}
+                      </span>
                       <span className="text-slate-600">·</span>
-                      <span className="text-sky-300">{selectedJobEntry.job.workMode}</span>
+                      <span className="text-sky-300">
+                        {translateWorkModeAr(selectedJobEntry.job.workMode)}
+                      </span>
                       <span className="text-slate-600">·</span>
                       <span className="text-amber-300">
-                        {selectedJobEntry.job.sourceType || 'Global API'}
+                        {translateSourceTypeAr(selectedJobEntry.job.sourceType || 'Global API')}
                       </span>
                       {selectedJobEntry.job.isLegacy && (
                         <>
                           <span className="text-slate-600">·</span>
-                          <span className="text-slate-400">Legacy</span>
+                          <span className="text-slate-400">أرشيفي</span>
                         </>
                       )}
                     </div>
-                    <h1 className="text-2xl font-extrabold text-white">
+                    <h1 dir="auto" className="text-2xl font-extrabold text-white">
                       {selectedJobEntry.job.title}
                     </h1>
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-300">
@@ -562,20 +586,20 @@ export default function HseJobBoardPage({
                       <span className="inline-flex items-center gap-1">
                         <MapPin className="w-3.5 h-3.5 text-emerald-400" />
                         {selectedJobEntry.job.city
-                          ? `${selectedJobEntry.job.city}, ${selectedJobEntry.job.country}`
-                          : selectedJobEntry.job.country}
+                          ? `${selectedJobEntry.job.city}، ${translateCountryAr(selectedJobEntry.job.country)}`
+                          : translateCountryAr(selectedJobEntry.job.country)}
                       </span>
-                      <span>{selectedJobEntry.job.industry}</span>
+                      <span>{translateIndustryAr(selectedJobEntry.job.industry)}</span>
                     </div>
                   </div>
 
                   <div className="rounded-xl border border-slate-800 bg-slate-900/90 px-4 py-3 text-center shrink-0">
-                    <div className="text-[11px] text-slate-400">Career Match Score</div>
+                    <div className="text-[11px] text-slate-400">نسبة التطابق المهني</div>
                     <div className="text-2xl font-extrabold font-mono text-emerald-400 tabular-nums">
                       {selectedJobEntry.match.matchScore}%
                     </div>
                     <div className="text-[11px] font-bold text-white">
-                      {selectedJobEntry.match.classification}
+                      {translateMatchClassificationAr(selectedJobEntry.match.classification)}
                     </div>
                   </div>
                 </div>
@@ -583,26 +607,28 @@ export default function HseJobBoardPage({
                 {/* Normalized Specification Grid */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                   <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3">
-                    <div className="text-[11px] text-slate-400">Experience</div>
+                    <div className="text-[11px] text-slate-400">الخبرة المطلوبة</div>
                     <div className="font-bold text-white mt-0.5 tabular-nums">
-                      {selectedJobEntry.job.experienceLabel ||
-                        `${selectedJobEntry.job.experienceYears}+ years`}
+                      {translateExperienceLabelAr(
+                        selectedJobEntry.job.experienceLabel,
+                        selectedJobEntry.job.experienceYears,
+                      )}
                     </div>
                   </div>
                   <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3">
-                    <div className="text-[11px] text-slate-400">Compensation</div>
+                    <div className="text-[11px] text-slate-400">الراتب والمزايا</div>
                     <div className="font-bold text-emerald-300 mt-0.5 tabular-nums">
-                      {selectedJobEntry.job.salary || 'Market Competitive'}
+                      {translateSalaryAr(selectedJobEntry.job.salary)}
                     </div>
                   </div>
                   <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3">
-                    <div className="text-[11px] text-slate-400">Posted Date</div>
-                    <div className="font-bold text-white mt-0.5 font-mono tabular-nums">
+                    <div className="text-[11px] text-slate-400">تاريخ النشر</div>
+                    <div dir="ltr" className="font-bold text-white mt-0.5 font-mono tabular-nums inline-block">
                       {selectedJobEntry.job.postingDate}
                     </div>
                   </div>
                   <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3">
-                    <div className="text-[11px] text-slate-400">Verified Source</div>
+                    <div className="text-[11px] text-slate-400">المصدر الموثق</div>
                     <div className="font-bold text-amber-300 mt-0.5 truncate">
                       {selectedJobEntry.job.source}
                     </div>
@@ -610,19 +636,19 @@ export default function HseJobBoardPage({
                 </div>
 
                 <div className="space-y-2">
-                  <h2 className="text-sm font-extrabold text-white">Job Description</h2>
-                  <p className="text-sm text-slate-300 leading-relaxed">
+                  <h2 className="text-sm font-extrabold text-white">الوصف الوظيفي</h2>
+                  <p dir="auto" className="text-sm text-slate-300 leading-relaxed">
                     {selectedJobEntry.job.description}
                   </p>
                 </div>
 
                 <div className="space-y-2">
-                  <h2 className="text-sm font-extrabold text-white">Requirements &amp; Scope</h2>
+                  <h2 className="text-sm font-extrabold text-white">المتطلبات ونطاق العمل</h2>
                   <ul className="space-y-2">
                     {selectedJobEntry.job.requirements.map((req, idx) => (
                       <li key={idx} className="text-xs text-slate-300 flex items-start gap-2">
                         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
-                        <span>{req}</span>
+                        <span dir="auto">{req}</span>
                       </li>
                     ))}
                   </ul>
@@ -630,12 +656,12 @@ export default function HseJobBoardPage({
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-slate-800">
                   <div className="space-y-2">
-                    <h3 className="text-xs font-extrabold text-emerald-300 uppercase tracking-wider">
-                      Matching Competencies ({selectedJobEntry.match.matchedCompetencies.length})
+                    <h3 className="text-xs font-extrabold text-emerald-300">
+                      الكفاءات المتطابقة ({selectedJobEntry.match.matchedCompetencies.length})
                     </h3>
                     {selectedJobEntry.match.matchedCompetencies.length === 0 ? (
                       <div className="text-xs text-slate-400">
-                        Sign in and earn Safety Stickers to unlock matched competencies.
+                        سجّل الدخول واكسب ملصقات السلامة لإظهار الكفاءات المتطابقة.
                       </div>
                     ) : (
                       <ul className="space-y-1.5">
@@ -645,7 +671,7 @@ export default function HseJobBoardPage({
                             className="text-xs text-emerald-200 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 flex items-center gap-2"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                            <span>{item}</span>
+                            <span>{translateCompetencyBadgeAr(item)}</span>
                           </li>
                         ))}
                       </ul>
@@ -653,12 +679,12 @@ export default function HseJobBoardPage({
                   </div>
 
                   <div className="space-y-2">
-                    <h3 className="text-xs font-extrabold text-amber-300 uppercase tracking-wider">
-                      Missing Competencies ({selectedJobEntry.match.missingCompetencies.length})
+                    <h3 className="text-xs font-extrabold text-amber-300">
+                      الكفاءات المفقودة ({selectedJobEntry.match.missingCompetencies.length})
                     </h3>
                     {selectedJobEntry.match.missingCompetencies.length === 0 ? (
                       <div className="text-xs text-emerald-300 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2">
-                        Zero competency gaps detected for this HSE role.
+                        لا توجد فجوات كفاءة مسجلة لهذه الوظيفة في HSE.
                       </div>
                     ) : (
                       <ul className="space-y-1.5">
@@ -667,7 +693,7 @@ export default function HseJobBoardPage({
                             key={item}
                             className="text-xs text-amber-200 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5"
                           >
-                            {item}
+                            {translateCompetencyBadgeAr(item)}
                           </li>
                         ))}
                       </ul>
@@ -676,13 +702,13 @@ export default function HseJobBoardPage({
                 </div>
               </div>
 
-              {/* Right 4 columns: Apply Externally + Recommended Courses */}
+              {/* Secondary 4 columns: Apply Externally + Recommended Courses */}
               <div className="lg:col-span-4 space-y-5">
                 <div className="rounded-2xl bg-[#0F172A] border border-slate-800 p-5 space-y-4">
                   <div className="space-y-1">
-                    <h2 className="text-sm font-extrabold text-white">External Application</h2>
+                    <h2 className="text-sm font-extrabold text-white">التقديم الخارجي</h2>
                     <p className="text-xs text-slate-400 leading-relaxed">
-                      Safe Era aggregates verified HSE openings directly from official sources. Applying opens the employer or source listing directly without collecting internal forms.
+                      تجمع Safe Era فرص HSE الموثقة مباشرةً من المصادر الرسمية. يفتح التقديم رابط جهة العمل أو المصدر الأصلي مباشرةً دون جمع نماذج داخلية.
                     </p>
                   </div>
 
@@ -696,7 +722,7 @@ export default function HseJobBoardPage({
                         data-testid="apply-job-btn"
                         className="w-full py-3 px-4 rounded-xl bg-[#0B5D4B] hover:bg-[#094d3e] text-xs font-extrabold text-white flex items-center justify-center gap-2 transition-colors"
                       >
-                        <span>Apply Externally</span>
+                        <span>التقديم عبر المصدر الخارجي</span>
                         <ExternalLink className="w-3.5 h-3.5" />
                       </a>
                     ) : (
@@ -706,19 +732,19 @@ export default function HseJobBoardPage({
                         data-testid="apply-job-btn"
                         className="w-full py-3 px-4 rounded-xl bg-slate-800 text-xs font-bold text-slate-400 cursor-not-allowed"
                       >
-                        Source URL Unavailable
+                        رابط المصدر غير متاح
                       </button>
                     );
                   })()}
 
                   <div className="pt-2 border-t border-slate-800 text-[11px] text-slate-400 space-y-1">
                     <div>
-                      Source: <span className="text-slate-200 font-semibold">{selectedJobEntry.job.source}</span>
+                      المصدر: <span className="text-slate-200 font-semibold">{selectedJobEntry.job.source}</span>
                     </div>
                     {selectedJobEntry.job.expirationDate && (
                       <div>
-                        Expires:{' '}
-                        <span className="text-slate-200 font-mono">
+                        تاريخ الانتهاء:{' '}
+                        <span dir="ltr" className="text-slate-200 font-mono inline-block">
                           {selectedJobEntry.job.expirationDate}
                         </span>
                       </div>
@@ -728,12 +754,12 @@ export default function HseJobBoardPage({
 
                 {/* Recommended Safe Era Courses */}
                 <div className="rounded-2xl bg-[#0F172A] border border-slate-800 p-5 space-y-3">
-                  <h3 className="text-xs font-extrabold text-white uppercase tracking-wider">
-                    Recommended Safe Era Courses
+                  <h3 className="text-xs font-extrabold text-white">
+                    دورات Safe Era الموصى بها
                   </h3>
                   {selectedJobEntry.match.recommendedCourses.length === 0 ? (
                     <div className="text-xs text-slate-300">
-                      All required Safe Era sticker pathways for this posting are already completed.
+                      تم استيفاء جميع مسارات ملصقات Safe Era المطلوبة لهذه الوظيفة.
                     </div>
                   ) : (
                     <div className="space-y-2.5">
@@ -742,12 +768,12 @@ export default function HseJobBoardPage({
                           key={course.courseId}
                           type="button"
                           onClick={() => onNavigate('/#catalog')}
-                          className="w-full text-left rounded-xl border border-slate-800 bg-slate-900/70 hover:border-emerald-500/40 p-3 space-y-1 cursor-pointer transition-colors"
+                          className="w-full text-right rounded-xl border border-slate-800 bg-slate-900/70 hover:border-emerald-500/40 p-3 space-y-1 cursor-pointer transition-colors"
                         >
-                          <div className="text-xs font-bold text-white">{course.englishTitle}</div>
+                          <div className="text-xs font-bold text-white">{course.title || course.englishTitle}</div>
                           <div className="text-[11px] text-emerald-400">
-                            Unlocks: {course.targetSticker.name} ({course.targetSticker.code}) ·{' '}
-                            {course.durationHours}h
+                            يفتح ملصق: {course.targetSticker.arabicName || course.targetSticker.name} ({course.targetSticker.code}) ·{' '}
+                            {course.durationHours} ساعات
                           </div>
                         </button>
                       ))}
@@ -755,15 +781,15 @@ export default function HseJobBoardPage({
                   )}
 
                   <div className="pt-3 border-t border-slate-800 space-y-2">
-                    <div className="text-[11px] font-bold text-amber-300">Next Career Milestone</div>
+                    <div className="text-[11px] font-bold text-amber-300">الخطوة المهنية التالية</div>
                     <div className="text-xs text-slate-200">
-                      {selectedJobEntry.match.nextCareerMilestone}
+                      {translateNextMilestoneAr(selectedJobEntry.match.nextCareerMilestone)}
                     </div>
                     <ul className="space-y-1 pt-1">
                       {selectedJobEntry.match.recommendedLearningPaths.map((step, idx) => (
                         <li key={idx} className="text-[11px] text-slate-400 flex items-start gap-1.5">
                           <BookOpen className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
-                          <span>{step}</span>
+                          <span>{translateLearningPathStepAr(step)}</span>
                         </li>
                       ))}
                     </ul>
@@ -780,31 +806,31 @@ export default function HseJobBoardPage({
               <div className="space-y-2">
                 <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-300">
                   <ShieldCheck className="w-4 h-4" />
-                  <span>Safe Era Automated HSE Jobs Intelligence Platform</span>
+                  <span>منصة ذكاء وظائف HSE المؤتمتة من Safe Era</span>
                 </div>
                 <h1 className="text-2xl sm:text-3xl font-extrabold text-white">
-                  Global HSE Jobs Classified &amp; Ranked by Career Match
+                  وظائف HSE العالمية المصنفة والمرتبة حسب التطابق المهني
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-300 max-w-2xl">
-                  Automatically imported from official APIs and verified partner feeds, normalized across 19 specialized HSE classifications, deduplicated, and scored against your Helmet Passport and Certificates.
+                  تُستورد تلقائياً من واجهات API الرسمية ومصادر الشركاء الموثقة، وتُصنف عبر 19 تخصصاً في HSE مع إزالة التكرار وحساب التطابق أمام جواز الخوذة والشهادات.
                 </p>
               </div>
 
-              <div className="grid grid-cols-3 gap-3 shrink-0">
-                <div className="rounded-xl bg-slate-900/90 border border-slate-800 px-4 py-3">
-                  <div className="text-[11px] text-slate-400">Active HSE Jobs</div>
+              <div className="grid grid-cols-3 gap-2 sm:gap-3 shrink-0">
+                <div className="rounded-xl bg-slate-900/90 border border-slate-800 px-3 sm:px-4 py-3">
+                  <div className="text-[11px] text-slate-400">وظائف HSE نشطة</div>
                   <div className="text-2xl font-extrabold font-mono text-white tabular-nums">
                     {jobs.length > 0 ? jobs.length : '—'}
                   </div>
                 </div>
-                <div className="rounded-xl bg-slate-900/90 border border-slate-800 px-4 py-3">
-                  <div className="text-[11px] text-slate-400">Countries</div>
+                <div className="rounded-xl bg-slate-900/90 border border-slate-800 px-3 sm:px-4 py-3">
+                  <div className="text-[11px] text-slate-400">الدول</div>
                   <div className="text-2xl font-extrabold font-mono text-emerald-400 tabular-nums">
                     {jobsByCountry.length > 0 ? jobsByCountry.length : '—'}
                   </div>
                 </div>
-                <div className="rounded-xl bg-slate-900/90 border border-slate-800 px-4 py-3">
-                  <div className="text-[11px] text-slate-400">Active Feeds</div>
+                <div className="rounded-xl bg-slate-900/90 border border-slate-800 px-3 sm:px-4 py-3">
+                  <div className="text-[11px] text-slate-400">المصادر النشطة</div>
                   <div className="text-2xl font-extrabold font-mono text-amber-300 tabular-nums">
                     {(() => {
                       const activeFeeds = sourceStatuses.filter((s) => s.status === 'active').length;
@@ -828,10 +854,10 @@ export default function HseJobBoardPage({
                   </div>
                   <div>
                     <h2 className="text-sm font-extrabold text-white">
-                      Career Alerts Engine ({careerAlerts.length} Active Triggers)
+                      محرك التنبيهات المهنية ({careerAlerts.length} تنبيهات نشطة)
                     </h2>
                     <p className="text-[11px] text-slate-400">
-                      Tracks Match Score &ge; 75%, preferred countries, earned Safety Stickers, and Membership tier alignment.
+                      يتابع الوظائف بنسبة تطابق ≥ 75%، والدول المفضلة، وملصقات السلامة المكتسبة، وتوافق مستوى العضوية.
                     </p>
                   </div>
                 </div>
@@ -845,7 +871,7 @@ export default function HseJobBoardPage({
                       className="accent-emerald-500"
                     />
                     <Mail className="w-3.5 h-3.5 text-sky-400" />
-                    <span>Email Digest</span>
+                    <span>ملخص البريد الإلكتروني</span>
                   </label>
                   <label className="inline-flex items-center gap-1.5 text-slate-300 cursor-pointer">
                     <input
@@ -855,14 +881,14 @@ export default function HseJobBoardPage({
                       className="accent-emerald-500"
                     />
                     <Send className="w-3.5 h-3.5 text-amber-300" />
-                    <span>Telegram Bot Hook</span>
+                    <span>ربط Telegram</span>
                   </label>
                   <button
                     type="button"
                     onClick={() => setAlertsExpanded((v) => !v)}
                     className="px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 text-xs font-bold text-white cursor-pointer"
                   >
-                    {alertsExpanded ? 'Hide Alerts' : 'View Alerts'}
+                    {alertsExpanded ? 'إخفاء التنبيهات' : 'عرض التنبيهات'}
                   </button>
                 </div>
               </div>
@@ -874,19 +900,19 @@ export default function HseJobBoardPage({
                       key={alert.alertId}
                       type="button"
                       onClick={() => onNavigate(`/job/${encodeURIComponent(alert.jobId)}`)}
-                      className="text-left rounded-xl border border-slate-800 bg-slate-900/80 hover:border-emerald-500/40 p-3.5 space-y-1.5 cursor-pointer transition-colors"
+                      className="text-right rounded-xl border border-slate-800 bg-slate-900/80 hover:border-emerald-500/40 p-3.5 space-y-1.5 cursor-pointer transition-colors"
                     >
                       <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
-                        <span className="text-amber-300">{alert.alertType}</span>
+                        <span className="text-amber-300">{translateAlertTypeAr(alert.alertType)}</span>
                         <span className="font-mono text-emerald-400 tabular-nums">
-                          {alert.matchScore}% Match
+                          تطابق {alert.matchScore}%
                         </span>
                       </div>
                       <div className="text-xs font-extrabold text-white line-clamp-1">
                         {alert.jobTitle}
                       </div>
                       <div className="text-[11px] text-slate-400 line-clamp-2">
-                        {alert.triggerReason}
+                        {translateAlertReasonAr(alert)}
                       </div>
                     </button>
                   ))}
@@ -901,7 +927,7 @@ export default function HseJobBoardPage({
                 <div className="flex items-center justify-between">
                   <h2 className="text-sm font-extrabold text-white flex items-center gap-2">
                     <Sparkles className="w-4 h-4 text-amber-400" />
-                    <span>Featured HSE Opportunities</span>
+                    <span>فرص HSE مميزة</span>
                   </h2>
                   <button
                     type="button"
@@ -910,7 +936,7 @@ export default function HseJobBoardPage({
                     }
                     className="text-xs font-bold text-emerald-400 hover:underline cursor-pointer"
                   >
-                    {activeBoardSection === 'featured' ? 'Show All Jobs' : 'Filter Featured Only'}
+                    {activeBoardSection === 'featured' ? 'عرض جميع الوظائف' : 'المميزة فقط'}
                   </button>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -919,7 +945,7 @@ export default function HseJobBoardPage({
                       key={job.jobId}
                       type="button"
                       onClick={() => onNavigate(`/job/${encodeURIComponent(job.jobId)}`)}
-                      className="text-left rounded-xl bg-[#111C2E] border border-amber-400/25 hover:border-amber-400/60 p-4 space-y-2 cursor-pointer transition-colors"
+                      className="text-right rounded-xl bg-[#111C2E] border border-amber-400/25 hover:border-amber-400/60 p-4 space-y-2 cursor-pointer transition-colors"
                     >
                       <div className="flex items-center justify-between gap-2 text-[11px]">
                         <span className="font-bold text-amber-300 truncate">{job.company}</span>
@@ -930,11 +956,13 @@ export default function HseJobBoardPage({
                       <div className="text-sm font-extrabold text-white line-clamp-1">
                         {job.title}
                       </div>
-                      <div className="text-[11px] text-slate-400 flex items-center justify-between">
-                        <span>
-                          {job.country} · {job.workMode}
+                      <div className="text-[11px] text-slate-400 flex items-center justify-between gap-2">
+                        <span className="truncate">
+                          {translateCountryAr(job.country)} · {translateWorkModeAr(job.workMode)}
                         </span>
-                        <span className="text-emerald-300 font-semibold">{job.roleCategory}</span>
+                        <span className="text-emerald-300 font-semibold shrink-0">
+                          {translateRoleCategoryAr(job.roleCategory)}
+                        </span>
                       </div>
                     </button>
                   ))}
@@ -950,9 +978,9 @@ export default function HseJobBoardPage({
                 className="rounded-xl bg-[#0F172A] border border-slate-800 p-4 space-y-3"
               >
                 <div className="flex items-center justify-between">
-                  <h2 className="text-xs font-extrabold text-white uppercase tracking-wider flex items-center gap-1.5">
+                  <h2 className="text-xs font-extrabold text-white flex items-center gap-1.5">
                     <Globe className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>Jobs By Country</span>
+                    <span>الوظائف حسب الدولة</span>
                   </h2>
                   {countryFilter !== 'all' && (
                     <button
@@ -960,7 +988,7 @@ export default function HseJobBoardPage({
                       onClick={() => setCountryFilter('all')}
                       className="text-[11px] text-emerald-400 hover:underline cursor-pointer"
                     >
-                      Clear Country
+                      مسح الدولة
                     </button>
                   )}
                 </div>
@@ -978,7 +1006,7 @@ export default function HseJobBoardPage({
                             : 'bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-700'
                         }`}
                       >
-                        <span>{item.country}</span>
+                        <span>{translateCountryAr(item.country)}</span>
                         <span className="font-mono text-[11px] text-emerald-300 tabular-nums">
                           {item.count}
                         </span>
@@ -993,9 +1021,9 @@ export default function HseJobBoardPage({
                 className="rounded-xl bg-[#0F172A] border border-slate-800 p-4 space-y-3"
               >
                 <div className="flex items-center justify-between">
-                  <h2 className="text-xs font-extrabold text-white uppercase tracking-wider flex items-center gap-1.5">
+                  <h2 className="text-xs font-extrabold text-white flex items-center gap-1.5">
                     <TrendingUp className="w-3.5 h-3.5 text-amber-400" />
-                    <span>Jobs By HSE Classification</span>
+                    <span>الوظائف حسب تصنيف HSE</span>
                   </h2>
                   {categoryFilter !== 'all' && (
                     <button
@@ -1003,7 +1031,7 @@ export default function HseJobBoardPage({
                       onClick={() => setCategoryFilter('all')}
                       className="text-[11px] text-emerald-400 hover:underline cursor-pointer"
                     >
-                      Clear Category
+                      مسح التصنيف
                     </button>
                   )}
                 </div>
@@ -1021,7 +1049,7 @@ export default function HseJobBoardPage({
                             : 'bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-700'
                         }`}
                       >
-                        <span>{item.category}</span>
+                        <span>{translateRoleCategoryAr(item.category)}</span>
                         <span className="font-mono text-[11px] text-amber-300 tabular-nums">
                           {item.count}
                         </span>
@@ -1040,10 +1068,10 @@ export default function HseJobBoardPage({
                 <div className="flex flex-wrap items-center gap-2">
                   {(
                     [
-                      { id: 'all', label: 'All Classified Jobs' },
-                      { id: 'top_matched', label: 'Top Matched Jobs' },
-                      { id: 'latest', label: 'Latest Jobs' },
-                      { id: 'featured', label: 'Featured Jobs' },
+                      { id: 'all', label: 'جميع الوظائف المصنفة' },
+                      { id: 'top_matched', label: 'الأعلى تطابقاً' },
+                      { id: 'latest', label: 'أحدث الوظائف' },
+                      { id: 'featured', label: 'الوظائف المميزة' },
                     ] as const
                   ).map((tab) => (
                     <button
@@ -1067,22 +1095,22 @@ export default function HseJobBoardPage({
                   className="text-xs font-semibold text-slate-400 hover:text-white inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Filter className="w-3.5 h-3.5" />
-                  <span>Reset Filters</span>
+                  <span>إعادة ضبط الفلاتر</span>
                 </button>
               </div>
 
               {/* Country Quick Navigation Tabs */}
               <div data-testid="country-quick-tabs" className="flex flex-wrap items-center gap-2 pt-1">
-                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-1">
-                  Quick Country:
+                <span className="text-[11px] font-bold text-slate-400 ml-1">
+                  دولة سريعة:
                 </span>
                 {[
-                  { label: 'All Countries', val: 'all' },
-                  { label: 'Egypt Jobs', val: 'Egypt' },
-                  { label: 'Saudi Arabia Jobs', val: 'Saudi Arabia' },
-                  { label: 'UAE Jobs', val: 'UAE' },
-                  { label: 'Qatar Jobs', val: 'Qatar' },
-                  { label: 'Kuwait Jobs', val: 'Kuwait' },
+                  { label: 'جميع الدول', val: 'all' },
+                  { label: 'وظائف مصر', val: 'Egypt' },
+                  { label: 'وظائف السعودية', val: 'Saudi Arabia' },
+                  { label: 'وظائف الإمارات', val: 'UAE' },
+                  { label: 'وظائف قطر', val: 'Qatar' },
+                  { label: 'وظائف الكويت', val: 'Kuwait' },
                 ].map((ctab) => {
                   const active = countryFilter === ctab.val;
                   return (
@@ -1105,102 +1133,103 @@ export default function HseJobBoardPage({
               {/* Search & Filter Controls */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <div className="relative sm:col-span-2">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                  <Search className="w-4 h-4 text-slate-400 absolute right-3 top-2.5" />
                   <input
                     type="text"
-                    aria-label="Search HSE jobs"
+                    dir="auto"
+                    aria-label="ابحث في وظائف HSE"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    placeholder="Search Job Title, Company, ISO 45001, PTW, Keyword..."
-                    className="w-full pl-9 pr-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                    placeholder="ابحث بالمسمى الوظيفي، الشركة، ISO 45001، PTW..."
+                    className="w-full pr-9 pl-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
                   />
                 </div>
 
                 <select
-                  aria-label="Filter jobs by country"
+                  aria-label="تصفية الوظائف حسب الدولة"
                   value={countryFilter}
                   onChange={(e) => setCountryFilter(e.target.value)}
                   className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500"
                 >
-                  <option value="all">All Countries</option>
+                  <option value="all">جميع الدول</option>
                   {filterOptions.countries.map((c) => (
                     <option key={c} value={c}>
-                      {c}
+                      {translateCountryAr(c)}
                     </option>
                   ))}
                 </select>
 
                 <select
-                  aria-label="Filter jobs by industry"
+                  aria-label="تصفية الوظائف حسب القطاع"
                   value={industryFilter}
                   onChange={(e) => setIndustryFilter(e.target.value)}
                   className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500"
                 >
-                  <option value="all">All Industries</option>
+                  <option value="all">جميع القطاعات</option>
                   {filterOptions.industries.map((ind) => (
                     <option key={ind} value={ind}>
-                      {ind}
+                      {translateIndustryAr(ind)}
                     </option>
                   ))}
                 </select>
 
                 <select
-                  aria-label="Filter jobs by experience"
+                  aria-label="تصفية الوظائف حسب الخبرة"
                   value={experienceFilter}
                   onChange={(e) => setExperienceFilter(e.target.value)}
                   className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500"
                 >
-                  <option value="all">All Experience Levels</option>
-                  <option value="entry">0 – 1 Years (Entry)</option>
-                  <option value="mid">2 – 4 Years (Mid-Level)</option>
-                  <option value="senior">5+ Years (Senior / Lead)</option>
+                  <option value="all">جميع مستويات الخبرة</option>
+                  <option value="entry">0 – 1 سنة (مبتدئ)</option>
+                  <option value="mid">2 – 4 سنوات (متوسط)</option>
+                  <option value="senior">5+ سنوات (خبير / قيادي)</option>
                 </select>
 
                 <select
-                  aria-label="Filter jobs by membership level"
+                  aria-label="تصفية الوظائف حسب مستوى العضوية"
                   value={membershipFilter}
                   onChange={(e) => setMembershipFilter(e.target.value)}
                   className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500"
                 >
-                  <option value="all">All Membership Levels</option>
-                  <option value="Safety Learner">Safety Learner</option>
-                  <option value="Certified Professional">Certified Professional</option>
-                  <option value="Safety Expert">Safety Expert</option>
+                  <option value="all">جميع مستويات العضوية</option>
+                  <option value="Safety Learner">متعلم سلامة</option>
+                  <option value="Certified Professional">محترف معتمد</option>
+                  <option value="Safety Expert">خبير سلامة</option>
                 </select>
 
                 <select
-                  aria-label="Filter jobs by safety sticker"
+                  aria-label="تصفية الوظائف حسب ملصق السلامة"
                   value={stickerFilter}
                   onChange={(e) => setStickerFilter(e.target.value)}
                   className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500"
                 >
-                  <option value="all">All Safety Stickers</option>
+                  <option value="all">جميع ملصقات السلامة</option>
                   {STICKER_CATALOG.map((stk) => (
                     <option key={stk.key} value={stk.key}>
-                      {stk.name}
+                      {stk.arabicName || stk.name}
                     </option>
                   ))}
                 </select>
 
                 <select
-                  aria-label="Filter jobs by work mode"
+                  aria-label="تصفية الوظائف حسب نمط العمل"
                   value={workModeFilter}
                   onChange={(e) => setWorkModeFilter(e.target.value)}
                   className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500"
                 >
-                  <option value="all">All Work Modes</option>
-                  <option value="On-Site">On-Site</option>
-                  <option value="Hybrid">Hybrid</option>
-                  <option value="Remote">Remote</option>
+                  <option value="all">جميع أنماط العمل</option>
+                  <option value="On-Site">حضوري (بالموقع)</option>
+                  <option value="Hybrid">هجين</option>
+                  <option value="Remote">عن بُعد</option>
                 </select>
 
                 <select
-                  aria-label="Filter jobs by certificate"
+                  aria-label="تصفية الوظائف حسب الشهادة المطلوبة"
                   value={certificateFilter}
                   onChange={(e) => setCertificateFilter(e.target.value)}
                   className="sm:col-span-2 lg:col-span-2 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500"
                 >
-                  <option value="all">All Required Certificates</option>
+                  <option value="all">جميع الشهادات المطلوبة</option>
                   {filterOptions.certificates.map((cert) => (
                     <option key={cert} value={cert}>
                       {cert}
@@ -1209,17 +1238,17 @@ export default function HseJobBoardPage({
                 </select>
 
                 <select
-                  aria-label="Filter jobs by source type"
+                  aria-label="تصفية الوظائف حسب قناة المصدر"
                   value={sourceTypeFilter}
                   onChange={(e) => setSourceTypeFilter(e.target.value)}
                   className="sm:col-span-2 lg:col-span-2 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500"
                 >
-                  <option value="all">All Source Channels</option>
-                  <option value="Legacy">Legacy Jobs</option>
-                  <option value="Egypt">Egypt Portals</option>
-                  <option value="Gulf">Gulf Portals</option>
-                  <option value="EmployerDirect">Employer Direct</option>
-                  <option value="PartnerSource">Partner Source</option>
+                  <option value="all">جميع قنوات المصادر</option>
+                  <option value="Legacy">وظائف أرشيفية</option>
+                  <option value="Egypt">بوابات مصر</option>
+                  <option value="Gulf">بوابات الخليج</option>
+                  <option value="EmployerDirect">مباشر من صاحب العمل</option>
+                  <option value="PartnerSource">مصدر شريك</option>
                 </select>
               </div>
             </section>
@@ -1228,18 +1257,18 @@ export default function HseJobBoardPage({
             {/* Jobs Results Grid */}
             {loading && filteredJobs.length === 0 ? (
               <div className="rounded-xl bg-[#0F172A] border border-slate-800 p-12 text-center text-xs text-slate-400">
-                Loading open HSE jobs...
+                جاري تحميل وظائف HSE المتاحة...
               </div>
             ) : filteredJobs.length === 0 ? (
               <div className="rounded-xl bg-[#0F172A] border border-slate-800 p-12 text-center space-y-3">
                 <div className="text-sm font-bold text-white">
                   {jobs.length === 0
-                    ? 'No open HSE jobs are listed right now'
-                    : 'No HSE jobs match current filters'}
+                    ? 'لا توجد وظائف HSE متاحة حالياً'
+                    : 'لا توجد وظائف HSE مطابقة للفلاتر الحالية'}
                 </div>
                 {jobs.length === 0 ? (
                   <p className="text-xs text-slate-400 max-w-md mx-auto">
-                    Check back soon — new verified HSE opportunities will appear here as they are published.
+                    تحقق قريباً — ستظهر فرص HSE الموثقة الجديدة هنا فور نشرها.
                   </p>
                 ) : (
                   <button
@@ -1247,7 +1276,7 @@ export default function HseJobBoardPage({
                     onClick={resetAllFilters}
                     className="px-4 py-2 rounded-lg bg-[#0B5D4B] text-xs font-bold text-white cursor-pointer"
                   >
-                    Show All Classified HSE Jobs
+                    عرض جميع وظائف HSE المصنفة
                   </button>
                 )}
               </div>
@@ -1276,56 +1305,58 @@ export default function HseJobBoardPage({
                               <span className="text-slate-300">{job.source}</span>
                               <span className="text-slate-600">·</span>
                               <span className="text-sky-300 font-semibold">
-                                {job.sourceType || 'Global API'}
+                                {translateSourceTypeAr(job.sourceType || 'Global API')}
                               </span>
                               {job.isLegacy && (
                                 <>
                                   <span className="text-slate-600">·</span>
                                   <span data-testid="job-legacy-label" className="text-slate-400">
-                                    Legacy
+                                    أرشيفي
                                   </span>
                                 </>
                               )}
                             </div>
-                            <h2 className="text-base font-extrabold text-white">{job.title}</h2>
+                            <h2 dir="auto" className="text-base font-extrabold text-white">{job.title}</h2>
                             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400">
                               <span className="inline-flex items-center gap-1">
                                 <Globe className="w-3.5 h-3.5 text-emerald-400" />
-                                {job.city ? `${job.city}, ${job.country}` : job.country}
+                                {job.city
+                                  ? `${job.city}، ${translateCountryAr(job.country)}`
+                                  : translateCountryAr(job.country)}
                               </span>
-                              <span>· {job.workMode}</span>
-                              <span>· {job.experienceYears}+ yrs</span>
+                              <span>· {translateWorkModeAr(job.workMode)}</span>
+                              <span>· {job.experienceYears}+ سنوات</span>
                               {job.salary && (
                                 <span className="text-emerald-300 font-semibold">
-                                  · {job.salary}
+                                  · {translateSalaryAr(job.salary)}
                                 </span>
                               )}
                             </div>
                           </div>
 
-                          <div className="text-right shrink-0">
+                          <div className="text-left shrink-0">
                             <span
                               data-testid="job-match-score"
                               className={`inline-block px-2.5 py-1 rounded border text-xs font-mono font-extrabold tabular-nums ${bandTone}`}
                             >
-                              {match.matchScore}% Match
+                              تطابق {match.matchScore}%
                             </span>
                             <div className="text-[10px] font-bold text-slate-300 mt-1">
-                              {match.classification}
+                              {translateMatchClassificationAr(match.classification)}
                             </div>
                           </div>
                         </div>
 
-                        <p className="text-xs text-slate-300 leading-relaxed line-clamp-2">
+                        <p dir="auto" className="text-xs text-slate-300 leading-relaxed line-clamp-2">
                           {job.description}
                         </p>
 
                         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300 pt-1">
                           <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-300">
                             <Award className="w-3.5 h-3.5" />
-                            {job.requiredMembershipLevel}
+                            {translateMembershipLevelAr(job.requiredMembershipLevel)}
                           </span>
-                          <span className="inline-flex items-center gap-1 text-slate-400 font-mono">
+                          <span dir="ltr" className="inline-flex items-center gap-1 text-slate-400 font-mono">
                             <Calendar className="w-3 h-3" />
                             {job.postingDate}
                           </span>
@@ -1339,7 +1370,7 @@ export default function HseJobBoardPage({
                                 key={skKey}
                                 className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-[10px] text-slate-300"
                               >
-                                {meta?.name || skKey}
+                                {meta?.arabicName || meta?.name || skKey}
                               </span>
                             );
                           })}
@@ -1352,8 +1383,8 @@ export default function HseJobBoardPage({
                           onClick={() => onNavigate(`/job/${encodeURIComponent(job.jobId)}`)}
                           className="text-xs font-bold text-emerald-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
                         >
-                          <span>Inspect Match &amp; Gap Analysis</span>
-                          <ArrowUpRight className="w-3.5 h-3.5" />
+                          <span>عرض التحليل وفجوة المهارات</span>
+                          <ArrowUpLeft className="w-3.5 h-3.5" />
                         </button>
 
                         <button
@@ -1363,7 +1394,7 @@ export default function HseJobBoardPage({
                           className="px-3.5 py-1.5 rounded-lg bg-[#0B5D4B] hover:bg-[#094d3e] text-xs font-bold text-white inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           <Briefcase className="w-3.5 h-3.5" />
-                          <span>View &amp; Apply Externally</span>
+                          <span>عرض والتقديم خارجياً</span>
                         </button>
                       </div>
                     </article>

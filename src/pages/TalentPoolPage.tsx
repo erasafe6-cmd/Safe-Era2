@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowLeft,
-  ArrowUpRight,
+  ArrowRight,
+  ArrowUpLeft,
   Award,
   Briefcase,
   Building2,
@@ -21,6 +21,12 @@ import {
   STICKER_CATALOG,
 } from '../services/stickerAssetService';
 import { AccountHeaderNav, type AccountNavItem } from '../components/AccountHeaderNav';
+import {
+  translateCountryAr,
+  translateIndustryAr,
+  translateMembershipLevelAr,
+  translateRecognitionLevelAr,
+} from '../utils/careerArabicLabels';
 import type {
   CareerProfileRecord,
   EmployerProfile,
@@ -308,7 +314,7 @@ export default function TalentPoolPage({ user, onNavigate }: TalentPoolPageProps
   const talentNavItems: AccountNavItem[] = [
     {
       id: 'talent',
-      label: 'Talent Pool',
+      label: 'دليل الكفاءات',
       onClick: () => onNavigate('/talent'),
       active: true,
       pin: true,
@@ -317,7 +323,7 @@ export default function TalentPoolPage({ user, onNavigate }: TalentPoolPageProps
     },
     {
       id: 'jobs',
-      label: 'HSE Jobs',
+      label: 'وظائف السلامة',
       onClick: () => onNavigate('/jobs'),
       icon: <Briefcase className="w-3.5 h-3.5 text-sky-400 shrink-0" />,
       className:
@@ -325,7 +331,7 @@ export default function TalentPoolPage({ user, onNavigate }: TalentPoolPageProps
     },
     {
       id: 'employer',
-      label: 'Employer Portal',
+      label: 'بوابة أصحاب الأعمال',
       onClick: () => onNavigate('/employer'),
       pin: true,
       icon: <Building2 className="w-3.5 h-3.5 shrink-0" />,
@@ -334,10 +340,10 @@ export default function TalentPoolPage({ user, onNavigate }: TalentPoolPageProps
     },
     {
       id: 'career-profile',
-      label: 'My Career Profile',
+      label: 'ملفي المهني',
       onClick: () => onNavigate('/career-profile'),
       pin: 'end',
-      icon: <ArrowLeft className="w-3.5 h-3.5 shrink-0" />,
+      icon: <ArrowRight className="w-3.5 h-3.5 shrink-0" />,
       className:
         'px-3 py-2 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-slate-200 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0',
     },
@@ -345,15 +351,16 @@ export default function TalentPoolPage({ user, onNavigate }: TalentPoolPageProps
 
   return (
     <div
-      dir="ltr"
-      className="min-h-screen bg-[#0B1120] text-slate-100 flex flex-col font-['Plus_Jakarta_Sans',sans-serif]"
+      lang="ar"
+      dir="rtl"
+      className="min-h-screen bg-[#0B1120] text-slate-100 flex flex-col"
     >
       <header className="sticky top-0 z-40 bg-[#0F172A]/95 backdrop-blur border-b border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => onNavigate('/')}
-            className="flex items-center gap-3 text-left cursor-pointer min-w-0 shrink md:shrink-0"
+            className="flex items-center gap-3 text-right cursor-pointer min-w-0 shrink md:shrink-0"
           >
             <img
               src="/assets/aistudio/logo_b3db4c48.png"
@@ -362,18 +369,18 @@ export default function TalentPoolPage({ user, onNavigate }: TalentPoolPageProps
             />
             <div className="min-w-0">
               <div className="text-sm font-extrabold text-white leading-tight truncate">
-                Verified HSE Talent Pool
+                دليل كفاءات HSE الموثقين
               </div>
               <div className="text-[11px] text-slate-400 leading-tight hidden sm:block truncate">
-                Privacy-Protected Directory of Safe Era Accredited Members
+                دليل محمي الخصوصية لأعضاء Safe Era المعتمدين
               </div>
             </div>
           </button>
 
           <AccountHeaderNav
             items={talentNavItems}
-            dir="ltr"
-            ariaLabel="Talent Pool Navigation"
+            dir="rtl"
+            ariaLabel="التنقل في دليل الكفاءات"
           />
         </div>
       </header>
@@ -384,15 +391,15 @@ export default function TalentPoolPage({ user, onNavigate }: TalentPoolPageProps
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-lg sm:text-xl font-extrabold text-white">
-                Search Verified Safe Era HSE Professionals
+                ابحث عن متخصصي HSE الموثقين من Safe Era
               </h1>
               <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-300">
                 <ShieldCheck className="w-4 h-4" />
-                <span>Verified By Safe Era</span>
+                <span>موثق من Safe Era</span>
               </span>
             </div>
             <p className="text-xs text-slate-400">
-              Only members opting into public or verified-employer discovery appear below. Emails and phone numbers are never exposed.
+              يظهر أدناه فقط الأعضاء الذين فعّلوا الاكتشاف العام أو لأصحاب الأعمال الموثقين. لا تُكشف عناوين البريد الإلكتروني أو أرقام الهواتف أبداً.
             </p>
           </div>
 
@@ -400,8 +407,8 @@ export default function TalentPoolPage({ user, onNavigate }: TalentPoolPageProps
             <Lock className="w-4 h-4 shrink-0" />
             <span>
               {employerRecord?.verificationStatus === 'verified'
-                ? `Verified Employer Access: ${employerRecord.companyName}`
-                : 'Privacy Shield Active · Contact via Employer Request Only'}
+                ? `وصول صاحب عمل موثق: ${employerRecord.companyName}`
+                : 'درع الخصوصية نشط · التواصل عبر طلب أصحاب الأعمال فقط'}
             </span>
           </div>
         </section>
@@ -415,88 +422,89 @@ export default function TalentPoolPage({ user, onNavigate }: TalentPoolPageProps
           <div className="flex items-center justify-between gap-2">
             <div className="text-xs font-extrabold text-white flex items-center gap-1.5">
               <Filter className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Filter Verified Talent</span>
+              <span>تصفية الكفاءات الموثقة</span>
             </div>
             <span className="text-xs font-mono text-slate-400 tabular-nums">
-              Showing {filteredProfiles.length} of {mergedProfiles.length} profiles
+              عرض {filteredProfiles.length} من {mergedProfiles.length} ملف
             </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <div className="relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+              <Search className="w-4 h-4 text-slate-400 absolute right-3 top-2.5" />
               <input
                 type="text"
-                aria-label="Search talent by name, role or skill"
+                dir="auto"
+                aria-label="ابحث في الكفاءات حسب الاسم أو الدور أو المهارة"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Search role, member name, skill..."
-                className="w-full pl-9 pr-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                placeholder="ابحث بالمسمى الوظيفي، اسم العضو، المهارة..."
+                className="w-full pr-9 pl-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
               />
             </div>
 
             <select
-              aria-label="Filter by Country"
+              aria-label="تصفية حسب الدولة"
               value={countryFilter}
               onChange={(e) => setCountryFilter(e.target.value)}
               className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500"
             >
-              <option value="all">All Countries</option>
+              <option value="all">جميع الدول</option>
               {availableCountries.map((c) => (
                 <option key={c} value={c}>
-                  {c}
+                  {translateCountryAr(c)}
                 </option>
               ))}
             </select>
 
             <select
-              aria-label="Filter by Industry"
+              aria-label="تصفية حسب القطاع"
               value={industryFilter}
               onChange={(e) => setIndustryFilter(e.target.value)}
               className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500"
             >
-              <option value="all">All Industries</option>
+              <option value="all">جميع القطاعات</option>
               {availableIndustries.map((ind) => (
                 <option key={ind} value={ind}>
-                  {ind}
+                  {translateIndustryAr(ind)}
                 </option>
               ))}
             </select>
 
             <select
-              aria-label="Filter by Membership Level"
+              aria-label="تصفية حسب مستوى العضوية"
               value={membershipFilter}
               onChange={(e) => setMembershipFilter(e.target.value as 'all' | MemberLevelTitle)}
               className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500"
             >
-              <option value="all">All Membership Levels</option>
-              <option value="Safety Learner">Safety Learner</option>
-              <option value="Certified Professional">Certified Professional</option>
-              <option value="Safety Expert">Safety Expert</option>
+              <option value="all">جميع مستويات العضوية</option>
+              <option value="Safety Learner">متعلم سلامة</option>
+              <option value="Certified Professional">محترف معتمد</option>
+              <option value="Safety Expert">خبير سلامة</option>
             </select>
 
             <select
-              aria-label="Filter by Recognition Level"
+              aria-label="تصفية حسب مستوى التقدير"
               value={recognitionFilter}
               onChange={(e) => setRecognitionFilter(e.target.value)}
               className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500"
             >
-              <option value="all">All Recognition Tiers</option>
-              <option value="Tier I">Tier I — Foundational</option>
-              <option value="Tier II">Tier II — Professional</option>
-              <option value="Tier III">Tier III — Expert</option>
+              <option value="all">جميع مستويات التقدير</option>
+              <option value="Tier I">المستوى الأول — تأسيسي</option>
+              <option value="Tier II">المستوى الثاني — احترافي</option>
+              <option value="Tier III">المستوى الثالث — خبير</option>
             </select>
 
             <select
-              aria-label="Filter by Safety Sticker"
+              aria-label="تصفية حسب ملصق السلامة"
               value={stickerFilter}
               onChange={(e) => setStickerFilter(e.target.value)}
               className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500"
             >
-              <option value="all">All Safety Stickers</option>
+              <option value="all">جميع ملصقات السلامة</option>
               {STICKER_CATALOG.map((stk) => (
                 <option key={stk.key} value={stk.key}>
-                  {stk.name} ({stk.code})
+                  {stk.arabicName || stk.name} ({stk.code})
                 </option>
               ))}
             </select>
@@ -510,7 +518,7 @@ export default function TalentPoolPage({ user, onNavigate }: TalentPoolPageProps
                 onChange={(e) => setOpenToWorkOnly(e.target.checked)}
                 className="accent-emerald-500"
               />
-              <span>Open To Work Only</span>
+              <span>المتاحون للعمل فقط</span>
             </label>
 
             <button
@@ -526,7 +534,7 @@ export default function TalentPoolPage({ user, onNavigate }: TalentPoolPageProps
               }}
               className="text-xs font-semibold text-emerald-400 hover:underline cursor-pointer"
             >
-              Reset Filters
+              إعادة ضبط الفلاتر
             </button>
           </div>
         </section>
@@ -535,20 +543,20 @@ export default function TalentPoolPage({ user, onNavigate }: TalentPoolPageProps
         {/* Talent Directory Cards */}
         {loading && mergedProfiles.length === 0 ? (
           <div className="rounded-xl bg-[#0F172A] border border-slate-800 p-12 text-center text-xs text-slate-400">
-            Loading verified Safe Era talent profiles...
+            جاري تحميل ملفات الكفاءات الموثقة من Safe Era...
           </div>
         ) : filteredProfiles.length === 0 ? (
           <div className="rounded-xl bg-[#0F172A] border border-slate-800 p-12 text-center space-y-2">
             <Users className="w-8 h-8 text-slate-500 mx-auto" />
             <div className="text-sm font-bold text-white">
               {mergedProfiles.length === 0
-                ? 'No public talent profiles available yet'
-                : 'No matching talent profiles found'}
+                ? 'لا توجد ملفات كفاءات عامة متاحة بعد'
+                : 'لم يتم العثور على ملفات كفاءات مطابقة'}
             </div>
             <p className="text-xs text-slate-400">
               {mergedProfiles.length === 0
-                ? 'Check back soon as verified HSE professionals publish their profiles.'
-                : 'Try clearing or adjusting your filters to see more public profiles.'}
+                ? 'تحقق قريباً فور قيام متخصصي HSE الموثقين بنشر ملفاتهم.'
+                : 'جرّب مسح الفلاتر أو تعديلها لعرض المزيد من الملفات العامة.'}
             </p>
           </div>
         ) : (
@@ -568,16 +576,16 @@ export default function TalentPoolPage({ user, onNavigate }: TalentPoolPageProps
                           {profile.memberName}
                         </h2>
                         <div className="text-xs font-semibold text-slate-300 mt-0.5">
-                          {profile.jobTitle || profile.targetRole || 'HSE Professional'}
+                          {profile.jobTitle || profile.targetRole || 'متخصص HSE'}
                         </div>
-                        <div className="text-[11px] font-mono text-slate-400 mt-0.5">
+                        <div dir="ltr" className="text-[11px] font-mono text-slate-400 mt-0.5 inline-block">
                           {profile.memberId}
                         </div>
                       </div>
 
-                      <div className="text-right shrink-0">
-                        <div className="text-[10px] text-slate-400">Career Score</div>
-                        <div className="text-lg font-extrabold font-mono text-emerald-400 tabular-nums">
+                      <div className="text-left shrink-0">
+                        <div className="text-[10px] text-slate-400">النقاط المهنية</div>
+                        <div dir="ltr" className="text-lg font-extrabold font-mono text-emerald-400 tabular-nums">
                           {profile.careerReadinessScore}/100
                         </div>
                       </div>
@@ -586,7 +594,7 @@ export default function TalentPoolPage({ user, onNavigate }: TalentPoolPageProps
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-[11px] font-bold text-amber-300 inline-flex items-center gap-1">
                         <Award className="w-3 h-3" />
-                        <span>{profile.membershipLevel}</span>
+                        <span>{translateMembershipLevelAr(profile.membershipLevel)}</span>
                       </span>
                       <span
                         className={`px-2 py-0.5 rounded border text-[11px] font-bold ${
@@ -595,13 +603,13 @@ export default function TalentPoolPage({ user, onNavigate }: TalentPoolPageProps
                             : 'bg-slate-800 border-slate-700 text-slate-400'
                         }`}
                       >
-                        {profile.openToWork ? 'Open To Work' : 'Not Seeking'}
+                        {profile.openToWork ? 'متاح للعمل' : 'غير باحث عن عمل'}
                       </span>
                     </div>
 
                     <div className="text-xs text-slate-300 flex items-center gap-1.5">
                       <HardHat className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                      <span>{profile.recognitionLevel}</span>
+                      <span>{translateRecognitionLevelAr(profile.recognitionLevel)}</span>
                     </div>
 
                     {(profile.preferredCountries?.length || profile.country) && (
@@ -609,8 +617,8 @@ export default function TalentPoolPage({ user, onNavigate }: TalentPoolPageProps
                         <Globe className="w-3.5 h-3.5 text-sky-400 shrink-0" />
                         <span className="truncate">
                           {profile.preferredCountries?.length
-                            ? profile.preferredCountries.join(', ')
-                            : profile.country}
+                            ? profile.preferredCountries.map((c) => translateCountryAr(c)).join('، ')
+                            : translateCountryAr(profile.country)}
                         </span>
                       </div>
                     )}
@@ -624,12 +632,12 @@ export default function TalentPoolPage({ user, onNavigate }: TalentPoolPageProps
                             key={stkKey}
                             className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-[10px] font-semibold text-slate-200"
                           >
-                            {meta?.name || stkKey}
+                            {meta?.arabicName || meta?.name || stkKey}
                           </span>
                         );
                       })}
                       {stickers.length > 5 && (
-                        <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-[10px] font-mono text-amber-300">
+                        <span dir="ltr" className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-[10px] font-mono text-amber-300">
                           +{stickers.length - 5}
                         </span>
                       )}
@@ -639,15 +647,15 @@ export default function TalentPoolPage({ user, onNavigate }: TalentPoolPageProps
                   <div className="pt-3 border-t border-slate-800 flex items-center justify-between gap-2">
                     <span className="text-[10px] font-semibold text-emerald-300 inline-flex items-center gap-1">
                       <ShieldCheck className="w-3.5 h-3.5" />
-                      <span>Verified By Safe Era</span>
+                      <span>موثق من Safe Era</span>
                     </span>
                     <button
                       type="button"
                       onClick={() => onNavigate(`/profile/${encodeURIComponent(profile.memberId)}`)}
                       className="px-3 py-1.5 rounded-lg bg-[#0B5D4B] hover:bg-[#094d3e] text-[11px] font-bold text-white inline-flex items-center gap-1 cursor-pointer"
                     >
-                      <span>View Credentials</span>
-                      <ArrowUpRight className="w-3.5 h-3.5" />
+                      <span>عرض الاعتمادات</span>
+                      <ArrowUpLeft className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </article>

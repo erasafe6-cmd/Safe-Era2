@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowLeft,
-  ArrowUpRight,
+  ArrowRight,
+  ArrowUpLeft,
   Award,
   BookOpen,
   Briefcase,
@@ -58,6 +58,20 @@ import {
   saveMemberCareerPreferencesToFirebase,
   syncCareerProfileRecordToFirebase,
 } from '../utils/memberDirectory';
+import {
+  translateCareerReadinessAr,
+  translateCareerReadinessSummaryAr,
+  translateCatalogCategoryAr,
+  translateChecklistItemAr,
+  translateCountryAr,
+  translateImprovementActionAr,
+  translateMembershipDescAr,
+  translateMembershipLevelAr,
+  translateRecognitionLevelAr,
+  translateResumeCategoryAr,
+  translateScoreBandAr,
+  translateStickerCategoryAr,
+} from '../utils/careerArabicLabels';
 
 interface CareerProfilePageProps {
   memberId?: string;
@@ -580,11 +594,11 @@ export default function CareerProfilePage({
   );
 
   const fullName =
-    userProfile?.englishName ||
-    memberRecord?.memberName ||
     userProfile?.displayName ||
+    memberRecord?.memberName ||
+    userProfile?.englishName ||
     user?.displayName ||
-    'Safe Era Member';
+    'عضو Safe Era';
 
   const profilePhoto = (() => {
     let localPhoto: string | null = null;
@@ -748,7 +762,7 @@ export default function CareerProfilePage({
     if (!user || !cleanMemberId) {
       setSaveNotice({
         type: 'success',
-        text: 'Career preferences & privacy settings saved locally. Sign in with your verified account to sync permanently.',
+        text: 'تم حفظ التفضيلات المهنية وإعدادات الخصوصية محلياً. سجّل الدخول بحسابك الموثق للمزامنة الدائمة.',
       });
       return;
     }
@@ -800,12 +814,12 @@ export default function CareerProfilePage({
       prefsDirtyRef.current = false;
       setSaveNotice({
         type: 'success',
-        text: `Synced to members/${cleanMemberId} and privacy-protected careerProfiles/${cleanMemberId}.`,
+        text: `تمت المزامنة بنجاح مع سجل العضوية المحمي (${cleanMemberId}).`,
       });
     } catch (err) {
       setSaveNotice({
         type: 'error',
-        text: err instanceof Error ? err.message : 'Unable to save career preferences right now.',
+        text: err instanceof Error ? err.message : 'تعذر حفظ التفضيلات المهنية حالياً.',
       });
     } finally {
       setSavingPrefs(false);
@@ -826,7 +840,7 @@ export default function CareerProfilePage({
     } catch (err) {
       setSaveNotice({
         type: 'error',
-        text: err instanceof Error ? err.message : 'Unable to update contact request.',
+        text: err instanceof Error ? err.message : 'تعذر تحديث طلب التواصل.',
       });
     } finally {
       setRespondingReqId(null);
@@ -863,7 +877,7 @@ export default function CareerProfilePage({
   const careerProfileNavItems: AccountNavItem[] = [
     {
       id: 'career-profile',
-      label: 'Career Profile',
+      label: 'الملف المهني',
       onClick: () => onNavigate('/career-profile'),
       active: true,
       pin: true,
@@ -872,7 +886,7 @@ export default function CareerProfilePage({
     },
     {
       id: 'careers',
-      label: 'Career Hub',
+      label: 'المركز المهني',
       onClick: () => onNavigate('/careers'),
       icon: <Target className="w-3.5 h-3.5 text-emerald-400 shrink-0" />,
       className:
@@ -880,7 +894,7 @@ export default function CareerProfilePage({
     },
     {
       id: 'jobs',
-      label: 'HSE Jobs',
+      label: 'وظائف السلامة',
       onClick: () => onNavigate('/jobs'),
       icon: <Briefcase className="w-3.5 h-3.5 text-sky-400 shrink-0" />,
       className:
@@ -888,7 +902,7 @@ export default function CareerProfilePage({
     },
     {
       id: 'talent',
-      label: 'Talent Pool',
+      label: 'دليل الكفاءات',
       onClick: () => onNavigate('/talent'),
       icon: <Users className="w-3.5 h-3.5 text-amber-400 shrink-0" />,
       className:
@@ -896,7 +910,7 @@ export default function CareerProfilePage({
     },
     {
       id: 'cv-builder',
-      label: 'Open CV Builder',
+      label: 'فتح منشئ السيرة الذاتية',
       onClick: () => onNavigate('/dashboard/cv-builder'),
       pin: true,
       icon: <FileText className="w-3.5 h-3.5 shrink-0" />,
@@ -905,10 +919,10 @@ export default function CareerProfilePage({
     },
     {
       id: 'dashboard',
-      label: 'Dashboard',
+      label: 'لوحة العضو',
       onClick: () => onNavigate('/dashboard'),
       pin: 'end',
-      icon: <ArrowLeft className="w-3.5 h-3.5 shrink-0" />,
+      icon: <ArrowRight className="w-3.5 h-3.5 shrink-0" />,
       className:
         'px-3 py-2 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-slate-200 flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors',
     },
@@ -916,8 +930,9 @@ export default function CareerProfilePage({
 
   return (
     <div
-      dir="ltr"
-      className="min-h-screen bg-[#0B1120] text-slate-100 flex flex-col font-['Plus_Jakarta_Sans',sans-serif]"
+      lang="ar"
+      dir="rtl"
+      className="min-h-screen bg-[#0B1120] text-slate-100 flex flex-col"
     >
       {/* Top Workspace Header */}
       <header className="sticky top-0 z-40 bg-[#0F172A]/95 backdrop-blur border-b border-slate-800">
@@ -925,7 +940,7 @@ export default function CareerProfilePage({
           <button
             type="button"
             onClick={() => onNavigate('/dashboard')}
-            className="flex items-center gap-3 text-left cursor-pointer min-w-0 shrink md:shrink-0"
+            className="flex items-center gap-3 text-right cursor-pointer min-w-0 shrink md:shrink-0"
           >
             <img
               src="/assets/aistudio/logo_b3db4c48.png"
@@ -934,18 +949,18 @@ export default function CareerProfilePage({
             />
             <div className="min-w-0">
               <div className="text-sm font-extrabold text-white leading-tight truncate">
-                Career Profile &amp; Resume Score
+                الملف المهني ونقاط السيرة الذاتية
               </div>
               <div className="text-[11px] text-slate-400 leading-tight hidden sm:block truncate">
-                Career Readiness Center · HSE Profile &amp; Credentials
+                مركز الجاهزية المهنية · ملف HSE والاعتمادات الموثقة
               </div>
             </div>
           </button>
 
           <AccountHeaderNav
             items={careerProfileNavItems}
-            dir="ltr"
-            ariaLabel="Career Profile Navigation"
+            dir="rtl"
+            ariaLabel="التنقل في الملف المهني"
           />
         </div>
       </header>
@@ -975,23 +990,26 @@ export default function CareerProfilePage({
                 {isMemberVerified && (
                   <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-300">
                     <ShieldCheck className="w-3.5 h-3.5" />
-                    <span>Verified By Safe Era</span>
+                    <span>موثق من Safe Era</span>
                   </span>
                 )}
               </div>
 
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-400">
                 <span className="font-semibold text-slate-200">
-                  {cvJobTitle || 'Target Role Not Set'}
+                  {cvJobTitle || 'لم يُحدد المسمى الوظيفي المستهدف'}
                 </span>
                 <span aria-hidden="true">·</span>
-                <span className="font-mono tabular-nums">
-                  Member ID: {previewFallbackMemberId || '—'}
+                <span className="inline-flex items-center gap-1">
+                  <span>رقم العضوية:</span>
+                  <span dir="ltr" className="font-mono tabular-nums text-slate-200">
+                    {previewFallbackMemberId || '—'}
+                  </span>
                 </span>
                 {cvCountry && (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span>{cvCountry}</span>
+                    <span>{translateCountryAr(cvCountry)}</span>
                   </>
                 )}
               </div>
@@ -1012,10 +1030,10 @@ export default function CareerProfilePage({
               <Briefcase className="w-3.5 h-3.5" />
               <span>
                 {!hasProfileData && !hasOpenToWorkSetting
-                  ? 'Open to Work: —'
+                  ? 'متاح للعمل: —'
                   : openToWork
-                    ? 'Open to Work: Active'
-                    : 'Open to Work: Off'}
+                    ? 'متاح للعمل: نشط'
+                    : 'متاح للعمل: متوقف'}
               </span>
             </div>
 
@@ -1024,8 +1042,8 @@ export default function CareerProfilePage({
               onClick={() => onNavigate('/dashboard/cv-builder')}
               className="px-3.5 py-2 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-slate-200 flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
-              <span>Update CV Data</span>
-              <ArrowUpRight className="w-3.5 h-3.5" />
+              <span>تحديث بيانات السيرة الذاتية</span>
+              <ArrowUpLeft className="w-3.5 h-3.5" />
             </button>
           </div>
         </section>
@@ -1033,7 +1051,7 @@ export default function CareerProfilePage({
         {loadingRecord && !memberRecord && (
           <div className="rounded-xl border border-slate-800 bg-[#0F172A] p-4 flex items-center gap-2.5 text-xs text-slate-300">
             <RefreshCw className="w-4 h-4 animate-spin text-emerald-400" />
-            <span>Loading member credentials, stickers, and CV Builder profile...</span>
+            <span>جاري تحميل اعتمادات العضو والملصقات وملف منشئ السيرة الذاتية...</span>
           </div>
         )}
 
@@ -1045,10 +1063,10 @@ export default function CareerProfilePage({
             className="rounded-xl bg-[#0F172A] border border-slate-800 p-5 flex flex-col justify-between gap-3"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-slate-400">Resume Score</span>
+              <span className="text-xs font-bold text-slate-400">نقاط السيرة الذاتية</span>
               <TrendingUp className="w-4 h-4 text-emerald-400 shrink-0" />
             </div>
-            <div className="flex items-baseline gap-2">
+            <div dir="ltr" className="inline-flex items-baseline gap-2 w-fit">
               <span className={`text-3xl font-extrabold font-mono tabular-nums ${hasProfileData ? 'text-white' : 'text-slate-400'}`}>
                 {hasProfileData ? readiness.resumeScore : '—'}
               </span>
@@ -1064,7 +1082,7 @@ export default function CareerProfilePage({
                 />
               </div>
               <div className="text-[11px] font-semibold text-slate-300">
-                {hasProfileData ? readiness.scoreBandLabel : 'Sign in to calculate your resume score'}
+                {hasProfileData ? translateScoreBandAr(readiness.scoreBandLabel) : 'سجّل الدخول لحساب نقاط السيرة الذاتية'}
               </div>
             </div>
           </div>
@@ -1075,16 +1093,16 @@ export default function CareerProfilePage({
             className="rounded-xl bg-[#0F172A] border border-slate-800 p-5 flex flex-col justify-between gap-3"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-slate-400">Membership Level</span>
+              <span className="text-xs font-bold text-slate-400">مستوى العضوية</span>
               <Award className="w-4 h-4 text-amber-400 shrink-0" />
             </div>
             <div className={`text-xl font-extrabold leading-snug ${hasProfileData ? 'text-white' : 'text-slate-400'}`}>
-              {hasProfileData ? readiness.membershipLevel : '—'}
+              {hasProfileData ? translateMembershipLevelAr(readiness.membershipLevel) : '—'}
             </div>
             <div className="text-[11px] text-slate-400">
               {hasProfileData
-                ? `${levelInfo.description} · ${verifiedCertCount} Verified Certificate${verifiedCertCount === 1 ? '' : 's'}`
-                : 'Sign in to view membership tier'}
+                ? `${translateMembershipDescAr(readiness.membershipLevel)} · ${verifiedCertCount} شهادة موثقة`
+                : 'سجّل الدخول لعرض مستوى العضوية'}
             </div>
           </div>
 
@@ -1094,18 +1112,18 @@ export default function CareerProfilePage({
             className="rounded-xl bg-[#0F172A] border border-slate-800 p-5 flex flex-col justify-between gap-3"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-slate-400">Recognition Level</span>
+              <span className="text-xs font-bold text-slate-400">مستوى التقدير المهني</span>
               <HardHat className="w-4 h-4 text-amber-300 shrink-0" />
             </div>
             <div className={`text-lg font-extrabold leading-snug tabular-nums ${hasProfileData ? 'text-amber-300' : 'text-slate-400'}`}>
-              {hasProfileData ? readiness.recognitionLevel : '—'}
+              {hasProfileData ? translateRecognitionLevelAr(readiness.recognitionLevel) : '—'}
             </div>
             <div className="text-[11px] text-slate-400 tabular-nums">
               {!hasProfileData
                 ? '—'
                 : readiness.nextMembershipLevel
-                  ? `${readiness.stickersToNextLevel} more sticker${readiness.stickersToNextLevel === 1 ? '' : 's'} to ${readiness.nextMembershipLevel.title}`
-                  : 'Maximum Safe Era Expert Tier Achieved'}
+                  ? `متبقٍ ${readiness.stickersToNextLevel} ملصق للوصول إلى ${translateMembershipLevelAr(readiness.nextMembershipLevel.title)}`
+                  : 'تم بلوغ أعلى مستوى خبير في Safe Era'}
             </div>
           </div>
 
@@ -1115,11 +1133,11 @@ export default function CareerProfilePage({
             className="rounded-xl bg-[#0F172A] border border-slate-800 p-5 flex flex-col justify-between gap-3"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-slate-400">Career Readiness Score</span>
+              <span className="text-xs font-bold text-slate-400">درجة الجاهزية المهنية</span>
               <Compass className="w-4 h-4 text-sky-400 shrink-0" />
             </div>
             <div className="flex items-baseline justify-between gap-2">
-              <div className="flex items-baseline gap-1.5">
+              <div dir="ltr" className="inline-flex items-baseline gap-1.5">
                 <span className={`text-3xl font-extrabold font-mono tabular-nums ${hasProfileData ? 'text-white' : 'text-slate-400'}`}>
                   {hasProfileData ? readiness.careerReadinessScore : '—'}
                 </span>
@@ -1132,7 +1150,7 @@ export default function CareerProfilePage({
                   className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-extrabold whitespace-nowrap ${readinessTone}`}
                 >
                   <CheckCircle2 className="w-3 h-3" />
-                  <span>{readiness.careerReadiness}</span>
+                  <span>{translateCareerReadinessAr(readiness.careerReadiness)}</span>
                 </span>
               )}
             </div>
@@ -1145,7 +1163,7 @@ export default function CareerProfilePage({
               </div>
               <div className="text-[11px] text-slate-400">
                 {hasProfileData
-                  ? `${readiness.earnedStickers.length}/${STICKER_CATALOG.length} stickers · ${verifiedCertCount} cert${verifiedCertCount === 1 ? '' : 's'}`
+                  ? `${readiness.earnedStickers.length}/${STICKER_CATALOG.length} ملصقات · ${verifiedCertCount} شهادات`
                   : '—'}
               </div>
             </div>
@@ -1154,21 +1172,21 @@ export default function CareerProfilePage({
 
         {/* Main 2-Column Workspace */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left Column: Resume Score Breakdown + Personalized Recommendations + Verified Certificates */}
+          {/* Primary Column: Resume Score Breakdown + Personalized Recommendations + Verified Certificates */}
           <div className="lg:col-span-7 space-y-6">
             {/* Resume Score Breakdown & Personalized Career Improvement Recommendations */}
             <div className="rounded-xl bg-[#0F172A] border border-slate-800 p-5 sm:p-6 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-base font-extrabold text-white">
-                    Resume Score Breakdown
+                    تفصيل نقاط السيرة الذاتية
                   </h2>
                   <p className="text-xs text-slate-400 mt-0.5">
-                    Calculated live from your CV Builder profile, verified certificates, and earned stickers.
+                    يُحتسب مباشرةً من بيانات منشئ السيرة الذاتية والشهادات الموثقة والملصقات المكتسبة.
                   </p>
                 </div>
                 <span className="text-xs font-mono font-bold tabular-nums text-emerald-300">
-                  {hasProfileData ? `${readiness.resumeScore} / 100 pts` : '—'}
+                  {hasProfileData ? `${readiness.resumeScore} / 100 نقطة` : '—'}
                 </span>
               </div>
 
@@ -1181,12 +1199,13 @@ export default function CareerProfilePage({
                       : cat.status === 'partial'
                         ? 'bg-amber-500'
                         : 'bg-slate-600';
+                  const catAr = translateResumeCategoryAr(cat.id, cat.detail);
 
                   return (
                     <div key={cat.id} className="space-y-1.5">
                       <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-bold text-slate-200">{cat.label}</span>
-                        <span className="font-mono font-bold tabular-nums text-slate-300">
+                        <span className="font-bold text-slate-200">{catAr.label}</span>
+                        <span dir="ltr" className="font-mono font-bold tabular-nums text-slate-300">
                           {cat.earned} / {cat.max}
                         </span>
                       </div>
@@ -1196,7 +1215,7 @@ export default function CareerProfilePage({
                           style={{ width: `${pct}%` }}
                         />
                       </div>
-                      <div className="text-[11px] text-slate-400">{cat.detail}</div>
+                      <div className="text-[11px] text-slate-400">{catAr.detail}</div>
                     </div>
                   );
                 })}
@@ -1209,53 +1228,65 @@ export default function CareerProfilePage({
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="text-xs font-extrabold text-white">
-                    ATS &amp; Career Improvement Checklist
+                    قائمة التحقق لتحسين ATS والمسار المهني
                   </div>
                   <span className="text-[11px] font-mono text-emerald-300 tabular-nums">
-                    {readiness.improvementChecklist.filter((i) => i.completed).length} /{' '}
-                    {readiness.improvementChecklist.length} completed
+                    مكتمل{' '}
+                    <span dir="ltr" className="inline-block">
+                      {readiness.improvementChecklist.filter((i) => i.completed).length} /{' '}
+                      {readiness.improvementChecklist.length}
+                    </span>
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {readiness.improvementChecklist.map((chk) => (
-                    <div
-                      key={chk.id}
-                      data-testid="checklist-item"
-                      className={`rounded-lg border px-3 py-2.5 flex items-start justify-between gap-2 ${
-                        chk.completed
-                          ? 'border-emerald-500/30 bg-emerald-500/5'
-                          : 'border-slate-800 bg-slate-900/60'
-                      }`}
-                    >
-                      <div className="flex items-start gap-2 min-w-0">
-                        <CheckCircle2
-                          className={`w-4 h-4 shrink-0 mt-0.5 ${
-                            chk.completed ? 'text-emerald-400' : 'text-slate-600'
-                          }`}
-                        />
-                        <div className="min-w-0">
-                          <div
-                            className={`text-xs font-semibold ${
-                              chk.completed ? 'text-slate-200' : 'text-white'
-                            }`}
-                          >
-                            {chk.label}
-                          </div>
-                          <div className="text-[10px] text-slate-400 mt-0.5 leading-snug">
-                            {chk.hint}
-                          </div>
-                        </div>
-                      </div>
-                      <span
-                        className={`text-[10px] font-mono font-bold whitespace-nowrap shrink-0 ${
-                          chk.completed ? 'text-emerald-300' : 'text-amber-300'
+                  {readiness.improvementChecklist.map((chk) => {
+                    const chkAr = translateChecklistItemAr(
+                      chk.id,
+                      chk.completed,
+                      chk.label,
+                      chk.hint,
+                    );
+                    return (
+                      <div
+                        key={chk.id}
+                        data-testid="checklist-item"
+                        className={`rounded-lg border px-3 py-2.5 flex items-start justify-between gap-2 ${
+                          chk.completed
+                            ? 'border-emerald-500/30 bg-emerald-500/5'
+                            : 'border-slate-800 bg-slate-900/60'
                         }`}
                       >
-                        {chk.pointsEarned}/{chk.pointsMax}
-                      </span>
-                    </div>
-                  ))}
+                        <div className="flex items-start gap-2 min-w-0">
+                          <CheckCircle2
+                            className={`w-4 h-4 shrink-0 mt-0.5 ${
+                              chk.completed ? 'text-emerald-400' : 'text-slate-600'
+                            }`}
+                          />
+                          <div className="min-w-0">
+                            <div
+                              className={`text-xs font-semibold ${
+                                chk.completed ? 'text-slate-200' : 'text-white'
+                              }`}
+                            >
+                              {chkAr.label}
+                            </div>
+                            <div className="text-[10px] text-slate-400 mt-0.5 leading-snug">
+                              {chkAr.hint}
+                            </div>
+                          </div>
+                        </div>
+                        <span
+                          dir="ltr"
+                          className={`text-[10px] font-mono font-bold whitespace-nowrap shrink-0 ${
+                            chk.completed ? 'text-emerald-300' : 'text-amber-300'
+                          }`}
+                        >
+                          {chk.pointsEarned}/{chk.pointsMax}
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -1266,51 +1297,53 @@ export default function CareerProfilePage({
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="text-xs font-extrabold text-white">
-                    Personalized Career Improvement Recommendations
+                    توصيات مخصصة لتطوير المسار المهني
                   </div>
                   <span className="text-[11px] font-mono text-slate-400 tabular-nums">
-                    {readiness.improvementActions.length} action
-                    {readiness.improvementActions.length === 1 ? '' : 's'}
+                    {readiness.improvementActions.length} إجراءات
                   </span>
                 </div>
 
                 {readiness.improvementActions.length === 0 ? (
                   <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-semibold text-emerald-200">
-                    All CV Builder sections, Safe Era safety stickers, and career preferences are complete.
+                    جميع أقسام منشئ السيرة الذاتية وملصقات السلامة والتفضيلات المهنية مكتملة.
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    {readiness.improvementActions.map((action) => (
-                      <div
-                        key={action.id}
-                        data-testid="recommendation-item"
-                        className="rounded-lg border border-slate-800 bg-slate-900/70 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5"
-                      >
-                        <div className="space-y-0.5">
-                          <div className="text-xs font-semibold text-slate-200">
-                            {action.title}
-                          </div>
-                          <div className="text-[11px] font-mono font-bold text-emerald-400">
-                            Potential Gain: {action.impactLabel}
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (action.targetRoute.startsWith('#')) {
-                              document
-                                .getElementById(action.targetRoute.slice(1))
-                                ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                            } else {
-                              onNavigate(action.targetRoute);
-                            }
-                          }}
-                          className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-[#0B5D4B] text-[11px] font-bold text-slate-100 whitespace-nowrap shrink-0 cursor-pointer transition-colors self-start sm:self-center"
+                    {readiness.improvementActions.map((action) => {
+                      const actAr = translateImprovementActionAr(action);
+                      return (
+                        <div
+                          key={action.id}
+                          data-testid="recommendation-item"
+                          className="rounded-lg border border-slate-800 bg-slate-900/70 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5"
                         >
-                          {action.actionLabel}
-                        </button>
-                      </div>
-                    ))}
+                          <div className="space-y-0.5">
+                            <div className="text-xs font-semibold text-slate-200">
+                              {actAr.title}
+                            </div>
+                            <div className="text-[11px] font-bold text-emerald-400">
+                              الأثر المتوقع: {actAr.impactLabel}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (action.targetRoute.startsWith('#')) {
+                                document
+                                  .getElementById(action.targetRoute.slice(1))
+                                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                              } else {
+                                onNavigate(action.targetRoute);
+                              }
+                            }}
+                            className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-[#0B5D4B] text-[11px] font-bold text-slate-100 whitespace-nowrap shrink-0 cursor-pointer transition-colors self-start sm:self-center"
+                          >
+                            {actAr.actionLabel}
+                          </button>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -1325,17 +1358,17 @@ export default function CareerProfilePage({
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-base font-extrabold text-white">
-                      Verified Certificates
+                      الشهادات الموثقة
                     </h2>
                     {verifiedCertificates.length > 0 && (
                       <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-300">
                         <ShieldCheck className="w-3.5 h-3.5" />
-                        <span>Verified By Safe Era</span>
+                        <span>موثق من Safe Era</span>
                       </span>
                     )}
                   </div>
                   <p className="text-xs text-slate-400 mt-0.5">
-                    Platform-issued credentials verified automatically upon assessment completion.
+                    اعتمادات صادرة عن المنصة يتم توثيقها تلقائياً عند إتمام التقييم.
                   </p>
                 </div>
                 <button
@@ -1343,21 +1376,21 @@ export default function CareerProfilePage({
                   onClick={() => onNavigate('/dashboard/certificates')}
                   className="text-xs font-bold text-emerald-400 hover:underline cursor-pointer whitespace-nowrap"
                 >
-                  All Certificates ({verifiedCertCount})
+                  جميع الشهادات ({verifiedCertCount})
                 </button>
               </div>
 
               {verifiedCertificates.length === 0 ? (
                 <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                   <span className="text-xs text-slate-400">
-                    No verified certificates issued yet. Complete an accredited course assessment to earn your first certificate.
+                    لم تصدر شهادات موثقة بعد. أكمل تقييم دورة معتمدة للحصول على أول شهادة لك.
                   </span>
                   <button
                     type="button"
                     onClick={() => onNavigate('/#catalog')}
                     className="px-3 py-1.5 rounded-lg bg-[#0B5D4B] hover:bg-[#094d3e] text-[11px] font-bold text-white whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    Browse Courses
+                    تصفح الدورات
                   </button>
                 </div>
               ) : (
@@ -1373,21 +1406,26 @@ export default function CareerProfilePage({
                           {cert.courseName}
                         </div>
                         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-slate-400">
-                          <span className="font-mono text-emerald-300">{cert.certificateId}</span>
+                          <span dir="ltr" className="font-mono text-emerald-300">{cert.certificateId}</span>
                           <span aria-hidden="true">·</span>
-                          <span>Issued {cert.completionDate}</span>
+                          <span>
+                            تاريخ الإصدار:{' '}
+                            <span dir="ltr" className="inline-block">
+                              {cert.completionDate}
+                            </span>
+                          </span>
                           {cert.assessmentScore && (
                             <>
                               <span aria-hidden="true">·</span>
                               <span className="font-mono tabular-nums">
-                                Score {cert.assessmentScore}
+                                الدرجة {cert.assessmentScore}
                               </span>
                             </>
                           )}
                           {cert.certificateLevel && (
                             <>
                               <span aria-hidden="true">·</span>
-                              <span>{cert.certificateLevel}</span>
+                              <span>{translateMembershipLevelAr(cert.certificateLevel)}</span>
                             </>
                           )}
                         </div>
@@ -1398,8 +1436,8 @@ export default function CareerProfilePage({
                         onClick={() => onNavigate(`/certificate/${cert.certificateId}`)}
                         className="px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-800 hover:bg-[#0B5D4B] hover:border-[#0B5D4B] text-[11px] font-bold text-slate-100 flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors self-start sm:self-center"
                       >
-                        <span>Verify</span>
-                        <ArrowUpRight className="w-3.5 h-3.5" />
+                        <span>تحقق</span>
+                        <ArrowUpLeft className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   ))}
@@ -1412,10 +1450,10 @@ export default function CareerProfilePage({
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-base font-extrabold text-white">
-                    Synced CV &amp; Credential Summary
+                    ملخص السيرة الذاتية والاعتمادات المزامنة
                   </h2>
                   <p className="text-xs text-slate-400 mt-0.5">
-                    Platform-issued credentials are Verified By Safe Era; work history remains self-reported.
+                    الاعتمادات الصادرة عن المنصة موثقة من Safe Era؛ والخبرات العملية مدخلة ذاتياً.
                   </p>
                 </div>
                 <button
@@ -1423,25 +1461,25 @@ export default function CareerProfilePage({
                   onClick={() => onNavigate('/dashboard/cv-builder')}
                   className="px-3 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-xs font-bold text-emerald-300 cursor-pointer whitespace-nowrap"
                 >
-                  Edit CV Builder
+                  تعديل السيرة الذاتية
                 </button>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-3">
-                  <div className="text-[11px] text-slate-400">Work Roles</div>
+                  <div className="text-[11px] text-slate-400">الخبرات العملية</div>
                   <div className="text-lg font-extrabold font-mono tabular-nums text-white mt-0.5">
                     {cvExperience.length}
                   </div>
                 </div>
                 <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-3">
-                  <div className="text-[11px] text-slate-400">Education</div>
+                  <div className="text-[11px] text-slate-400">المؤهلات التعليمية</div>
                   <div className="text-lg font-extrabold font-mono tabular-nums text-white mt-0.5">
                     {cvEducation.length}
                   </div>
                 </div>
                 <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-3">
-                  <div className="text-[11px] text-slate-400">Skills Listed</div>
+                  <div className="text-[11px] text-slate-400">المهارات المدرجة</div>
                   <div className="text-lg font-extrabold font-mono tabular-nums text-white mt-0.5">
                     {(cvSkills.technical?.length || 0) +
                       (cvSkills.software?.length || 0) +
@@ -1449,7 +1487,7 @@ export default function CareerProfilePage({
                   </div>
                 </div>
                 <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-3">
-                  <div className="text-[11px] text-slate-400">Verified Certs</div>
+                  <div className="text-[11px] text-slate-400">الشهادات الموثقة</div>
                   <div className="text-lg font-extrabold font-mono tabular-nums text-emerald-300 mt-0.5">
                     {verifiedCertCount}
                   </div>
@@ -1457,12 +1495,12 @@ export default function CareerProfilePage({
               </div>
 
               <p className="text-xs text-slate-300 leading-relaxed">
-                {readiness.careerReadinessSummary}
+                {translateCareerReadinessSummaryAr(readiness.careerReadiness)}
               </p>
             </div>
           </div>
 
-          {/* Right Column: Open To Work + Preferred Countries + Helmet Progress + Verified Stickers */}
+          {/* Secondary Column: Open To Work + Preferred Countries + Helmet Progress + Verified Stickers */}
           <div className="lg:col-span-5 space-y-6">
             <div
               id="career-availability"
@@ -1470,21 +1508,21 @@ export default function CareerProfilePage({
             >
               <div>
                 <h2 className="text-base font-extrabold text-white">
-                  Career Targets &amp; Privacy Layer
+                  الأهداف المهنية وطبقة الخصوصية
                 </h2>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Configure Career Targets, Open To Work visibility, and strict personal data privacy.
+                  اضبط أهدافك المهنية، وحالة الإتاحة للعمل، وضوابط خصوصية البيانات الشخصية.
                 </p>
               </div>
 
               {/* Open To Work Toggle */}
               <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-4 flex items-center justify-between gap-4">
                 <div className="space-y-1">
-                  <div className="text-sm font-bold text-white">Open To Work Status</div>
+                  <div className="text-sm font-bold text-white">حالة الإتاحة للعمل</div>
                   <div className="text-xs text-slate-400">
                     {openToWork
-                      ? 'Active — Currently open to HSE career opportunities.'
-                      : 'Paused — Not actively seeking new HSE opportunities.'}
+                      ? 'نشط — متاح حالياً لفرص السلامة والصحة المهنية HSE.'
+                      : 'متوقف — غير باحث حالياً عن فرص HSE جديدة.'}
                   </div>
                 </div>
 
@@ -1500,7 +1538,7 @@ export default function CareerProfilePage({
                       : 'bg-slate-800 border-slate-700 text-slate-300'
                   }`}
                 >
-                  {openToWork ? 'Open To Work: ON' : 'Open To Work: OFF'}
+                  {openToWork ? 'متاح للعمل: مفعّل' : 'متاح للعمل: متوقف'}
                 </button>
               </div>
 
@@ -1509,7 +1547,7 @@ export default function CareerProfilePage({
                 <div className="space-y-1.5">
                   <label htmlFor="target-role-input" className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
                     <Target className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>Target Role</span>
+                    <span>المسمى الوظيفي المستهدف</span>
                   </label>
                   <input
                     id="target-role-input"
@@ -1521,13 +1559,13 @@ export default function CareerProfilePage({
                       setTargetRole(val);
                       persistLocalPreferences({ targetRole: val });
                     }}
-                    placeholder="e.g. Senior HSE Engineer"
+                    placeholder="مثال: مهندس HSE أول"
                     className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
                   />
                 </div>
                 <div className="space-y-1.5">
                   <label htmlFor="target-industry-select" className="text-xs font-bold text-slate-200">
-                    Target Industry
+                    القطاع المستهدف
                   </label>
                   <select
                     id="target-industry-select"
@@ -1540,12 +1578,12 @@ export default function CareerProfilePage({
                     }}
                     className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500"
                   >
-                    <option value="">Select target industry</option>
-                    <option value="Oil, Gas & Petrochemicals">Oil, Gas &amp; Petrochemicals</option>
-                    <option value="Mega Construction & EPC Infrastructure">Mega Construction &amp; EPC</option>
-                    <option value="Industrial Manufacturing & Logistics">Manufacturing &amp; Logistics</option>
-                    <option value="Energy & Utilities">Energy &amp; Utilities</option>
-                    <option value="Marine & Ports Operations">Marine &amp; Ports Operations</option>
+                    <option value="">اختر القطاع المستهدف</option>
+                    <option value="Oil, Gas & Petrochemicals">النفط والغاز والبتروكيماويات</option>
+                    <option value="Mega Construction & EPC Infrastructure">الإنشاءات الكبرى ومشاريع EPC</option>
+                    <option value="Industrial Manufacturing & Logistics">التصنيع الصناعي واللوجستيات</option>
+                    <option value="Energy & Utilities">الطاقة والمرافق</option>
+                    <option value="Marine & Ports Operations">العمليات البحرية والموانئ</option>
                   </select>
                 </div>
               </div>
@@ -1558,10 +1596,13 @@ export default function CareerProfilePage({
                     className="text-xs font-bold text-slate-200 flex items-center gap-1.5"
                   >
                     <Globe className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>Preferred Countries</span>
+                    <span>الدول المفضلة</span>
                   </label>
                   <span className="text-[11px] font-mono text-slate-400 tabular-nums">
-                    {preferredCountries.length} / 15 selected
+                    <span dir="ltr" className="inline-block">
+                      {preferredCountries.length} / 15
+                    </span>{' '}
+                    محددة
                   </span>
                 </div>
 
@@ -1577,8 +1618,8 @@ export default function CareerProfilePage({
                         addPreferredCountry(countryInput);
                       }
                     }}
-                    placeholder="Add country (e.g., Saudi Arabia, UAE)"
-                    className="flex-1 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                    placeholder="أضف دولة (مثل: المملكة العربية السعودية، الإمارات)"
+                    className="min-w-0 flex-1 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
                   />
                   <button
                     type="button"
@@ -1587,7 +1628,7 @@ export default function CareerProfilePage({
                     className="px-3.5 py-2 rounded-lg bg-[#0B5D4B] hover:bg-[#094d3e] text-xs font-bold text-white flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>Add</span>
+                    <span>إضافة</span>
                   </button>
                 </div>
 
@@ -1598,33 +1639,36 @@ export default function CareerProfilePage({
                 >
                   {preferredCountries.length === 0 ? (
                     <span className="text-xs text-slate-500">
-                      No preferred countries selected yet. Pick from regional HSE hubs below or type a country.
+                      لم يتم اختيار دول مفضلة بعد. اختر من مراكز HSE الإقليمية أدناه أو اكتب اسم الدولة.
                     </span>
                   ) : (
-                    preferredCountries.map((country) => (
-                      <span
-                        key={country}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-emerald-500/40 bg-emerald-500/10 text-xs font-semibold text-emerald-200"
-                      >
-                        <MapPin className="w-3 h-3 text-emerald-400" />
-                        <span>{country}</span>
-                        <button
-                          type="button"
-                          aria-label={`Remove ${country}`}
-                          onClick={() => removePreferredCountry(country)}
-                          className="text-slate-300 hover:text-white cursor-pointer"
+                    preferredCountries.map((country) => {
+                      const countryLabel = translateCountryAr(country);
+                      return (
+                        <span
+                          key={country}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-emerald-500/40 bg-emerald-500/10 text-xs font-semibold text-emerald-200"
                         >
-                          <X className="w-3 h-3" />
-                        </button>
-                      </span>
-                    ))
+                          <MapPin className="w-3 h-3 text-emerald-400" />
+                          <span>{countryLabel}</span>
+                          <button
+                            type="button"
+                            aria-label={`إزالة ${countryLabel}`}
+                            onClick={() => removePreferredCountry(country)}
+                            className="text-slate-300 hover:text-white cursor-pointer"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </span>
+                      );
+                    })
                   )}
                 </div>
 
                 {/* Quick-Select Regional HSE Markets */}
                 <div className="pt-1 space-y-1.5">
                   <div className="text-[11px] font-semibold text-slate-400">
-                    Quick Add HSE Markets:
+                    إضافة سريعة لأسواق HSE الإقليمية:
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {SUGGESTED_COUNTRIES.filter(
@@ -1636,7 +1680,7 @@ export default function CareerProfilePage({
                         onClick={() => addPreferredCountry(market)}
                         className="px-2.5 py-1 rounded-md border border-slate-700 bg-slate-900 hover:border-emerald-500/50 hover:text-emerald-300 text-[11px] font-semibold text-slate-300 cursor-pointer transition-colors"
                       >
-                        + {market}
+                        + {translateCountryAr(market)}
                       </button>
                     ))}
                   </div>
@@ -1651,10 +1695,10 @@ export default function CareerProfilePage({
                 <div className="flex items-center justify-between gap-2">
                   <div className="text-xs font-extrabold text-white flex items-center gap-1.5">
                     <Lock className="w-3.5 h-3.5 text-amber-400" />
-                    <span>Career Privacy Layer (careerProfiles)</span>
+                    <span>طبقة الخصوصية المهنية</span>
                   </div>
                   <span className="text-[10px] font-semibold text-emerald-300">
-                    Email &amp; Phone Never Exposed
+                    لا يتم كشف البريد أو الهاتف أبداً
                   </span>
                 </div>
 
@@ -1663,18 +1707,18 @@ export default function CareerProfilePage({
                     [
                       {
                         mode: 'private' as const,
-                        title: '1. Private',
-                        desc: 'Hidden from Talent Pool & public discovery; Certificates & Membership remain verifiable.',
+                        title: '1. خاص',
+                        desc: 'مخفي عن دليل الكفاءات والاكتشاف العام؛ وتبقى الشهادات والعضوية قابلة للتحقق.',
                       },
                       {
                         mode: 'verified_employers_only' as const,
-                        title: '2. Verified Employers Only',
-                        desc: 'Visible only to Safe Era verified employer workspaces.',
+                        title: '2. أصحاب الأعمال الموثقون فقط',
+                        desc: 'مرئي فقط لجهات العمل الموثقة داخل منظومة Safe Era.',
                       },
                       {
                         mode: 'public' as const,
-                        title: '3. Public Career Profile',
-                        desc: 'Discoverable in Safe Era HSE Talent Pool & public profile link.',
+                        title: '3. ملف مهني عام',
+                        desc: 'قابل للاكتشاف في دليل كفاءات HSE لدى Safe Era ورابط الملف العام.',
                       },
                     ]
                   ).map((item) => (
@@ -1692,7 +1736,7 @@ export default function CareerProfilePage({
                           publicVisibility: nextPublic,
                         });
                       }}
-                      className={`text-left rounded-lg border px-3 py-2 transition-colors cursor-pointer ${
+                      className={`text-right rounded-lg border px-3 py-2 transition-colors cursor-pointer ${
                         visibilityMode === item.mode
                           ? 'border-emerald-500/60 bg-emerald-500/10 text-white'
                           : 'border-slate-800 bg-slate-900/60 text-slate-300 hover:border-slate-700'
@@ -1708,7 +1752,7 @@ export default function CareerProfilePage({
                   <label className="rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-2 flex items-center justify-between gap-2 cursor-pointer">
                     <span className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
                       <Eye className="w-3.5 h-3.5 text-sky-400" />
-                      <span>Public Visibility</span>
+                      <span>الظهور العام</span>
                     </span>
                     <input
                       type="checkbox"
@@ -1724,7 +1768,7 @@ export default function CareerProfilePage({
 
                   <label className="rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-2 flex items-center justify-between gap-2 cursor-pointer">
                     <span className="text-[11px] font-semibold text-slate-200">
-                      Show Work Experience
+                      إظهار الخبرة العملية
                     </span>
                     <input
                       type="checkbox"
@@ -1740,7 +1784,7 @@ export default function CareerProfilePage({
 
                   <label className="rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-2 flex items-center justify-between gap-2 cursor-pointer">
                     <span className="text-[11px] font-semibold text-slate-200">
-                      Show Personal Data
+                      إظهار البيانات الشخصية
                     </span>
                     <input
                       type="checkbox"
@@ -1756,10 +1800,10 @@ export default function CareerProfilePage({
 
                   <div className="rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-2 space-y-1">
                     <span className="text-[10px] font-bold text-slate-400 block">
-                      Contact Visibility
+                      إظهار بيانات التواصل
                     </span>
                     <select
-                      aria-label="Contact Visibility"
+                      aria-label="إظهار بيانات التواصل"
                       value={contactVisibility}
                       onChange={(e) => {
                         prefsDirtyRef.current = true;
@@ -1769,9 +1813,9 @@ export default function CareerProfilePage({
                       }}
                       className="w-full bg-transparent text-[11px] font-semibold text-white focus:outline-none"
                     >
-                      <option className="bg-slate-900" value="hidden">Hidden</option>
-                      <option className="bg-slate-900" value="verified_employers">Verified Employers Request</option>
-                      <option className="bg-slate-900" value="public">Public Inquiry Approved</option>
+                      <option className="bg-slate-900" value="hidden">مخفي</option>
+                      <option className="bg-slate-900" value="verified_employers">بطلب من أصحاب الأعمال الموثقين</option>
+                      <option className="bg-slate-900" value="public">مفتوح للاستفسارات المعتمدة</option>
                     </select>
                   </div>
                 </div>
@@ -1779,7 +1823,7 @@ export default function CareerProfilePage({
                 <div className="rounded-lg border border-slate-800 bg-slate-900/50 px-3 py-2 text-[11px] text-slate-400 flex items-start gap-2">
                   <Shield className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
                   <span>
-                    Privacy Guard: Raw email addresses and phone numbers are protected and never published. Verified Safe Era credentials (Certificates, Membership, Stickers &amp; Recognition) remain verifiable.
+                    درع الخصوصية: تبقى عناوين البريد الإلكتروني وأرقام الهواتف محمية ولا تُنشر أبداً. وتظل اعتمادات Safe Era الموثقة (الشهادات، العضوية، الملصقات ومستوى التقدير) قابلة للتحقق.
                   </span>
                 </div>
               </div>
@@ -1804,7 +1848,7 @@ export default function CareerProfilePage({
                 className="w-full py-2.5 px-4 rounded-lg bg-[#0B5D4B] hover:bg-[#094d3e] disabled:opacity-60 text-xs font-extrabold text-white flex items-center justify-center gap-2 cursor-pointer transition-colors"
               >
                 <Save className="w-4 h-4" />
-                <span>{savingPrefs ? 'Saving Preferences...' : 'Save Career Preferences & Privacy'}</span>
+                <span>{savingPrefs ? 'جاري حفظ التفضيلات...' : 'حفظ التفضيلات المهنية والخصوصية'}</span>
               </button>
             </div>
 
@@ -1814,7 +1858,7 @@ export default function CareerProfilePage({
                 <div className="flex items-center justify-between gap-2">
                   <div className="text-sm font-extrabold text-white flex items-center gap-1.5">
                     <Mail className="w-4 h-4 text-amber-400" />
-                    <span>Employer Contact Requests ({contactRequests.length})</span>
+                    <span>طلبات تواصل أصحاب الأعمال ({contactRequests.length})</span>
                   </div>
                 </div>
                 <div className="space-y-2.5">
@@ -1825,13 +1869,17 @@ export default function CareerProfilePage({
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-bold text-white">{req.companyName}</span>
-                        <span className="text-[10px] font-mono uppercase text-amber-300">
-                          {req.status}
+                        <span className="text-[10px] font-bold text-amber-300">
+                          {req.status === 'approved'
+                            ? 'معتمد'
+                            : req.status === 'declined'
+                              ? 'مرفوض'
+                              : 'قيد الانتظار'}
                         </span>
                       </div>
                       {req.jobTitle && (
                         <div className="text-[11px] font-semibold text-emerald-300">
-                          Role: {req.jobTitle}
+                          الوظيفة: {req.jobTitle}
                         </div>
                       )}
                       <p className="text-[11px] text-slate-300">{req.message}</p>
@@ -1843,7 +1891,7 @@ export default function CareerProfilePage({
                             onClick={() => void handleContactResponse(req.requestId, 'approved')}
                             className="px-3 py-1 rounded bg-[#0B5D4B] hover:bg-[#094d3e] text-[11px] font-bold text-white cursor-pointer"
                           >
-                            Approve Contact Share
+                            موافقة على مشاركة التواصل
                           </button>
                           <button
                             type="button"
@@ -1851,7 +1899,7 @@ export default function CareerProfilePage({
                             onClick={() => void handleContactResponse(req.requestId, 'declined')}
                             className="px-3 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-300 cursor-pointer"
                           >
-                            Decline
+                            رفض
                           </button>
                         </div>
                       )}
@@ -1868,12 +1916,12 @@ export default function CareerProfilePage({
             >
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-base font-extrabold text-white">Helmet Progress</h2>
+                  <h2 className="text-base font-extrabold text-white">تقدم الخوذة المهنية</h2>
                   <p className="text-xs text-slate-400 mt-0.5">
-                    Interactive Skill Helmet completion across all 9 Safe Era competencies.
+                    اكتمال خوذة المهارات التفاعلية عبر جميع كفاءات Safe Era التسع.
                   </p>
                 </div>
-                <span className="text-xs font-mono font-bold text-amber-300 tabular-nums whitespace-nowrap shrink-0">
+                <span dir="ltr" className="text-xs font-mono font-bold text-amber-300 tabular-nums whitespace-nowrap shrink-0">
                   {earnedStickerKeys.length} / {STICKER_CATALOG.length} ({readiness.helmetProgressPercent}%)
                 </span>
               </div>
@@ -1888,15 +1936,15 @@ export default function CareerProfilePage({
               <div className="flex items-center justify-between gap-3 pt-1">
                 <span className="text-[11px] text-slate-400">
                   {readiness.nextMembershipLevel
-                    ? `${readiness.stickersToNextLevel} more sticker${readiness.stickersToNextLevel === 1 ? '' : 's'} to unlock ${readiness.nextMembershipLevel.title}`
-                    : 'All Safe Era Helmet tier milestones unlocked'}
+                    ? `متبقٍ ${readiness.stickersToNextLevel} ملصق لفتح مستوى ${translateMembershipLevelAr(readiness.nextMembershipLevel.title)}`
+                    : 'تم فتح جميع مراحل مستويات خوذة Safe Era'}
                 </span>
                 <button
                   type="button"
                   onClick={() => onNavigate('/skill-passport')}
                   className="text-xs font-bold text-amber-300 hover:underline cursor-pointer whitespace-nowrap shrink-0"
                 >
-                  View Helmet Passport
+                  عرض جواز الخوذة
                 </button>
               </div>
             </div>
@@ -1909,26 +1957,26 @@ export default function CareerProfilePage({
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-base font-extrabold text-white">Verified Stickers</h2>
+                    <h2 className="text-base font-extrabold text-white">الملصقات الموثقة</h2>
                     {readiness.earnedStickers.length > 0 && (
                       <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-300">
                         <ShieldCheck className="w-3.5 h-3.5" />
-                        <span>Verified By Safe Era</span>
+                        <span>موثق من Safe Era</span>
                       </span>
                     )}
                   </div>
                   <p className="text-xs text-slate-400 mt-0.5">
-                    Competency badges unlocked through Safe Era training &amp; verification.
+                    شارات كفاءة يتم فتحها عبر تدريبات وتحقق Safe Era.
                   </p>
                 </div>
                 <span className="text-xs font-mono font-bold text-emerald-300 tabular-nums whitespace-nowrap shrink-0">
-                  {readiness.earnedStickers.length} earned
+                  {readiness.earnedStickers.length} مكتسبة
                 </span>
               </div>
 
               {readiness.earnedStickers.length === 0 ? (
                 <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-4 text-xs text-slate-400">
-                  No safety stickers earned yet. Complete your first free HSE course to unlock your first sticker.
+                  لم تحصل على ملصقات سلامة بعد. أكمل أول دورة HSE مجانية لفتح أول ملصق.
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1940,13 +1988,15 @@ export default function CareerProfilePage({
                     >
                       <img
                         src={stk.assetPath}
-                        alt={stk.name}
+                        alt={stk.arabicName || stk.name}
                         className="w-8 h-8 rounded-full object-cover border border-amber-400/30 shrink-0"
                       />
                       <div className="min-w-0">
-                        <div className="text-xs font-bold text-slate-100 truncate">{stk.name}</div>
-                        <div className="text-[11px] font-mono text-slate-400 truncate">
-                          {stk.code} · {stk.category}
+                        <div className="text-xs font-bold text-slate-100 truncate">
+                          {stk.arabicName || stk.name}
+                        </div>
+                        <div className="text-[11px] text-slate-400 truncate">
+                          <span dir="ltr" className="font-mono">{stk.code}</span> · {translateStickerCategoryAr(stk.category)}
                         </div>
                       </div>
                     </div>
@@ -1967,20 +2017,20 @@ export default function CareerProfilePage({
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h2 className="text-base font-extrabold text-white">
-                  Missing Competencies
+                  الكفاءات المتبقية
                 </h2>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Remaining Safe Era safety stickers needed for 100% Helmet Passport mastery.
+                  ملصقات السلامة المتبقية في Safe Era لإتمام 100% من جواز الخوذة.
                 </p>
               </div>
               <span className="text-xs font-mono font-bold tabular-nums text-amber-300 whitespace-nowrap shrink-0">
-                {readiness.missingCompetencies.length} remaining
+                {readiness.missingCompetencies.length} متبقية
               </span>
             </div>
 
             {readiness.missingCompetencies.length === 0 ? (
               <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-4 text-xs font-semibold text-emerald-200">
-                All 9 Safe Era HSE Competencies are verified on your Helmet Passport.
+                جميع كفاءات HSE التسع في Safe Era موثقة في جواز الخوذة الخاص بك.
               </div>
             ) : (
               <div className="space-y-2.5">
@@ -1993,18 +2043,20 @@ export default function CareerProfilePage({
                     <div className="flex items-center gap-3 min-w-0">
                       <img
                         src={stk.assetPath}
-                        alt={stk.name}
+                        alt={stk.arabicName || stk.name}
                         className="w-9 h-9 rounded-full object-cover opacity-75 grayscale border border-slate-700 shrink-0"
                       />
                       <div className="min-w-0">
-                        <div className="text-xs font-bold text-white truncate">{stk.name}</div>
+                        <div className="text-xs font-bold text-white truncate">
+                          {stk.arabicName || stk.name}
+                        </div>
                         <div className="text-[11px] text-slate-400 truncate">
-                          {stk.code} · {stk.category} · {stk.arabicName}
+                          <span dir="ltr" className="font-mono">{stk.code}</span> · {translateStickerCategoryAr(stk.category)}
                         </div>
                       </div>
                     </div>
                     <span className="text-[11px] font-semibold text-amber-300 shrink-0">
-                      Not Earned
+                      غير مكتسب
                     </span>
                   </div>
                 ))}
@@ -2020,10 +2072,10 @@ export default function CareerProfilePage({
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h2 className="text-base font-extrabold text-white">
-                  Recommended Safe Era Courses
+                  دورات Safe Era الموصى بها
                 </h2>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Targeted Safe Era programs mapped directly to your missing safety competencies.
+                  برامج مستهدفة من Safe Era مرتبطة مباشرةً بكفاءات السلامة المتبقية لديك.
                 </p>
               </div>
               <button
@@ -2031,13 +2083,13 @@ export default function CareerProfilePage({
                 onClick={() => onNavigate('/#catalog')}
                 className="text-xs font-bold text-emerald-400 hover:underline cursor-pointer whitespace-nowrap"
               >
-                View Full Catalog
+                عرض الكتالوج الكامل
               </button>
             </div>
 
             {readiness.recommendedCourses.length === 0 ? (
               <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-4 text-xs text-slate-300">
-                You have completed courses covering every mapped Safe Era competency sticker. Explore new insights in the catalog anytime.
+                لقد أكملت دورات تغطي جميع ملصقات الكفاءة المعتمدة في Safe Era. استكشف التحديثات الجديدة في الكتالوج في أي وقت.
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
@@ -2049,25 +2101,25 @@ export default function CareerProfilePage({
                   >
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between gap-2 text-[11px] text-emerald-300 font-semibold">
-                        <span>Unlocks: {course.targetSticker.name}</span>
-                        <span className="font-mono text-slate-400">{course.targetSticker.code}</span>
+                        <span>يفتح ملصق: {course.targetSticker.arabicName || course.targetSticker.name}</span>
+                        <span dir="ltr" className="font-mono text-slate-400">{course.targetSticker.code}</span>
                       </div>
 
                       <h3 className="text-sm font-extrabold text-white leading-snug">
-                        {course.englishTitle}
+                        {course.title || course.englishTitle}
                       </h3>
 
                       <div className="text-[11px] text-slate-400 leading-relaxed">
-                        {course.categoryLabel} · {course.standardRef} ·{' '}
+                        {translateCatalogCategoryAr(course.category)} · {course.standardRef} ·{' '}
                         <span className="font-mono tabular-nums">
-                          {course.durationHours} {course.durationHours === 1 ? 'hr' : 'hrs'}
+                          {course.durationHours} {course.durationHours === 1 ? 'ساعة' : 'ساعات'}
                         </span>
                       </div>
                     </div>
 
                     <div className="pt-2 border-t border-slate-800 flex items-center justify-between gap-2">
                       <span className="text-xs font-bold font-mono text-slate-200 tabular-nums">
-                        {course.priceEgp === 0 ? 'Free Access' : `${course.priceEgp} EGP`}
+                        {course.priceEgp === 0 ? 'وصول مجاني' : `${course.priceEgp} ج.م`}
                       </span>
                       <button
                         type="button"
@@ -2075,7 +2127,7 @@ export default function CareerProfilePage({
                         className="px-3 py-1.5 rounded-lg bg-[#0B5D4B] hover:bg-[#094d3e] text-[11px] font-bold text-white flex items-center gap-1 cursor-pointer whitespace-nowrap"
                       >
                         <BookOpen className="w-3.5 h-3.5" />
-                        <span>Open Course</span>
+                        <span>فتح الدورة</span>
                       </button>
                     </div>
                   </div>
