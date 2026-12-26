@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/tiktok(.*)\\.txt",
+      "destination": "/tiktok-developers-site-verification.txt"
+    },
+    {
+      "source": "/((?!api/|media/|assets/|stickers/|podcast/rss\\.xml$|tiktok.*\\.txt$|sitemap\\.xml$|robots\\.txt$|manifest\\.json$|favicon\\.ico$|.*\\.(?:js|css|map|json|xml|txt|png|jpg|jpeg|webp|svg|ico|mp3|wav|ogg|mp4|webm|woff|woff2|ttf)$).*)",
+      "destination": "/index.html"
+    }
+  ]
+}

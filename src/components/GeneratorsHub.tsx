@@ -172,7 +172,7 @@ export function GeneratorsHub({
       </div>
 
       {/* Generator Type Switcher */}
-      <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-[#EEF1F4] rounded-xl border border-slate-200 w-fit">
+      <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-[#EEF1F4] rounded-xl border border-slate-200 w-fit max-w-full">
         <button
           type="button"
           onClick={() => setGeneratorType('jsa')}
@@ -223,11 +223,11 @@ export function GeneratorsHub({
         </button>
       </div>
 
-      <div className="grid lg:grid-cols-12 gap-6 items-start">
+      <div className="grid lg:grid-cols-12 gap-6 items-start min-w-0">
         {/* Input Form */}
         <form
           onSubmit={handleGenerate}
-          className="lg:col-span-4 bg-white border border-slate-200 rounded-xl p-5 space-y-4 no-print"
+          className="lg:col-span-4 min-w-0 w-full bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4 no-print"
         >
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -320,7 +320,7 @@ export function GeneratorsHub({
         </form>
 
         {/* Output Table Stage */}
-        <div className="lg:col-span-8 bg-white border border-slate-200 rounded-xl p-6 print-container">
+        <div className="lg:col-span-8 min-w-0 w-full bg-white border border-slate-200 rounded-xl p-4 sm:p-6 print-container">
           {!report ? (
             <div className="py-16 text-center space-y-2">
               <div className="text-base font-bold text-slate-800">{t.title}</div>

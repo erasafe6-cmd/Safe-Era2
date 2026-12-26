@@ -285,8 +285,8 @@ export function AiMeetingRoom({
           <p className="text-sm text-slate-600 max-w-2xl">{t.subtitle}</p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 no-print">
-          <div className="flex items-center gap-1 p-1 bg-[#EEF1F4] rounded-lg border border-slate-200">
+        <div className="flex flex-wrap items-center gap-2 no-print max-w-full min-w-0">
+          <div className="flex flex-wrap items-center gap-1 p-1 bg-[#EEF1F4] rounded-lg border border-slate-200 max-w-full">
             <button
               type="button"
               onClick={() => setPlanType('safety_plan')}
@@ -326,9 +326,9 @@ export function AiMeetingRoom({
         </div>
       </div>
 
-      <div className="grid lg:grid-cols-12 gap-6 items-start">
+      <div className="grid lg:grid-cols-12 gap-6 items-start min-w-0">
         {/* Interactive Meeting Panel */}
-        <div className="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-5 flex flex-col gap-4 no-print">
+        <div className="lg:col-span-6 min-w-0 w-full bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col gap-4 no-print">
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
               {t.facilityPlaceholder}
@@ -434,7 +434,7 @@ export function AiMeetingRoom({
                 }
               }}
               placeholder={recording ? '...' : t.inputPlaceholder}
-              className="flex-1 px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-[#064E3B]"
+              className="flex-1 min-w-0 w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-[#064E3B]"
             />
 
             <button
@@ -469,7 +469,7 @@ export function AiMeetingRoom({
         </div>
 
         {/* Synthesized Plan Document */}
-        <div className="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-6 print-container">
+        <div className="lg:col-span-6 min-w-0 w-full bg-white border border-slate-200 rounded-xl p-4 sm:p-6 print-container">
           {!generatedPlan ? (
             <div className="py-20 text-center space-y-2">
               <div className="text-base font-bold text-slate-800">{t.buildPlanBtn}</div>

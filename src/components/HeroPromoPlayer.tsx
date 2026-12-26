@@ -509,7 +509,7 @@ export function HeroPromoPlayer({ user, onSignInPrompt }: HeroPromoPlayerProps) 
   return (
     <div
       ref={containerRef}
-      className="bg-[#0B1120] rounded-2xl border border-[#C59B38]/45 overflow-hidden shadow-lg flex flex-col justify-between"
+      className="bg-[#0B1120] rounded-2xl border border-[#C59B38]/45 overflow-hidden shadow-lg flex flex-col justify-between w-full min-w-0 max-w-full"
     >
       <audio ref={audioRef} className="hidden" />
 
@@ -528,12 +528,12 @@ export function HeroPromoPlayer({ user, onSignInPrompt }: HeroPromoPlayerProps) 
             type="button"
             onClick={handlePlayPause}
             aria-label="تشغيل الفيديو التعريفي ٦٠ ثانية"
-            className="absolute inset-0 bg-slate-950/35 flex flex-col items-center justify-center gap-3 transition-opacity hover:bg-slate-950/25"
+            className="absolute inset-0 bg-slate-950/35 flex flex-col items-center justify-center gap-3 px-3 transition-opacity hover:bg-slate-950/25"
           >
-            <span className="w-16 h-16 rounded-full bg-[#C59B38] text-[#0B1120] flex items-center justify-center shadow-lg transition-transform duration-200 hover:scale-105">
-              <Play className="w-7 h-7 fill-current ml-0.5" />
+            <span className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[#C59B38] text-[#0B1120] flex items-center justify-center shadow-lg transition-transform duration-200 hover:scale-105 shrink-0">
+              <Play className="w-6 h-6 sm:w-7 sm:h-7 fill-current ml-0.5" />
             </span>
-            <span className="px-4 py-1.5 rounded-lg bg-[#0B1120]/90 border border-[#C59B38]/50 text-white text-xs font-semibold">
+            <span className="px-3 sm:px-4 py-1.5 rounded-lg bg-[#0B1120]/90 border border-[#C59B38]/50 text-white text-[11px] sm:text-xs font-semibold max-w-full text-center leading-snug">
               🎬 اكتشف لماذا ستكون Safe Era مستقبل تعليم السلامة المهنية
             </span>
           </button>
@@ -548,12 +548,12 @@ export function HeroPromoPlayer({ user, onSignInPrompt }: HeroPromoPlayerProps) 
       </div>
 
       {/* Player Controls & 4-Scene Timeline */}
-      <div className="p-3.5 bg-[#0F172A] border-t border-slate-800 space-y-2.5 text-white">
-        <div className="flex items-center gap-3">
+      <div className="p-3 sm:p-3.5 bg-[#0F172A] border-t border-slate-800 space-y-2.5 text-white min-w-0 w-full">
+        <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 w-full">
           <button
             type="button"
             onClick={handlePlayPause}
-            className="p-2 rounded-lg bg-[#C59B38] text-[#0B1120] hover:bg-[#D9B14E] transition-colors shrink-0"
+            className="p-2 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg bg-[#C59B38] text-[#0B1120] hover:bg-[#D9B14E] transition-colors shrink-0"
             aria-label={isPlaying ? 'إيقاف مؤقت' : 'تشغيل'}
           >
             {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
@@ -570,10 +570,10 @@ export function HeroPromoPlayer({ user, onSignInPrompt }: HeroPromoPlayerProps) 
               setCurrentTime(Number(e.target.value));
             }}
             aria-label="شريط وقت الفيديو"
-            className="flex-1 accent-[#C59B38] cursor-pointer"
+            className="flex-1 min-w-0 w-full accent-[#C59B38] cursor-pointer"
           />
 
-          <span dir="ltr" className="text-xs font-mono-num text-slate-300 shrink-0">
+          <span dir="ltr" className="text-[11px] sm:text-xs font-mono-num text-slate-300 shrink-0 whitespace-nowrap">
             {formatClock(currentTime)} / 01:00
           </span>
 
@@ -584,7 +584,7 @@ export function HeroPromoPlayer({ user, onSignInPrompt }: HeroPromoPlayerProps) 
               setCurrentTime(0);
               setIsPlaying(true);
             }}
-            className="p-1.5 rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800"
+            className="p-1.5 min-w-[32px] min-h-[32px] flex items-center justify-center rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800 shrink-0"
             title="إعادة التشغيل"
           >
             <RotateCcw className="w-3.5 h-3.5" />
@@ -593,7 +593,7 @@ export function HeroPromoPlayer({ user, onSignInPrompt }: HeroPromoPlayerProps) 
           <button
             type="button"
             onClick={() => setMuted((m) => !m)}
-            className="p-1.5 rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800"
+            className="p-1.5 min-w-[32px] min-h-[32px] flex items-center justify-center rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800 shrink-0"
             title={muted ? 'تشغيل الصوت' : 'كتم الصوت'}
           >
             {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
@@ -602,7 +602,7 @@ export function HeroPromoPlayer({ user, onSignInPrompt }: HeroPromoPlayerProps) 
           <button
             type="button"
             onClick={toggleFullscreen}
-            className="p-1.5 rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800"
+            className="p-1.5 min-w-[32px] min-h-[32px] flex items-center justify-center rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800 shrink-0"
             title="ملء الشاشة"
           >
             {isFullscreen ? (
@@ -613,7 +613,7 @@ export function HeroPromoPlayer({ user, onSignInPrompt }: HeroPromoPlayerProps) 
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
             {PROMO_SCENES.map((scene) => {
               const active = scene.id === activeScene.id;

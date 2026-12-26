@@ -860,17 +860,17 @@ export function InsightsCenterSection({
       {/* ENHANCEMENT #2: COMPACT SAFETY STATUS BAR */}
       <div className="bg-[#F6F7F8] border-b border-slate-200">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-2 min-w-0 max-w-full flex-1">
             {safetyStatusSummary.critical.length > 0 ? (
-              <span className="inline-flex items-center gap-1.5 font-bold text-red-700">
-                <span>🔴</span>
-                <span>
+              <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1 font-bold text-red-700 min-w-0 max-w-full">
+                <span className="shrink-0">🔴</span>
+                <span className="shrink-0">
                   {t.criticalPrefix(safetyStatusSummary.critical.length)}
                 </span>
                 <button
                   type="button"
                   onClick={() => openInsightModal(safetyStatusSummary.critical[0])}
-                  className="underline decoration-red-400 hover:text-red-900 truncate max-w-[380px] sm:max-w-[520px] font-semibold"
+                  className="underline decoration-red-400 hover:text-red-900 truncate max-w-full min-w-0 font-semibold text-start cursor-pointer"
                 >
                   {safetyStatusSummary.critical[0].headline}
                 </button>

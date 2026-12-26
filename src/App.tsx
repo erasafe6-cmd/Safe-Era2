@@ -135,6 +135,24 @@ import { STICKER_CATALOG } from './services/stickerAssetService';
 
 const PENDING_DRAFT_KEY = 'safe_era_pending_profile_draft';
 
+const VIEW_TO_PATH: Record<ActiveSectionView, string> = {
+  home: '/',
+  courses: '/courses',
+  insights: '/insights',
+  standards: '/standards',
+  ai_hub: '/ai-hub',
+};
+
+function pathToView(pathname: string): ActiveSectionView | null {
+  const clean = (pathname || '/').replace(/\/+$/, '') || '/';
+  if (clean === '/') return 'home';
+  if (clean === '/courses') return 'courses';
+  if (clean === '/insights') return 'insights';
+  if (clean === '/standards') return 'standards';
+  if (clean === '/ai-hub') return 'ai_hub';
+  return null;
+}
+
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
@@ -165,7 +183,12 @@ export default function App() {
 
   useEffect(() => {
     const onPopState = () => {
-      setRoutePath(window.location.pathname || '/');
+      const nextPath = window.location.pathname || '/';
+      setRoutePath(nextPath);
+      const matchedView = pathToView(nextPath);
+      if (matchedView) {
+        setActiveView(matchedView);
+      }
       try {
         const params = new URLSearchParams(window.location.search);
         setVerificationCertId(
@@ -179,12 +202,20 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  const [activeView, setActiveView] = useState<ActiveSectionView>('home');
+  const [activeView, setActiveView] = useState<ActiveSectionView>(() => {
+    try {
+      return pathToView(window.location.pathname) || 'home';
+    } catch {
+      return 'home';
+    }
+  });
 
   function switchView(view: ActiveSectionView, subAnchorId?: string) {
-    setRoutePath('/');
+    const targetPath = VIEW_TO_PATH[view] || '/';
+    const fullUrl = subAnchorId ? `${targetPath}#${subAnchorId}` : targetPath;
+    setRoutePath(targetPath);
     try {
-      window.history.pushState({}, '', '/');
+      window.history.pushState({}, '', fullUrl);
     } catch {
       // Ignore history errors
     }
@@ -237,10 +268,12 @@ export default function App() {
           return;
         }
       }
+      const nextCleanPath = url.pathname || '/';
       window.history.pushState({}, '', nextPath);
-      setRoutePath(url.pathname || '/');
-      if (url.pathname === '/' && !hash) {
-        setActiveView('home');
+      setRoutePath(nextCleanPath);
+      const matchedView = pathToView(nextCleanPath);
+      if (matchedView) {
+        setActiveView(matchedView);
       }
       setVerificationCertId(
         url.searchParams.get('verify') ||
@@ -258,6 +291,10 @@ export default function App() {
       }
     } catch {
       setRoutePath(nextPath);
+      const matchedView = pathToView(nextPath);
+      if (matchedView) {
+        setActiveView(matchedView);
+      }
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -290,6 +327,40 @@ export default function App() {
       // Ignore
     }
   }, [lang]);
+
+  useEffect(() => {
+    const clean = (routePath || '/').replace(/\/+$/, '') || '/';
+    const isAr = lang === 'ar';
+    let pageTitle = isAr
+      ? 'Safe Era — منصة السلامة والصحة المهنية'
+      : 'Safe Era — Occupational Safety & Health Platform';
+    if (clean === '/courses') {
+      pageTitle = isAr ? 'البودكاست والكورسات | Safe Era' : 'Courses & Podcasts | Safe Era';
+    } else if (clean === '/insights') {
+      pageTitle = isAr ? 'مركز المعرفة والحوادث | Safe Era' : 'Knowledge & Incidents | Safe Era';
+    } else if (clean === '/standards') {
+      pageTitle = isAr ? 'المواصفات والتحديثات | Safe Era' : 'Standards & Updates | Safe Era';
+    } else if (clean === '/ai-hub') {
+      pageTitle = isAr ? 'المساعد ولوحة العضو | Safe Era' : 'AI Hub & Member Wallet | Safe Era';
+    } else if (clean === '/verify') {
+      pageTitle = isAr ? 'بوابة التحقق من الشهادات | Safe Era' : 'Verification Portal | Safe Era';
+    } else if (clean === '/privacy') {
+      pageTitle = isAr ? 'سياسة الخصوصية | Safe Era' : 'Privacy Policy | Safe Era';
+    } else if (clean === '/terms') {
+      pageTitle = isAr ? 'الشروط والأحكام | Safe Era' : 'Terms of Service | Safe Era';
+    } else if (clean.startsWith('/podcast')) {
+      pageTitle = isAr ? 'البودكاست | Safe Era' : 'Podcast Hub | Safe Era';
+    } else if (clean.startsWith('/video')) {
+      pageTitle = isAr ? 'مركز الفيديو | Safe Era' : 'Video Center | Safe Era';
+    } else if (clean.startsWith('/admin/')) {
+      pageTitle = isAr ? 'لوحة الإدارة | Safe Era' : 'Admin Console | Safe Era';
+    }
+    try {
+      document.title = pageTitle;
+    } catch {
+      // Ignore
+    }
+  }, [routePath, lang]);
 
   useEffect(() => {
     try {
@@ -1192,9 +1263,8 @@ export default function App() {
         inLanguage: 'ar',
       });
     } else {
-      document.title = defaultTitle;
       if (descMeta) descMeta.setAttribute('content', defaultDesc);
-      if (ogTitleMeta) ogTitleMeta.setAttribute('content', defaultTitle);
+      if (ogTitleMeta) ogTitleMeta.setAttribute('content', document.title || defaultTitle);
       if (ogDescMeta) ogDescMeta.setAttribute('content', defaultDesc);
 
       const url = new URL(window.location.href);
@@ -1206,7 +1276,7 @@ export default function App() {
         ldScript.remove();
       }
     }
-  }, [selectedInsight]);
+  }, [selectedInsight, routePath]);
 
   const attemptsMap = useMemo(() => {
     const m: Record<string, QuizAttempt> = {};
@@ -1446,11 +1516,23 @@ export default function App() {
   }
 
   if (privacyRouteMatch) {
-    return <PrivacyPolicyPage onNavigate={navigateToPath} />;
+    return (
+      <PrivacyPolicyPage
+        onNavigate={navigateToPath}
+        lang={lang}
+        onLangChange={setLang}
+      />
+    );
   }
 
   if (termsRouteMatch) {
-    return <TermsOfServicePage onNavigate={navigateToPath} />;
+    return (
+      <TermsOfServicePage
+        onNavigate={navigateToPath}
+        lang={lang}
+        onLangChange={setLang}
+      />
+    );
   }
 
   if (templateLibraryRouteMatch) {
@@ -1701,9 +1783,128 @@ export default function App() {
     );
   }
 
+  const matchedCoreView = pathToView(routePath);
   const heroT = UI_STRINGS[lang]?.hero || UI_STRINGS.ar.hero;
   const footerT = UI_STRINGS[lang]?.footer || UI_STRINGS.ar.footer;
   const isRtl = lang === 'ar';
+
+  if (!matchedCoreView) {
+    return (
+      <div
+        dir={isRtl ? 'rtl' : 'ltr'}
+        className="min-h-screen bg-[#F6F7F8] text-[#111827] flex flex-col"
+      >
+        <PlatformNavigation
+          currentPath={routePath}
+          activeView={activeView}
+          onSelectView={(view) => switchView(view)}
+          onNavigate={navigateToPath}
+          isAuthenticated={Boolean(user && user.emailVerified)}
+          isAdmin={adminMode}
+          userName={displayName}
+          userPhoto={userProfile?.photoUrl || null}
+          studentCode={studentCode}
+          unreadCount={unreadCount}
+          lang={lang}
+          onLangChange={setLang}
+          darkMode={darkMode}
+          onToggleDarkMode={() => setDarkMode((d) => !d)}
+          onOpenNotifications={() => setNotifOpen(true)}
+          onOpenProfile={() => setProfileModalOpen(true)}
+          onOpenStickers={() => setStickersPageOpen(true)}
+          onSignOut={() => void signOutUser()}
+          onSignIn={handleSignIn}
+        />
+
+        <main className="flex-1 flex items-center justify-center px-4 py-16">
+          <div
+            data-testid="not-found-page"
+            className="max-w-lg w-full bg-white border border-slate-200 rounded-2xl p-6 sm:p-10 text-center space-y-5 shadow-xs"
+          >
+            <div className="text-5xl sm:text-6xl font-extrabold font-mono text-[#064E3B]">
+              404
+            </div>
+            <h1 className="text-2xl font-bold text-slate-900">
+              {isRtl ? 'الصفحة غير موجودة' : lang === 'fr' ? 'Page introuvable' : 'Page Not Found'}
+            </h1>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              {isRtl
+                ? 'الرابط الذي تحاول الوصول إليه غير متاح أو تم نقله. يمكنك العودة إلى الصفحة الرئيسية أو تصفح الكورسات.'
+                : lang === 'fr'
+                  ? "La page demandée n'existe pas ou a été déplacée."
+                  : 'The page you are looking for does not exist or has been moved.'}
+            </p>
+            <div className="text-xs font-mono text-slate-400 break-all" dir="ltr">
+              {routePath}
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <a
+                href="/"
+                onClick={(e) => {
+                  e.preventDefault();
+                  switchView('home');
+                }}
+                className="px-5 py-2.5 min-h-[44px] inline-flex items-center justify-center rounded-lg bg-[#064E3B] hover:bg-[#047857] text-sm font-semibold text-white transition-colors"
+              >
+                {isRtl ? 'العودة للرئيسية' : lang === 'fr' ? "Retour à l'accueil" : 'Back to Home'}
+              </a>
+              <a
+                href="/courses"
+                onClick={(e) => {
+                  e.preventDefault();
+                  switchView('courses');
+                }}
+                className="px-5 py-2.5 min-h-[44px] inline-flex items-center justify-center rounded-lg border border-slate-300 text-slate-800 hover:bg-slate-50 text-sm font-semibold transition-colors"
+              >
+                {isRtl ? 'تصفح الكورسات' : lang === 'fr' ? 'Voir les cours' : 'Browse Courses'}
+              </a>
+            </div>
+          </div>
+        </main>
+
+        <footer className="border-t border-slate-200 bg-white py-6 px-4 sm:px-6 no-print">
+          <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4 text-xs text-slate-600">
+            <div className="flex items-center gap-2 font-semibold text-slate-900">
+              <ShieldCheck className="w-4 h-4 text-[#064E3B] shrink-0" />
+              <span>{footerT.brand}</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-4">
+              <a
+                href="/privacy"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigateToPath('/privacy');
+                }}
+                className="text-slate-700 font-semibold hover:text-[#064E3B] hover:underline"
+              >
+                {footerT.privacyLink}
+              </a>
+              <a
+                href="/terms"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigateToPath('/terms');
+                }}
+                className="text-slate-700 font-semibold hover:text-[#064E3B] hover:underline"
+              >
+                {footerT.termsLink}
+              </a>
+              <a
+                href="/verify"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigateToPath('/verify');
+                }}
+                className="text-[#064E3B] font-bold hover:underline"
+              >
+                {footerT.verifyLink}
+              </a>
+            </div>
+          </div>
+        </footer>
+      </div>
+    );
+  }
 
   return (
     <div dir={isRtl ? 'rtl' : 'ltr'} className="min-h-screen bg-[#F6F7F8] text-[#111827] flex flex-col">
@@ -1756,14 +1957,14 @@ export default function App() {
         {activeView === 'home' && (
           <>
             {/* Hero Section */}
-            <section id="top" className="border-b border-slate-200 bg-white no-print overflow-hidden">
-              <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 lg:py-16 space-y-10">
-                <div className="grid lg:grid-cols-12 gap-8 items-stretch">
+            <section id="top" className="border-b border-slate-200 bg-white no-print overflow-hidden w-full">
+              <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-12 lg:py-16 space-y-10">
+                <div className="grid lg:grid-cols-12 gap-8 items-stretch min-w-0">
                   <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-                    className="lg:col-span-7 flex flex-col justify-center space-y-5"
+                    className="lg:col-span-7 min-w-0 flex flex-col justify-center space-y-5"
                   >
                     <motion.div
                       initial={{ opacity: 0, y: 12 }}
@@ -1787,7 +1988,7 @@ export default function App() {
                       initial={{ opacity: 0, y: 12 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.45, delay: 0.15 }}
-                      className="flex items-center flex-wrap lg:flex-nowrap gap-x-4 gap-y-1.5 text-xs sm:text-sm font-semibold text-slate-800 whitespace-nowrap overflow-x-auto pb-1"
+                      className="flex items-center flex-wrap lg:flex-nowrap gap-x-4 gap-y-1.5 text-xs sm:text-sm font-semibold text-slate-800 max-w-full pb-1"
                     >
                       {heroT.badges.map((badge, idx) => (
                         <span
@@ -1938,7 +2139,7 @@ export default function App() {
                     initial={{ opacity: 0, y: 20, scale: 0.97 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     transition={{ duration: 0.6, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                    className="lg:col-span-5"
+                    className="lg:col-span-5 min-w-0 w-full"
                   >
                     <HeroPromoPlayer user={user} onSignInPrompt={() => void handleSignIn()} />
                   </motion.div>

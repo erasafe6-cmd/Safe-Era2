@@ -1,9 +1,28 @@
 User-agent: *
 Allow: /
-Allow: /dashboard
+Allow: /courses
+Allow: /insights
+Allow: /standards
+Allow: /ai-hub
 Allow: /verify
-Allow: /profile/
-Allow: /member/
-Allow: /certificate/
+Allow: /podcast
+Allow: /video-center
+Allow: /risk-intelligence
+Allow: /research
+Allow: /news
+Allow: /careers
+Allow: /jobs
+Allow: /talent
+Allow: /privacy
+Allow: /terms
 
-Sitemap: https://safe-era.com/sitemap.xml
+Disallow: /admin/
+Disallow: /api/
+Disallow: /dashboard
+Disallow: /employer
+Disallow: /career-profile
+Disallow: /my-stickers
+Disallow: /skill-passport
+Disallow: /member-card/
+
+Sitemap: https://ais-pre-rrchyrfbj3h5xvwz7hmeas-422719951332.europe-west2.run.app/sitemap.xml

@@ -1132,19 +1132,19 @@ export function CredentialsWallet({
           </div>
         )}
 
-        <div className="bg-slate-950 rounded-2xl p-4 sm:p-6 border border-slate-800 print-idcard-container">
+        <div className="bg-slate-950 rounded-2xl p-4 sm:p-6 border border-slate-800 print-idcard-container overflow-hidden min-w-0 w-full">
           <div
-            className={`grid gap-6 items-center justify-items-center ${
+            className={`grid gap-6 items-center justify-items-center min-w-0 ${
               idSidePreview === 'both' ? 'lg:grid-cols-2' : 'grid-cols-1'
             }`}
           >
             {(idSidePreview === 'both' || idSidePreview === 'front') && (
-              <div className="w-full max-w-[540px] print-idcard-box">
+              <div className="w-full max-w-[540px] min-w-0 print-idcard-box">
                 <IdCardFrontEngine fitContainer data={idCardData} />
               </div>
             )}
             {(idSidePreview === 'both' || idSidePreview === 'back') && (
-              <div className="w-full max-w-[540px] print-idcard-box">
+              <div className="w-full max-w-[540px] min-w-0 print-idcard-box">
                 <IdCardBackEngine
                   fitContainer
                   data={{

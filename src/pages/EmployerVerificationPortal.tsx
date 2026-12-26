@@ -71,50 +71,53 @@ export default function EmployerVerificationPortal({ onNavigate }: EmployerVerif
   return (
     <div dir="ltr" className="min-h-screen bg-[#0B1120] text-slate-100 flex flex-col">
       {/* Header */}
-      <header className="sticky top-0 z-40 bg-[#0F172A]/95 backdrop-blur border-b border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <header className="sticky top-0 z-40 bg-[#0F172A]/95 backdrop-blur border-b border-slate-800 w-full">
+        <div className="max-w-7xl w-full mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3 min-w-0">
           <button
             type="button"
             onClick={() => onNavigate('/')}
-            className="flex items-center gap-2.5 text-left cursor-pointer shrink-0"
+            className="flex items-center gap-2 sm:gap-2.5 text-left cursor-pointer min-w-0 shrink"
           >
             <img
               src="/assets/aistudio/logo_b3db4c48.png"
               alt="Safe Era"
-              className="w-9 h-9 rounded-lg object-cover border border-amber-400/30"
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg object-cover border border-amber-400/30 shrink-0"
             />
-            <div>
-              <div className="text-sm font-extrabold text-white leading-tight">
-                Safe Era Employer Verification Portal
+            <div className="min-w-0">
+              <div className="text-xs sm:text-sm font-extrabold text-white leading-tight truncate">
+                <span className="sm:hidden">Safe Era Verify</span>
+                <span className="hidden sm:inline">Safe Era Employer Verification Portal</span>
               </div>
-              <div className="text-[11px] text-slate-400 leading-tight">
+              <div className="hidden sm:block text-[11px] text-slate-400 leading-tight truncate">
                 Official Credential &amp; Member Audit Registry
               </div>
             </div>
           </button>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={() => onNavigate('/employer')}
-              className="px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-xs font-bold text-amber-300 cursor-pointer whitespace-nowrap"
+              className="px-2.5 sm:px-3 py-1.5 min-h-[40px] sm:min-h-0 rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-[11px] sm:text-xs font-bold text-amber-300 cursor-pointer whitespace-nowrap shrink-0"
             >
-              Employer Portal
+              <span className="sm:hidden">Employer</span>
+              <span className="hidden sm:inline">Employer Portal</span>
             </button>
             <button
               type="button"
               onClick={() => onNavigate('/talent')}
-              className="hidden sm:inline-flex px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-slate-200 cursor-pointer whitespace-nowrap"
+              className="hidden sm:inline-flex px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-slate-200 cursor-pointer whitespace-nowrap shrink-0"
             >
               Talent Pool
             </button>
             <button
               type="button"
               onClick={() => onNavigate('/')}
-              className="px-3.5 py-1.5 rounded-lg bg-[#0B5D4B] hover:bg-[#094d3e] text-xs font-bold text-white flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="px-2.5 sm:px-3.5 py-1.5 min-h-[40px] sm:min-h-0 rounded-lg bg-[#0B5D4B] hover:bg-[#094d3e] text-[11px] sm:text-xs font-bold text-white flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Platform Home</span>
+              <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+              <span className="sm:hidden">Home</span>
+              <span className="hidden sm:inline">Platform Home</span>
             </button>
           </div>
         </div>
