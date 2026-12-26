@@ -11,14 +11,19 @@ import {
   ShieldCheck,
   XCircle,
 } from 'lucide-react';
-import { doc, onSnapshot } from 'firebase/firestore';
-import { db } from '../lib/firebase';
 import { SAFETY_SKILLS_REGISTRY } from '../data/safetySkillsRegistry';
 import { normalizeEarnedStickerKeys } from '../services/stickerAssetService';
 import { resolveMembershipLevelFromStickers } from '../services/membershipLevelService';
 import type { MemberRecord } from '../types/platform';
 import { SafetySkillStickerView } from './SafetySkillStickerView';
-import { sanitizeMemberId } from '../utils/memberDirectory';
+import {
+  fetchMemberPublicRest,
+  fetchStickersPublicRest,
+  readCachedMemberVerify,
+  removeCachedMemberVerify,
+  sanitizeMemberIdFast,
+  writeCachedMemberVerify,
+} from '../utils/memberVerifyFast';
 
 interface MemberVerificationPageProps {
   memberId: string;
@@ -29,10 +34,13 @@ export function MemberVerificationPage({
   memberId,
   onNavigate,
 }: MemberVerificationPageProps) {
-  const cleanId = sanitizeMemberId(memberId);
-  const [member, setMember] = useState<MemberRecord | null>(null);
-  const [stickerKeys, setStickerKeys] = useState<string[] | null>(null);
-  const [loading, setLoading] = useState(true);
+  const cleanId = sanitizeMemberIdFast(memberId);
+  const initialCache = cleanId ? readCachedMemberVerify(cleanId) : null;
+  const [member, setMember] = useState<MemberRecord | null>(initialCache?.member ?? null);
+  const [stickerKeys, setStickerKeys] = useState<string[] | null>(
+    initialCache?.stickerKeys ?? null,
+  );
+  const [loading, setLoading] = useState(Boolean(cleanId && !initialCache));
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -42,38 +50,169 @@ export function MemberVerificationPage({
       setLoading(false);
       return;
     }
-    setLoading(true);
+
+    let cancelled = false;
+    let latestMember: MemberRecord | null = null;
+    let latestStickers: string[] | null = null;
+    let unsubMember: (() => void) | null = null;
+    let unsubStickers: (() => void) | null = null;
+    let bgTimer: ReturnType<typeof setTimeout> | null = null;
+    const abortController = new AbortController();
+
+    const cached = readCachedMemberVerify(cleanId);
+    if (cached) {
+      latestMember = cached.member;
+      latestStickers = cached.stickerKeys;
+      setMember(cached.member);
+      setStickerKeys(cached.stickerKeys);
+      setLoading(false);
+    } else {
+      setMember(null);
+      setStickerKeys(null);
+      setLoading(true);
+    }
     setErrorMsg(null);
-    const unsubMember = onSnapshot(
-      doc(db, 'members', cleanId),
-      (snap) => {
-        if (snap.exists()) {
-          setMember(snap.data() as MemberRecord);
+
+    const startBackgroundRealtimeSync = () => {
+      bgTimer = setTimeout(() => {
+        if (cancelled) return;
+        Promise.all([import('firebase/firestore'), import('../lib/firebase')])
+          .then(([{ doc, onSnapshot }, { db }]) => {
+            if (cancelled) return;
+            unsubMember = onSnapshot(
+              doc(db, 'members', cleanId),
+              (snap) => {
+                if (cancelled) return;
+                if (snap.exists()) {
+                  const data = snap.data() as MemberRecord;
+                  latestMember = data;
+                  setMember(data);
+                  writeCachedMemberVerify(cleanId, data, latestStickers);
+                } else {
+                  latestMember = null;
+                  setMember(null);
+                  removeCachedMemberVerify(cleanId);
+                }
+                setLoading(false);
+              },
+              (err) => {
+                if (cancelled) return;
+                if (!latestMember) {
+                  setErrorMsg(err.message || 'Unable to verify membership record.');
+                  setLoading(false);
+                }
+              },
+            );
+            unsubStickers = onSnapshot(
+              doc(db, 'stickers', cleanId),
+              (snap) => {
+                if (cancelled) return;
+                if (snap.exists()) {
+                  const data = snap.data() as { earned?: unknown };
+                  const normalized = normalizeEarnedStickerKeys(data.earned);
+                  latestStickers = normalized;
+                  setStickerKeys(normalized);
+                  if (latestMember) {
+                    writeCachedMemberVerify(cleanId, latestMember, normalized);
+                  }
+                } else {
+                  latestStickers = null;
+                  setStickerKeys(null);
+                }
+              },
+              () => {},
+            );
+          })
+          .catch(() => {});
+      }, 250);
+    };
+
+    // Fast path: fetch both documents via stateless Firestore REST GET in parallel.
+    // Stickers never block displaying the verified member status.
+    fetchStickersPublicRest(cleanId, abortController.signal)
+      .then((res) => {
+        if (cancelled) return;
+        if (res.found && res.data) {
+          const normalized = normalizeEarnedStickerKeys(res.data.earned);
+          latestStickers = normalized;
+          setStickerKeys(normalized);
+          if (latestMember) {
+            writeCachedMemberVerify(cleanId, latestMember, normalized);
+          }
         } else {
-          setMember(null);
-        }
-        setLoading(false);
-      },
-      (err) => {
-        setErrorMsg(err.message || 'Unable to verify membership record.');
-        setLoading(false);
-      },
-    );
-    const unsubStickers = onSnapshot(
-      doc(db, 'stickers', cleanId),
-      (snap) => {
-        if (snap.exists()) {
-          const data = snap.data() as { earned?: unknown };
-          setStickerKeys(normalizeEarnedStickerKeys(data.earned));
-        } else {
+          latestStickers = null;
           setStickerKeys(null);
         }
-      },
-      () => {},
-    );
+      })
+      .catch(() => {});
+
+    fetchMemberPublicRest(cleanId, abortController.signal)
+      .then((res) => {
+        if (cancelled) return;
+        if (res.found && res.data) {
+          latestMember = res.data;
+          setMember(res.data);
+          writeCachedMemberVerify(cleanId, res.data, latestStickers);
+        } else {
+          latestMember = null;
+          setMember(null);
+          removeCachedMemberVerify(cleanId);
+        }
+        setLoading(false);
+        startBackgroundRealtimeSync();
+      })
+      .catch((restErr) => {
+        if (cancelled || abortController.signal.aborted) return;
+        // Fallback to Firebase SDK only when the fast REST GET fails.
+        Promise.all([import('firebase/firestore'), import('../lib/firebase')])
+          .then(async ([{ doc, getDoc }, { db }]) => {
+            if (cancelled) return;
+            try {
+              const snap = await getDoc(doc(db, 'members', cleanId));
+              if (cancelled) return;
+              if (snap.exists()) {
+                const data = snap.data() as MemberRecord;
+                latestMember = data;
+                setMember(data);
+                writeCachedMemberVerify(cleanId, data, latestStickers);
+              } else {
+                latestMember = null;
+                setMember(null);
+                removeCachedMemberVerify(cleanId);
+              }
+              setLoading(false);
+              startBackgroundRealtimeSync();
+            } catch (sdkErr) {
+              if (cancelled) return;
+              if (!latestMember) {
+                const message =
+                  (sdkErr instanceof Error && sdkErr.message) ||
+                  (restErr instanceof Error && restErr.message) ||
+                  'Unable to verify membership record.';
+                setErrorMsg(message);
+              }
+              setLoading(false);
+            }
+          })
+          .catch(() => {
+            if (cancelled) return;
+            if (!latestMember) {
+              setErrorMsg(
+                restErr instanceof Error
+                  ? restErr.message
+                  : 'Unable to verify membership record.',
+              );
+            }
+            setLoading(false);
+          });
+      });
+
     return () => {
-      unsubMember();
-      unsubStickers();
+      cancelled = true;
+      abortController.abort();
+      if (bgTimer) clearTimeout(bgTimer);
+      if (unsubMember) unsubMember();
+      if (unsubStickers) unsubStickers();
     };
   }, [cleanId]);
 

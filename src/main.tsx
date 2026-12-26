@@ -1,10 +1,35 @@
+import { lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
-import App from './App.tsx';
 import { CentralErrorBoundary } from './components/CentralErrorBoundary.tsx';
 import './index.css';
 
+const memberRouteMatch =
+  typeof window !== 'undefined'
+    ? window.location.pathname.match(/^\/member\/([a-zA-Z0-9_\-]+)\/?$/)
+    : null;
+
+const App = lazy(() => import('./App.tsx'));
+const MemberVerificationPage = lazy(() =>
+  import('./components/MemberVerificationPage.tsx').then((mod) => ({
+    default: mod.MemberVerificationPage,
+  })),
+);
+
+function handleStandaloneNavigate(path: string) {
+  window.location.assign(path);
+}
+
 createRoot(document.getElementById('root')!).render(
   <CentralErrorBoundary>
-    <App />
+    <Suspense fallback={null}>
+      {memberRouteMatch ? (
+        <MemberVerificationPage
+          memberId={memberRouteMatch[1]}
+          onNavigate={handleStandaloneNavigate}
+        />
+      ) : (
+        <App />
+      )}
+    </Suspense>
   </CentralErrorBoundary>,
 );
