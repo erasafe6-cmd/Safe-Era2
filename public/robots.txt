@@ -25,4 +25,4 @@ Disallow: /my-stickers
 Disallow: /skill-passport
 Disallow: /member-card/
 
-Sitemap: https://ais-pre-rrchyrfbj3h5xvwz7hmeas-422719951332.europe-west2.run.app/sitemap.xml
+Sitemap: https://safe-era2.vercel.app/sitemap.xml

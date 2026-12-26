@@ -357,6 +357,16 @@ export default function App() {
     }
     try {
       document.title = pageTitle;
+      const canonicalUrl = `https://safe-era2.vercel.app${clean === '/' ? '/' : clean}`;
+      let canonicalLink = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
+      if (!canonicalLink) {
+        canonicalLink = document.createElement('link');
+        canonicalLink.rel = 'canonical';
+        document.head.appendChild(canonicalLink);
+      }
+      canonicalLink.href = canonicalUrl;
+      const ogUrlMeta = document.querySelector('meta[property="og:url"]');
+      if (ogUrlMeta) ogUrlMeta.setAttribute('content', canonicalUrl);
     } catch {
       // Ignore
     }
