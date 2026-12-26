@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowLeft,
+  ArrowRight,
   Award,
   BadgeCheck,
   Calendar,
@@ -44,6 +44,43 @@ interface VaultCertificateItem {
   certificateLevel: string;
   verificationStatus: 'Verified' | 'Pending' | 'Revoked';
   rawDate: number;
+}
+
+const CERT_STATUS_AR: Record<VaultCertificateItem['verificationStatus'], string> = {
+  Verified: 'موثّقة',
+  Pending: 'قيد المراجعة',
+  Revoked: 'ملغاة',
+};
+
+const MONTH_AR: Record<string, string> = {
+  january: 'يناير',
+  february: 'فبراير',
+  march: 'مارس',
+  april: 'أبريل',
+  may: 'مايو',
+  june: 'يونيو',
+  july: 'يوليو',
+  august: 'أغسطس',
+  september: 'سبتمبر',
+  october: 'أكتوبر',
+  november: 'نوفمبر',
+  december: 'ديسمبر',
+};
+
+function translateDateLabel(value?: string): string {
+  if (!value) return '—';
+  let out = value;
+  for (const [en, ar] of Object.entries(MONTH_AR)) {
+    out = out.replace(new RegExp(`\\b${en}\\b`, 'gi'), ar);
+  }
+  return out;
+}
+
+function translateHoursLabel(hours?: string): string {
+  if (!hours) return '—';
+  return hours
+    .replace(/\bHours\b/gi, 'ساعة')
+    .replace(/\bHour\b/gi, 'ساعة');
 }
 
 export default function CertificateVaultPage({
@@ -184,7 +221,7 @@ export default function CertificateVaultPage({
 
       map.set(cid, {
         id: cid,
-        courseName: docData.courseName || docData.itemTitle || 'Occupational Safety & Health Program',
+        courseName: docData.courseName || docData.itemTitle || 'برنامج السلامة والصحة المهنية',
         certificateId: cid,
         serialNumber: docData.serialNumber || docData.compositeCode || cid,
         completionDate: docData.completionDate || (docData.createdAt ? formatMemberIssueDate(docData.createdAt) : ''),
@@ -208,11 +245,11 @@ export default function CertificateVaultPage({
 
       map.set(cid, {
         id: cid,
-        courseName: cred.courseEnglishTitle || cred.itemTitle || 'Safe Era Course Certificate',
+        courseName: cred.courseEnglishTitle || cred.itemTitle || 'شهادة دورة تدريبية من Safe Era',
         certificateId: cid,
         serialNumber: cred.serialNumber || cred.compositeCode || cid,
         completionDate: cred.createdAt ? formatMemberIssueDate(cred.createdAt) : '',
-        trainingHours: cred.trainingHours ? `${cred.trainingHours} Hours` : '',
+        trainingHours: cred.trainingHours ? `${cred.trainingHours} ساعة` : '',
         assessmentScore: cred.assessmentScore ? `${cred.assessmentScore}%` : '',
         certificateLevel: cred.certificateLevel || '',
         verificationStatus: 'Verified',
@@ -285,7 +322,7 @@ export default function CertificateVaultPage({
   const vaultNavItems: AccountNavItem[] = [
     {
       id: 'certificates',
-      label: 'Certificate Vault',
+      label: 'خزنة الشهادات',
       onClick: () => onNavigate('/dashboard/certificates'),
       active: true,
       pin: true,
@@ -294,17 +331,17 @@ export default function CertificateVaultPage({
     },
     {
       id: 'dashboard',
-      label: 'Back to Dashboard',
+      label: 'العودة إلى لوحة العضو',
       onClick: () => onNavigate('/dashboard'),
       pin: 'end',
-      icon: <ArrowLeft className="w-3.5 h-3.5 shrink-0" />,
+      icon: <ArrowRight className="w-3.5 h-3.5 shrink-0" />,
       className:
         'px-3.5 py-1.5 rounded-lg bg-[#0B5D4B] hover:bg-[#094d3e] text-xs font-bold text-white flex items-center gap-1.5 cursor-pointer shadow-xs whitespace-nowrap shrink-0',
     },
   ];
 
   return (
-    <div dir="ltr" className="min-h-screen bg-[#0B1120] text-slate-100 flex flex-col">
+    <div dir="rtl" className="min-h-screen bg-[#0B1120] text-slate-100 flex flex-col">
       {/* Top Navigation Bar */}
       <header className="sticky top-0 z-40 bg-[#0F172A]/95 backdrop-blur border-b border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
@@ -312,7 +349,7 @@ export default function CertificateVaultPage({
             <button
               type="button"
               onClick={() => onNavigate('/dashboard')}
-              className="flex items-center gap-2.5 text-left cursor-pointer min-w-0"
+              className="flex items-center gap-2.5 text-right cursor-pointer min-w-0"
             >
               <img
                 src="/assets/aistudio/logo_b3db4c48.png"
@@ -321,10 +358,10 @@ export default function CertificateVaultPage({
               />
               <div className="min-w-0">
                 <div className="text-sm font-extrabold text-white leading-tight truncate">
-                  Safe Era Certificate Vault
+                  خزنة شهادات Safe Era
                 </div>
                 <div className="text-[11px] text-slate-400 leading-tight hidden sm:block truncate">
-                  Official Accreditation &amp; Credential Management
+                  الإدارة الرسمية للاعتمادات والشهادات المهنية
                 </div>
               </div>
             </button>
@@ -332,8 +369,8 @@ export default function CertificateVaultPage({
 
           <AccountHeaderNav
             items={vaultNavItems}
-            dir="ltr"
-            ariaLabel="Certificate Vault Navigation"
+            dir="rtl"
+            ariaLabel="تنقل خزنة الشهادات"
           />
         </div>
       </header>
@@ -341,26 +378,26 @@ export default function CertificateVaultPage({
       {/* Main Content Area */}
       <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8 flex-1">
         {/* Header Hero Banner */}
-        <div className="rounded-2xl bg-gradient-to-r from-[#0F2420] via-[#111C2E] to-[#0F172A] border border-slate-800 p-6 sm:p-8 shadow-xl relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="absolute -right-12 -bottom-12 w-64 h-64 rounded-full bg-[#C89B3C]/10 blur-3xl pointer-events-none" />
+        <div className="rounded-2xl bg-gradient-to-l from-[#0F2420] via-[#111C2E] to-[#0F172A] border border-slate-800 p-6 sm:p-8 shadow-xl relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="absolute -left-12 -bottom-12 w-64 h-64 rounded-full bg-[#C89B3C]/10 blur-3xl pointer-events-none" />
 
           <div className="space-y-2 relative z-10 max-w-2xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-xs font-bold text-emerald-300">
-              <ShieldCheck className="w-4 h-4" />
-              <span>Phase 2 Production Certificate Vault</span>
+              <ShieldCheck className="w-4 h-4 shrink-0" />
+              <span>خزنة الشهادات المعتمدة — Safe Era</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-              Accredited Certificate Management Vault
+              خزنة إدارة الشهادات المعتمدة
             </h1>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Access, inspect, verify, and print all officially issued Safe Era Academy training certificates, competency accreditations, and professional credentials in real-time.
+              استعرض وتحقق واطبع جميع شهادات التدريب المعتمدة والاعتمادات المهنية الصادرة رسمياً من أكاديمية Safe Era بشكل فوري.
             </p>
           </div>
 
           <div className="flex items-center gap-3 relative z-10 shrink-0">
             <div className="px-5 py-3 rounded-xl bg-slate-900/90 border border-slate-700 text-center shadow-inner">
-              <div className="text-xs text-slate-400 font-semibold uppercase tracking-wider">
-                Vault Status
+              <div className="text-xs text-slate-400 font-semibold">
+                حالة الخزنة
               </div>
               <div className={`text-sm font-extrabold mt-0.5 flex items-center gap-1.5 justify-center ${
                 loading ? 'text-slate-300' : user ? 'text-emerald-400' : 'text-slate-300'
@@ -368,7 +405,7 @@ export default function CertificateVaultPage({
                 <span className={`w-2 h-2 rounded-full ${
                   loading ? 'bg-slate-400 animate-pulse' : user ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'
                 }`} />
-                <span>{loading ? 'Loading...' : user ? 'Synchronized' : 'Sign In Required'}</span>
+                <span>{loading ? 'جارٍ التحميل...' : user ? 'متزامنة' : 'يلزم تسجيل الدخول'}</span>
               </div>
             </div>
           </div>
@@ -377,48 +414,48 @@ export default function CertificateVaultPage({
         {/* Stats Bar */}
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="rounded-xl bg-[#111C2E] border border-slate-800 p-5 flex flex-col justify-between gap-2">
-            <div className="flex items-center justify-between text-slate-400 text-xs font-semibold uppercase tracking-wider">
-              <span>Total Certificates</span>
-              <Award className="w-4 h-4 text-amber-400" />
+            <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
+              <span>إجمالي الشهادات</span>
+              <Award className="w-4 h-4 text-amber-400 shrink-0" />
             </div>
             <div className="text-3xl font-extrabold text-white">{totalCertificatesCount}</div>
-            <div className="text-xs text-slate-400">Issued credentials archive</div>
+            <div className="text-xs text-slate-400">أرشيف الاعتمادات الصادرة</div>
           </div>
 
           <div className="rounded-xl bg-[#111C2E] border border-slate-800 p-5 flex flex-col justify-between gap-2">
-            <div className="flex items-center justify-between text-slate-400 text-xs font-semibold uppercase tracking-wider">
-              <span>Verified Certificates</span>
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+            <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
+              <span>الشهادات الموثّقة</span>
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
             </div>
             <div className="text-3xl font-extrabold text-emerald-400">
               {verifiedCertificatesCount}
             </div>
             <div className={`text-xs font-semibold ${verifiedCertificatesCount > 0 ? 'text-emerald-300' : 'text-slate-400'}`}>
               {totalCertificatesCount === 0
-                ? 'No certificates issued yet'
+                ? 'لم تصدر أي شهادات بعد'
                 : verifiedCertificatesCount === totalCertificatesCount
-                  ? 'All issued records verified'
-                  : `${verifiedCertificatesCount} of ${totalCertificatesCount} verified`}
+                  ? 'جميع السجلات الصادرة موثّقة'
+                  : `${verifiedCertificatesCount} من ${totalCertificatesCount} موثّقة`}
             </div>
           </div>
 
           <div className="rounded-xl bg-[#111C2E] border border-slate-800 p-5 flex flex-col justify-between gap-2">
-            <div className="flex items-center justify-between text-slate-400 text-xs font-semibold uppercase tracking-wider">
-              <span>Training Hours Completed</span>
-              <Clock className="w-4 h-4 text-sky-400" />
+            <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
+              <span>ساعات التدريب المكتملة</span>
+              <Clock className="w-4 h-4 text-sky-400 shrink-0" />
             </div>
             <div className="text-3xl font-extrabold text-white">
-              {totalTrainingHours !== null ? `${totalTrainingHours} Hours` : '—'}
+              {totalTrainingHours !== null ? `${totalTrainingHours} ساعة` : '—'}
             </div>
             <div className="text-xs text-slate-400">
-              {totalTrainingHours !== null ? 'Professional HSE hours' : 'No training hours recorded yet'}
+              {totalTrainingHours !== null ? 'ساعات تدريب مهنية معتمدة' : 'لم تُسجّل ساعات تدريب بعد'}
             </div>
           </div>
 
           <div className="rounded-xl bg-[#111C2E] border border-slate-800 p-5 flex flex-col justify-between gap-2">
-            <div className="flex items-center justify-between text-slate-400 text-xs font-semibold uppercase tracking-wider">
-              <span>Average Assessment Score</span>
-              <TrendingUp className="w-4 h-4 text-amber-300" />
+            <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
+              <span>متوسط درجة التقييم</span>
+              <TrendingUp className="w-4 h-4 text-amber-300 shrink-0" />
             </div>
             <div
               className={`text-3xl font-extrabold ${
@@ -432,8 +469,8 @@ export default function CertificateVaultPage({
             {totalCertificatesCount > 0 && averageScore !== null && (
               <div className="text-xs text-slate-400">
                 {averageScore >= 90
-                  ? 'Excellence threshold achieved'
-                  : 'Average across completed assessments'}
+                  ? 'تم تحقيق مستوى التميّز'
+                  : 'المتوسط العام للتقييمات المكتملة'}
               </div>
             )}
           </div>
@@ -446,10 +483,10 @@ export default function CertificateVaultPage({
           <div className="flex flex-wrap items-center gap-1.5 bg-slate-900/90 border border-slate-800 p-1 rounded-xl">
             {(
               [
-                { key: 'all', label: 'All Certificates' },
-                { key: 'verified', label: 'Verified' },
-                { key: 'pending', label: 'Pending' },
-                { key: 'revoked', label: 'Revoked' },
+                { key: 'all', label: 'جميع الشهادات' },
+                { key: 'verified', label: 'موثّقة' },
+                { key: 'pending', label: 'قيد المراجعة' },
+                { key: 'revoked', label: 'ملغاة' },
               ] as const
             ).map((tab) => (
               <button
@@ -470,20 +507,21 @@ export default function CertificateVaultPage({
           {/* Search & Sort Controls */}
           <div className="flex flex-wrap items-center gap-3">
             <div className="relative flex items-center">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none" />
+              <Search className="w-4 h-4 text-slate-400 absolute right-3 pointer-events-none" />
               <input
                 type="text"
+                dir="auto"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search course or certificate ID..."
-                aria-label="Search Certificates"
-                className="bg-slate-900 border border-slate-700/80 rounded-xl pl-9 pr-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#0B5D4B] w-full sm:w-64"
+                placeholder="ابحث باسم الدورة أو رقم الشهادة..."
+                aria-label="البحث في الشهادات"
+                className="bg-slate-900 border border-slate-700/80 rounded-xl pr-9 pl-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#0B5D4B] w-full sm:w-64"
               />
             </div>
 
             <div
               role="group"
-              aria-label="Sort Order"
+              aria-label="ترتيب العرض"
               className="flex items-center gap-1 bg-slate-900/90 border border-slate-800 p-1 rounded-xl"
             >
               <button
@@ -495,7 +533,7 @@ export default function CertificateVaultPage({
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
-                Newest First
+                الأحدث أولاً
               </button>
               <button
                 type="button"
@@ -506,7 +544,7 @@ export default function CertificateVaultPage({
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
-                Oldest First
+                الأقدم أولاً
               </button>
             </div>
           </div>
@@ -515,28 +553,28 @@ export default function CertificateVaultPage({
 
         {/* Certificate Cards Grid */}
         <section className="space-y-4">
-          <div className="flex items-center justify-between text-xs font-bold text-slate-400 uppercase tracking-wider px-1">
-            <span>Certificate Records ({filteredCertificates.length})</span>
-            <span>Official Safe Era Accreditation</span>
+          <div className="flex items-center justify-between text-xs font-bold text-slate-400 px-1">
+            <span>سجلات الشهادات ({filteredCertificates.length})</span>
+            <span>الاعتماد الرسمي من Safe Era</span>
           </div>
 
           {loading ? (
             <div className="rounded-2xl bg-[#111C2E] border border-slate-800 p-12 text-center space-y-3">
               <RefreshCw className="w-8 h-8 text-[#0B5D4B] animate-spin mx-auto" />
               <div className="text-sm font-bold text-slate-200">
-                Loading Certificate Vault from Firestore...
+                جارٍ تحميل خزنة الشهادات...
               </div>
             </div>
           ) : filteredCertificates.length === 0 ? (
             <div className="rounded-2xl bg-[#111C2E] border border-slate-800 p-12 text-center space-y-3">
               <FileCheck2 className="w-10 h-10 text-slate-600 mx-auto" />
-              <div className="text-base font-bold text-white">No certificates found</div>
+              <div className="text-base font-bold text-white">لا توجد شهادات</div>
               <p className="text-xs text-slate-400 max-w-md mx-auto">
                 {searchQuery || filterStatus !== 'all'
-                  ? 'No certificates match your current filter or search criteria.'
+                  ? 'لا توجد شهادات مطابقة لمعايير البحث أو التصفية الحالية.'
                   : !user && !memberId
-                    ? 'Sign in to your Safe Era account to view your issued certificates, or verify a specific certificate code from the verification portal.'
-                    : 'No certificates have been issued yet. Completed accredited assessments will appear here automatically.'}
+                    ? 'سجّل الدخول إلى حسابك في Safe Era لعرض شهاداتك الصادرة، أو تحقّق من رمز شهادة محدد عبر بوابة التحقق.'
+                    : 'لم تصدر أي شهادات بعد. ستظهر التقييمات المعتمدة المكتملة هنا تلقائياً.'}
               </p>
             </div>
           ) : (
@@ -547,7 +585,7 @@ export default function CertificateVaultPage({
                   data-testid="certificate-card"
                   className="rounded-2xl bg-[#111C2E] border border-slate-800 hover:border-amber-500/40 p-5 flex flex-col justify-between gap-5 transition-all shadow-lg relative overflow-hidden group"
                 >
-                  <div className="absolute top-0 right-0 w-32 h-32 bg-[#0B5D4B]/5 rounded-bl-full pointer-events-none group-hover:bg-[#C89B3C]/10 transition-colors" />
+                  <div className="absolute top-0 left-0 w-32 h-32 bg-[#0B5D4B]/5 rounded-br-full pointer-events-none group-hover:bg-[#C89B3C]/10 transition-colors" />
 
                   <div className="space-y-3 relative z-10">
                     <div className="flex items-start justify-between gap-2">
@@ -557,9 +595,9 @@ export default function CertificateVaultPage({
                           cert.verificationStatus,
                         )}`}
                       >
-                        {cert.verificationStatus}
+                        {CERT_STATUS_AR[cert.verificationStatus] || cert.verificationStatus}
                       </span>
-                      <span className="text-[11px] font-mono text-slate-400 tracking-wide">
+                      <span dir="ltr" className="text-[11px] font-mono text-slate-400 tracking-wide">
                         {cert.serialNumber}
                       </span>
                     </div>
@@ -570,21 +608,25 @@ export default function CertificateVaultPage({
 
                     <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800 text-xs text-slate-300">
                       <div>
-                        <span className="text-slate-500 block text-[10px]">Certificate ID</span>
-                        <strong className="font-mono text-white text-[11px]">{cert.certificateId}</strong>
-                      </div>
-                      <div>
-                        <span className="text-slate-500 block text-[10px]">Completion Date</span>
-                        <strong className="text-white font-medium">{cert.completionDate || '—'}</strong>
-                      </div>
-                      <div>
-                        <span className="text-slate-500 block text-[10px]">Training Hours</span>
-                        <strong className={cert.trainingHours ? 'text-emerald-300 font-bold' : 'text-slate-400 font-bold'}>
-                          {cert.trainingHours || '—'}
+                        <span className="text-slate-500 block text-[10px]">معرّف الشهادة</span>
+                        <strong dir="ltr" className="inline-block font-mono text-white text-[11px]">
+                          {cert.certificateId}
                         </strong>
                       </div>
                       <div>
-                        <span className="text-slate-500 block text-[10px]">Assessment Score</span>
+                        <span className="text-slate-500 block text-[10px]">تاريخ الإتمام</span>
+                        <strong className="text-white font-medium">
+                          {translateDateLabel(cert.completionDate)}
+                        </strong>
+                      </div>
+                      <div>
+                        <span className="text-slate-500 block text-[10px]">ساعات التدريب</span>
+                        <strong className={cert.trainingHours ? 'text-emerald-300 font-bold' : 'text-slate-400 font-bold'}>
+                          {translateHoursLabel(cert.trainingHours)}
+                        </strong>
+                      </div>
+                      <div>
+                        <span className="text-slate-500 block text-[10px]">درجة التقييم</span>
                         <strong className={cert.assessmentScore ? 'text-amber-300 font-bold' : 'text-slate-400 font-bold'}>
                           {cert.assessmentScore ? `⭐ ${cert.assessmentScore}` : '—'}
                         </strong>
@@ -598,8 +640,8 @@ export default function CertificateVaultPage({
                       onClick={() => onNavigate(`/certificate/${encodeURIComponent(cert.certificateId)}`)}
                       className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
                     >
-                      <BadgeCheck className="w-4 h-4 text-emerald-400" />
-                      <span>Verify Certificate</span>
+                      <BadgeCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+                      <span>التحقق من الشهادة</span>
                     </button>
 
                     <div className="grid grid-cols-2 gap-2">
@@ -610,8 +652,8 @@ export default function CertificateVaultPage({
                         }
                         className="px-3 py-2 rounded-xl bg-[#0B5D4B] hover:bg-[#094d3e] text-xs font-bold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                       >
-                        <Printer className="w-3.5 h-3.5" />
-                        <span>Open &amp; Print</span>
+                        <Printer className="w-3.5 h-3.5 shrink-0" />
+                        <span>فتح وطباعة</span>
                       </button>
 
                       <button
@@ -621,8 +663,8 @@ export default function CertificateVaultPage({
                         }
                         className="px-3 py-2 rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 text-xs font-bold text-slate-200 inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                       >
-                        <Download className="w-3.5 h-3.5 text-amber-300" />
-                        <span>Download PDF</span>
+                        <Download className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                        <span>تنزيل PDF</span>
                       </button>
                     </div>
                   </div>

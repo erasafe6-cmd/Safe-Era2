@@ -24,6 +24,63 @@ interface EmployerVerificationPortalProps {
   onNavigate: (path: string) => void;
 }
 
+const MEMBERSHIP_TITLE_AR: Record<string, string> = {
+  'Safety Learner': 'متعلم سلامة',
+  'Certified Professional': 'محترف معتمد',
+  'Safety Expert': 'خبير سلامة',
+};
+
+const STATUS_AR: Record<string, string> = {
+  active: 'نشط',
+  inactive: 'غير نشط',
+  suspended: 'معلّق',
+  expired: 'منتهي الصلاحية',
+  revoked: 'ملغى',
+  pending: 'قيد المراجعة',
+  verified: 'موثّقة',
+};
+
+const LEVEL_AR: Record<string, string> = {
+  professional: 'احترافي',
+  expert: 'خبير',
+  foundational: 'تأسيسي',
+  beginner: 'تأسيسي',
+};
+
+const MONTH_AR: Record<string, string> = {
+  january: 'يناير',
+  february: 'فبراير',
+  march: 'مارس',
+  april: 'أبريل',
+  may: 'مايو',
+  june: 'يونيو',
+  july: 'يوليو',
+  august: 'أغسطس',
+  september: 'سبتمبر',
+  october: 'أكتوبر',
+  november: 'نوفمبر',
+  december: 'ديسمبر',
+};
+
+function translateValue(map: Record<string, string>, val?: string, fallback = '—'): string {
+  if (!val) return fallback;
+  return map[val] || map[val.trim().toLowerCase()] || val;
+}
+
+function translateDateLabel(value?: string): string {
+  if (!value) return '—';
+  let out = value;
+  for (const [en, ar] of Object.entries(MONTH_AR)) {
+    out = out.replace(new RegExp(`\\b${en}\\b`, 'gi'), ar);
+  }
+  return out;
+}
+
+function translateHoursLabel(hours?: string): string {
+  if (!hours) return '—';
+  return hours.replace(/\bHours\b/gi, 'ساعة').replace(/\bHour\b/gi, 'ساعة');
+}
+
 export default function EmployerVerificationPortal({ onNavigate }: EmployerVerificationPortalProps) {
   const [searchType, setSearchType] = useState<'member' | 'certificate'>('member');
   const [queryInput, setQueryInput] = useState<string>('');
@@ -126,7 +183,7 @@ export default function EmployerVerificationPortal({ onNavigate }: EmployerVerif
       {/* Main Container */}
       <main className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-10 space-y-8 flex-1">
         {/* Banner Hero */}
-        <div className="rounded-2xl bg-gradient-to-r from-[#0F2420] via-[#111C2E] to-[#0F172A] border border-slate-800 p-6 sm:p-8 shadow-2xl text-center space-y-3">
+        <div className="rounded-2xl bg-gradient-to-l from-[#0F2420] via-[#111C2E] to-[#0F172A] border border-slate-800 p-6 sm:p-8 shadow-2xl text-center space-y-3">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-xs font-bold text-emerald-300">
             <ShieldCheck className="w-4 h-4" />
             <span>بوابة التحقق الرسمية لأصحاب الأعمال والمدققين</span>
@@ -179,6 +236,7 @@ export default function EmployerVerificationPortal({ onNavigate }: EmployerVerif
               <Search className="w-5 h-5 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
+                dir="auto"
                 required
                 value={queryInput}
                 onChange={(e) => setQueryInput(e.target.value)}
@@ -187,7 +245,9 @@ export default function EmployerVerificationPortal({ onNavigate }: EmployerVerif
                     ? 'أدخل رقم العضوية (مثال: SE-123456)'
                     : 'أدخل رقم الشهادة أو الرقم التسلسلي'
                 }
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl pr-12 pl-4 py-3.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#0B5D4B] font-mono"
+                className={`w-full bg-slate-900 border border-slate-700 rounded-xl pr-12 pl-4 py-3.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#0B5D4B] placeholder:font-sans placeholder:text-xs sm:placeholder:text-sm ${
+                  queryInput ? 'font-mono' : 'font-sans'
+                }`}
               />
             </div>
             <button
@@ -225,18 +285,25 @@ export default function EmployerVerificationPortal({ onNavigate }: EmployerVerif
                     <img
                       src={foundMember.profilePhoto || foundMember.photoUrl || '/assets/aistudio/logo_b3db4c48.png'}
                       alt={foundMember.memberName}
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = '/assets/aistudio/logo_b3db4c48.png';
+                      }}
                       className="w-24 h-24 rounded-2xl object-cover border-2 border-amber-400 shadow-lg bg-slate-900"
                     />
                     <div className="space-y-2 text-center sm:text-right flex-1">
                       <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
                         <span className="px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-extrabold">
-                          {foundMember.membershipLevel || 'محترف معتمد'}
+                          {translateValue(MEMBERSHIP_TITLE_AR, foundMember.membershipLevel, 'محترف معتمد')}
                         </span>
                         <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold">
-                          الحالة: {foundMember.status || 'نشط'}
+                          الحالة: {translateValue(STATUS_AR, foundMember.status, 'نشط')}
                         </span>
-                        <span className="px-3 py-1 rounded-full bg-slate-800 text-slate-200 text-xs font-mono">
-                          المعرّف: {foundMember.memberId}
+                        <span className="px-3 py-1 rounded-full bg-slate-800 text-slate-200 text-xs">
+                          المعرّف:{' '}
+                          <span dir="ltr" className="font-mono">
+                            {foundMember.memberId}
+                          </span>
                         </span>
                       </div>
                       <h2 className="text-2xl font-extrabold text-white">{foundMember.memberName}</h2>
@@ -297,7 +364,7 @@ export default function EmployerVerificationPortal({ onNavigate }: EmployerVerif
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold">
-                      {foundCertificate.verificationStatus || 'موثّقة'}
+                      {translateValue(STATUS_AR, foundCertificate.verificationStatus, 'موثّقة')}
                     </span>
                     <span className="text-xs font-mono text-slate-400" dir="ltr">{foundCertificate.certificateId}</span>
                   </div>
@@ -305,19 +372,21 @@ export default function EmployerVerificationPortal({ onNavigate }: EmployerVerif
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 text-xs">
                     <div className="bg-slate-900 p-3 rounded-xl">
                       <span className="text-slate-500 block text-[10px]">تاريخ الإتمام</span>
-                      <strong className="text-white">{foundCertificate.completionDate}</strong>
+                      <strong className="text-white">{translateDateLabel(foundCertificate.completionDate)}</strong>
                     </div>
                     <div className="bg-slate-900 p-3 rounded-xl">
                       <span className="text-slate-500 block text-[10px]">ساعات التدريب</span>
-                      <strong className="text-emerald-300">{foundCertificate.trainingHours}</strong>
+                      <strong className="text-emerald-300">{translateHoursLabel(foundCertificate.trainingHours)}</strong>
                     </div>
                     <div className="bg-slate-900 p-3 rounded-xl">
                       <span className="text-slate-500 block text-[10px]">درجة التقييم</span>
-                      <strong className="text-amber-300">⭐ {foundCertificate.assessmentScore}</strong>
+                      <strong className="text-amber-300">
+                        {foundCertificate.assessmentScore ? `⭐ ${foundCertificate.assessmentScore}` : '—'}
+                      </strong>
                     </div>
                     <div className="bg-slate-900 p-3 rounded-xl">
                       <span className="text-slate-500 block text-[10px]">المستوى</span>
-                      <strong className="text-white">{foundCertificate.certificateLevel || 'احترافي'}</strong>
+                      <strong className="text-white">{translateValue(LEVEL_AR, foundCertificate.certificateLevel, 'احترافي')}</strong>
                     </div>
                   </div>
                 </div>

@@ -39,6 +39,54 @@ interface MemberCardPageProps {
   onSignInPrompt: () => void;
 }
 
+const MEMBERSHIP_TITLE_AR: Record<string, string> = {
+  'Safety Learner': 'متعلم سلامة',
+  'Certified Professional': 'محترف معتمد',
+  'Safety Expert': 'خبير سلامة',
+};
+
+const MEMBER_STATUS_AR: Record<string, string> = {
+  active: 'نشط',
+  inactive: 'غير نشط',
+  suspended: 'معلّق',
+  expired: 'منتهي الصلاحية',
+  revoked: 'ملغى',
+  pending: 'قيد المراجعة',
+};
+
+const MONTH_AR: Record<string, string> = {
+  january: 'يناير',
+  february: 'فبراير',
+  march: 'مارس',
+  april: 'أبريل',
+  may: 'مايو',
+  june: 'يونيو',
+  july: 'يوليو',
+  august: 'أغسطس',
+  september: 'سبتمبر',
+  october: 'أكتوبر',
+  november: 'نوفمبر',
+  december: 'ديسمبر',
+};
+
+function translateMembershipTitle(title: string): string {
+  return MEMBERSHIP_TITLE_AR[title] || title;
+}
+
+function translateMemberStatus(status?: string | null): string {
+  if (!status) return '—';
+  return MEMBER_STATUS_AR[status.trim().toLowerCase()] || status;
+}
+
+function translateDateLabel(value?: string | null): string {
+  if (!value) return '—';
+  let out = value;
+  for (const [en, ar] of Object.entries(MONTH_AR)) {
+    out = out.replace(new RegExp(`\\b${en}\\b`, 'gi'), ar);
+  }
+  return out;
+}
+
 export function MemberCardPage({
   memberId,
   user,
@@ -96,7 +144,7 @@ export function MemberCardPage({
         setLoading(false);
       },
       (err) => {
-        setErrorMsg(err.message || 'Unable to load membership card from Firebase.');
+        setErrorMsg(err.message || 'تعذّر تحميل بطاقة العضوية من السجل.');
         setLoading(false);
       },
     );
@@ -207,7 +255,7 @@ export function MemberCardPage({
         updatedAt: serverTimestamp(),
       });
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to update status.');
+      setErrorMsg(err instanceof Error ? err.message : 'تعذّر تحديث الحالة.');
     } finally {
       setUpdatingStatus(false);
     }
@@ -216,7 +264,7 @@ export function MemberCardPage({
   const cardNavItems: AccountNavItem[] = [
     {
       id: 'member-card',
-      label: 'Member Card',
+      label: 'بطاقة العضوية',
       onClick: () => onNavigate(`/member-card/${encodeURIComponent(cleanId)}`),
       active: true,
       pin: true,
@@ -225,7 +273,7 @@ export function MemberCardPage({
     },
     {
       id: 'verify-page',
-      label: 'Public Verification Page',
+      label: 'صفحة التحقق العامة',
       onClick: () => onNavigate(`/member/${encodeURIComponent(cleanId)}`),
       icon: <ExternalLink className="w-3.5 h-3.5 shrink-0" />,
       className:
@@ -233,38 +281,38 @@ export function MemberCardPage({
     },
     {
       id: 'home',
-      label: 'Back to Platform',
+      label: 'العودة إلى المنصة',
       onClick: () => onNavigate('/'),
       pin: 'end',
-      icon: <ArrowRight className="w-3.5 h-3.5 rotate-180 shrink-0" />,
+      icon: <ArrowRight className="w-3.5 h-3.5 shrink-0" />,
       className:
         'px-3.5 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer',
     },
   ];
 
   return (
-    <div dir="ltr" className="min-h-screen bg-[#F6F7F8] text-[#111827] flex flex-col">
+    <div dir="rtl" className="min-h-screen bg-[#F6F7F8] text-[#111827] flex flex-col">
       {/* Top Institutional Navigation Bar */}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => onNavigate('/')}
-            className="flex items-center gap-2.5 text-slate-900 font-bold min-w-0 shrink md:shrink-0 cursor-pointer"
+            className="flex items-center gap-2.5 text-slate-900 font-bold text-right min-w-0 shrink md:shrink-0 cursor-pointer"
           >
             <img
               src="/assets/aistudio/logo_b3db4c48.png"
               alt="Safe Era"
               className="w-8 h-8 rounded object-cover shrink-0"
             />
-            <span className="truncate">Safe Era Academy</span>
+            <span className="truncate">أكاديمية Safe Era</span>
           </button>
 
           <AccountHeaderNav
             items={cardNavItems}
-            dir="ltr"
+            dir="rtl"
             theme="light"
-            ariaLabel="Membership Card Navigation"
+            ariaLabel="تنقل بطاقة العضوية"
           />
         </div>
       </header>
@@ -273,16 +321,25 @@ export function MemberCardPage({
         {loading ? (
           <div className="bg-white border border-slate-200 rounded-xl p-12 flex flex-col items-center justify-center gap-3 text-slate-600">
             <Loader2 className="w-7 h-7 animate-spin text-[#0B5D4B]" />
-            <p className="text-sm font-medium">Loading Safe Era membership card ({cleanId})...</p>
+            <p className="text-sm font-medium text-center">
+              جارٍ تحميل بطاقة عضوية Safe Era (
+              <span dir="ltr" className="font-mono font-bold">
+                {cleanId}
+              </span>
+              )...
+            </p>
           </div>
         ) : !member ? (
           <div className="bg-white border border-red-200 rounded-xl p-8 sm:p-10 text-center space-y-4 max-w-2xl mx-auto">
             <XCircle className="w-10 h-10 text-red-600 mx-auto" />
             <div className="space-y-1">
-              <h1 className="text-xl font-bold text-slate-900">Membership Record Not Found</h1>
+              <h1 className="text-xl font-bold text-slate-900">سجل العضوية غير موجود</h1>
               <p className="text-sm text-slate-600">
-                No membership card is registered in Firebase for Member ID{' '}
-                <span className="font-mono-num font-bold text-slate-900">{cleanId}</span>.
+                لا توجد بطاقة عضوية مسجّلة في السجل لرقم العضوية{' '}
+                <span dir="ltr" className="font-mono-num font-bold text-slate-900">
+                  {cleanId}
+                </span>
+                .
               </p>
               {errorMsg && <p className="text-xs text-red-600 pt-1">{errorMsg}</p>}
             </div>
@@ -294,7 +351,7 @@ export function MemberCardPage({
                   onClick={onSignInPrompt}
                   className="px-4 py-2.5 rounded-lg bg-[#0B5D4B] text-white text-xs font-bold hover:bg-[#094a3c] cursor-pointer"
                 >
-                  Sign In to Sync Membership
+                  سجّل الدخول لمزامنة العضوية
                 </button>
               ) : null}
               <button
@@ -302,7 +359,7 @@ export function MemberCardPage({
                 onClick={() => onNavigate('/')}
                 className="px-4 py-2.5 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
               >
-                Return Home
+                العودة إلى الرئيسية
               </button>
             </div>
           </div>
@@ -312,16 +369,20 @@ export function MemberCardPage({
             <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 no-print">
               <div className="space-y-1">
                 <div className="flex items-center gap-2 text-xs font-semibold text-[#0B5D4B]">
-                  <ShieldCheck className="w-4 h-4 text-[#C89B3C]" />
-                  <span>Safe Era Official Membership Card · 9 cm × 6 cm</span>
+                  <ShieldCheck className="w-4 h-4 text-[#C89B3C] shrink-0" />
+                  <span>بطاقة العضوية الرسمية من Safe Era · 9 سم × 6 سم</span>
                 </div>
                 <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
                   {member.memberName}
                 </h1>
                 <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
-                  <span className="font-mono-num font-bold text-slate-900">{member.memberId}</span>
+                  <span dir="ltr" className="font-mono-num font-bold text-slate-900">
+                    {member.memberId}
+                  </span>
                   <span aria-hidden="true">·</span>
-                  <span className="font-semibold text-[#0B5D4B]">{unifiedMembershipLevel}</span>
+                  <span className="font-semibold text-[#0B5D4B]">
+                    {translateMembershipTitle(unifiedMembershipLevel)}
+                  </span>
                   <span aria-hidden="true">·</span>
                   <span
                     className={`font-bold inline-flex items-center gap-1 ${
@@ -333,11 +394,11 @@ export function MemberCardPage({
                     }`}
                   >
                     {member.status === 'Active' ? (
-                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                     ) : (
-                      <AlertTriangle className="w-3.5 h-3.5" />
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                     )}
-                    <span>{member.status}</span>
+                    <span>{translateMemberStatus(member.status)}</span>
                   </span>
                 </div>
               </div>
@@ -349,8 +410,8 @@ export function MemberCardPage({
                   onClick={() => void handleDownload('front_png')}
                   className="px-3.5 py-2.5 rounded-lg border border-[#0B5D4B] text-[#0B5D4B] text-xs font-bold hover:bg-[#0B5D4B]/5 disabled:opacity-50 flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>{exporting === 'front_png' ? 'Exporting...' : 'Download Front PNG'}</span>
+                  <Download className="w-3.5 h-3.5 shrink-0" />
+                  <span>{exporting === 'front_png' ? 'جارٍ التصدير...' : 'تنزيل الوجه الأمامي PNG'}</span>
                 </button>
                 <button
                   type="button"
@@ -358,8 +419,8 @@ export function MemberCardPage({
                   onClick={() => void handleDownload('back_png')}
                   className="px-3.5 py-2.5 rounded-lg border border-[#0B5D4B] text-[#0B5D4B] text-xs font-bold hover:bg-[#0B5D4B]/5 disabled:opacity-50 flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>{exporting === 'back_png' ? 'Exporting...' : 'Download Back PNG'}</span>
+                  <Download className="w-3.5 h-3.5 shrink-0" />
+                  <span>{exporting === 'back_png' ? 'جارٍ التصدير...' : 'تنزيل الوجه الخلفي PNG'}</span>
                 </button>
                 <button
                   type="button"
@@ -367,16 +428,16 @@ export function MemberCardPage({
                   onClick={() => void handleDownload('pdf')}
                   className="px-4 py-2.5 rounded-lg bg-[#C89B3C] text-slate-950 text-xs font-bold hover:bg-[#b5892f] disabled:opacity-50 flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <FileText className="w-3.5 h-3.5" />
-                  <span>{exporting === 'pdf' ? 'Generating PDF...' : 'Download PDF (Front & Back)'}</span>
+                  <FileText className="w-3.5 h-3.5 shrink-0" />
+                  <span>{exporting === 'pdf' ? 'جارٍ إنشاء PDF...' : 'تنزيل ملف PDF (الوجهين)'}</span>
                 </button>
                 <button
                   type="button"
                   onClick={handlePrintCard}
                   className="px-3.5 py-2.5 rounded-lg bg-[#0F172A] text-white text-xs font-bold hover:bg-slate-800 flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>Print Membership Card</span>
+                  <Printer className="w-3.5 h-3.5 shrink-0" />
+                  <span>طباعة بطاقة العضوية</span>
                 </button>
               </div>
             </div>
@@ -391,7 +452,7 @@ export function MemberCardPage({
             {admin && (
               <div className="bg-white border border-slate-200 rounded-xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 no-print">
                 <div className="text-xs font-semibold text-slate-700">
-                  Admin Status Control (updates Front, Back & Public Verification in real time):
+                  التحكم الفوري في حالة العضوية (يحدّث الوجه الأمامي والخلفي وصفحة التحقق العامة مباشرة):
                 </div>
                 <div className="flex items-center gap-2">
                   {(['Active', 'Inactive', 'Suspended'] as const).map((st) => (
@@ -406,7 +467,7 @@ export function MemberCardPage({
                           : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
                       }`}
                     >
-                      {st}
+                      {translateMemberStatus(st)}
                     </button>
                   ))}
                 </div>
@@ -415,13 +476,13 @@ export function MemberCardPage({
 
             {/* Dual 9cm x 6cm Card Stage */}
             <div className="grid lg:grid-cols-2 gap-6 print-idcard-container">
-              <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-4">
-                <div className="flex items-center justify-between text-xs no-print">
-                  <span className="font-bold text-slate-900">Front Side · Approved Template</span>
-                  <span className="font-mono-num text-slate-500">9 cm × 6 cm</span>
+              <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-4 min-w-0">
+                <div className="flex items-center justify-between gap-2 text-xs no-print">
+                  <span className="font-bold text-slate-900">الوجه الأمامي · القالب المعتمد</span>
+                  <span className="font-mono-num text-slate-500">9 سم × 6 سم</span>
                 </div>
-                <div className="bg-slate-950 rounded-xl p-4 sm:p-5 flex justify-center border border-slate-800 print-idcard-box">
-                  <div className="w-full max-w-[540px]">
+                <div className="bg-slate-950 rounded-xl p-4 sm:p-5 flex justify-center border border-slate-800 print-idcard-box min-w-0 overflow-hidden">
+                  <div dir="ltr" className="w-full max-w-[540px]">
                     <IdCardFrontEngine
                       fitContainer
                       data={{
@@ -437,15 +498,21 @@ export function MemberCardPage({
                 </div>
               </div>
 
-              <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-4">
-                <div className="flex items-center justify-between text-xs no-print">
-                  <span className="font-bold text-slate-900">Back Side · Dynamic QR & Verification</span>
-                  <span className="font-mono-num text-slate-500">
+              <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-4 min-w-0">
+                <div className="flex items-center justify-between gap-2 text-xs no-print">
+                  <span className="font-bold text-slate-900 shrink-0">
+                    الوجه الخلفي · رمز QR والتحقق المباشر
+                  </span>
+                  <span
+                    dir="ltr"
+                    className="font-mono-num text-slate-500 truncate max-w-[160px] sm:max-w-[260px]"
+                    title={buildMemberVerifyUrl(member.memberId)}
+                  >
                     {buildMemberVerifyUrl(member.memberId)}
                   </span>
                 </div>
-                <div className="bg-slate-950 rounded-xl p-4 sm:p-5 flex justify-center border border-slate-800 print-idcard-box">
-                  <div className="w-full max-w-[540px]">
+                <div className="bg-slate-950 rounded-xl p-4 sm:p-5 flex justify-center border border-slate-800 print-idcard-box min-w-0 overflow-hidden">
+                  <div dir="ltr" className="w-full max-w-[540px]">
                     <IdCardBackEngine
                       fitContainer
                       data={{
@@ -463,25 +530,27 @@ export function MemberCardPage({
             {/* Summary Metadata Strip */}
             <div className="bg-white border border-slate-200 rounded-xl p-5 grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs no-print">
               <div>
-                <div className="text-slate-500 font-medium">Member Since</div>
+                <div className="text-slate-500 font-medium">عضو منذ</div>
                 <div className="text-sm font-bold text-slate-900 font-mono-num mt-0.5">
                   {member.memberSince}
                 </div>
               </div>
               <div>
-                <div className="text-slate-500 font-medium">Issue Date</div>
-                <div className="text-sm font-bold text-slate-900 mt-0.5">{member.issueDate}</div>
+                <div className="text-slate-500 font-medium">تاريخ الإصدار</div>
+                <div className="text-sm font-bold text-slate-900 mt-0.5">
+                  {translateDateLabel(member.issueDate)}
+                </div>
               </div>
               <div>
-                <div className="text-slate-500 font-medium">Certificates Earned</div>
+                <div className="text-slate-500 font-medium">الشهادات المكتسبة</div>
                 <div className="text-sm font-bold text-[#0B5D4B] font-mono-num mt-0.5">
                   {member.certificateCount}
                 </div>
               </div>
               <div>
-                <div className="text-slate-500 font-medium">Skills Stickers Earned</div>
+                <div className="text-slate-500 font-medium">استيكرات المهارات المكتسبة</div>
                 <div className="text-sm font-bold text-[#0B5D4B] font-mono-num mt-0.5">
-                  {resolvedStickerKeys.length} / 9
+                  <span dir="ltr">{resolvedStickerKeys.length} / 9</span>
                 </div>
               </div>
             </div>
