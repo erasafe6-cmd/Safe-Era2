@@ -286,16 +286,18 @@ export default function MemberDashboard({
     return 'Safe Era Member';
   }, [memberRecord, isViewingOwnAccount, defaultResolvedCard.memberFullName]);
 
+  const hasMemberData = Boolean(memberRecord || isViewingOwnAccount);
+
   // Single unified rule: 0-2 Safety Learner, 3-6 Certified Professional, 7-9 Safety Expert
   const membershipLevel: MemberLevelTitle = recognitionInfo.title;
 
-  const memberStatus = memberRecord?.status || 'Active';
-  const memberSince =
+  const memberStatus: string | null = memberRecord?.status ?? null;
+  const memberSince: string | null =
     memberRecord?.memberSince ||
-    (isViewingOwnAccount ? defaultResolvedCard.memberSinceYear : String(new Date().getFullYear()));
-  const issueDate =
+    (isViewingOwnAccount ? defaultResolvedCard.memberSinceYear : null);
+  const issueDate: string | null =
     memberRecord?.issueDate ||
-    (isViewingOwnAccount ? defaultResolvedCard.issueDateEnglish : formatMemberIssueDate());
+    (isViewingOwnAccount ? defaultResolvedCard.issueDateEnglish : null);
   const profilePhoto =
     memberRecord?.profilePhoto ||
     memberRecord?.photoUrl ||
@@ -328,7 +330,7 @@ export default function MemberDashboard({
       byId.set(cid, {
         id: cid,
         courseName: c.courseName || 'Occupational Safety & Health Credential',
-        issueDate: c.completionDate || issueDate,
+        issueDate: c.completionDate || issueDate || '—',
         certificateNumber: cid,
         verificationStatus,
         level: c.certificateLevel,
@@ -346,7 +348,7 @@ export default function MemberDashboard({
         byId.set(cid, {
           id: cid,
           courseName: entry.courseName || 'Safe Era Course Certificate',
-          issueDate: entry.issueDate || issueDate,
+          issueDate: entry.issueDate || issueDate || '—',
           certificateNumber: entry.certificateNumber || cid,
           verificationStatus: 'Verified',
           source: 'member',
@@ -389,8 +391,9 @@ export default function MemberDashboard({
   );
 
   const isMemberVerified = Boolean(memberRecord && memberRecord.status === 'Active');
-  const statusPillStyle =
-    memberStatus === 'Active'
+  const statusPillStyle = !memberStatus
+    ? 'bg-slate-800/80 text-slate-300 border-slate-700'
+    : memberStatus === 'Active'
       ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/40'
       : memberStatus === 'Suspended'
         ? 'bg-amber-500/15 text-amber-300 border-amber-400/40'
@@ -608,24 +611,28 @@ export default function MemberDashboard({
                     {initials}
                   </div>
                 )}
-                <span
-                  className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-[#0F172A] border border-[#C89B3C] flex items-center justify-center text-amber-300"
-                  title="Verified Member Identity"
-                >
-                  <BadgeCheck className="w-4 h-4" />
-                </span>
+                {isMemberVerified && (
+                  <span
+                    className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-[#0F172A] border border-[#C89B3C] flex items-center justify-center text-amber-300"
+                    title="Verified Member Identity"
+                  >
+                    <BadgeCheck className="w-4 h-4" />
+                  </span>
+                )}
               </div>
 
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="px-3 py-1 rounded-full bg-gradient-to-r from-[#C89B3C] to-[#D4AF37] text-[#0B1120] text-xs font-extrabold uppercase tracking-wider">
-                    {membershipLevel}
-                  </span>
+                  {hasMemberData && (
+                    <span className="px-3 py-1 rounded-full bg-gradient-to-r from-[#C89B3C] to-[#D4AF37] text-[#0B1120] text-xs font-extrabold uppercase tracking-wider">
+                      {membershipLevel}
+                    </span>
+                  )}
                   <span
                     className={`px-2.5 py-1 rounded-full border text-xs font-bold inline-flex items-center gap-1.5 ${statusPillStyle}`}
                   >
                     <span className="w-1.5 h-1.5 rounded-full bg-current" />
-                    Status: {memberStatus}
+                    Status: {memberStatus ?? '—'}
                   </span>
                   <span className="px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-xs font-mono text-slate-200">
                     ID: {cleanMemberId || 'Sign In Required'}
@@ -645,11 +652,13 @@ export default function MemberDashboard({
                   <span className="inline-flex items-center gap-1.5">
                     <ShieldCheck className="w-3.5 h-3.5 text-sky-400" />
                     Membership Level:{' '}
-                    <strong className="text-amber-300">{membershipLevel}</strong>
+                    <strong className={hasMemberData ? 'text-amber-300' : 'text-slate-400'}>
+                      {hasMemberData ? membershipLevel : '—'}
+                    </strong>
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <Calendar className="w-3.5 h-3.5 text-emerald-400" />
-                    Member Since: <strong className="text-white">{memberSince}</strong>
+                    Member Since: <strong className="text-white">{memberSince ?? '—'}</strong>
                   </span>
                 </div>
               </div>
@@ -688,7 +697,9 @@ export default function MemberDashboard({
               <span>Certificates Earned</span>
               <Award className="w-4 h-4 text-amber-400" />
             </div>
-            <div className="text-3xl font-extrabold text-white">{certificatesCount}</div>
+            <div className={`text-3xl font-extrabold ${hasMemberData ? 'text-white' : 'text-slate-400'}`}>
+              {hasMemberData ? certificatesCount : '—'}
+            </div>
             <div className="text-xs text-slate-400">
               Verified training &amp; HSE assessments
             </div>
@@ -699,12 +710,20 @@ export default function MemberDashboard({
               <span>Earned Stickers</span>
               <Layers className="w-4 h-4 text-emerald-400" />
             </div>
-            <div className="text-3xl font-extrabold text-white">
-              {earnedCount}{' '}
-              <span className="text-base font-bold text-slate-400">/ {totalStickers}</span>
+            <div className={`text-3xl font-extrabold ${hasMemberData ? 'text-white' : 'text-slate-400'}`}>
+              {hasMemberData ? (
+                <>
+                  {earnedCount}{' '}
+                  <span className="text-base font-bold text-slate-400">/ {totalStickers}</span>
+                </>
+              ) : (
+                '—'
+              )}
             </div>
-            <div className="text-xs text-emerald-300 font-semibold">
-              {recognitionInfo.title} ({recognitionInfo.rangeLabel})
+            <div className={`text-xs font-semibold ${hasMemberData ? 'text-emerald-300' : 'text-slate-400'}`}>
+              {hasMemberData
+                ? `${recognitionInfo.title} (${recognitionInfo.rangeLabel})`
+                : 'Sign in or load a Member ID'}
             </div>
           </div>
 
@@ -713,11 +732,13 @@ export default function MemberDashboard({
               <span>Completion Percentage</span>
               <Sparkles className="w-4 h-4 text-sky-400" />
             </div>
-            <div className="text-3xl font-extrabold text-amber-300">{completionPct}%</div>
+            <div className={`text-3xl font-extrabold ${hasMemberData ? 'text-amber-300' : 'text-slate-400'}`}>
+              {hasMemberData ? `${completionPct}%` : '—'}
+            </div>
             <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
               <div
                 className="h-full rounded-full bg-gradient-to-r from-[#0B5D4B] to-[#C89B3C] transition-all duration-500"
-                style={{ width: `${completionPct}%` }}
+                style={{ width: `${hasMemberData ? completionPct : 0}%` }}
               />
             </div>
           </div>
@@ -727,9 +748,19 @@ export default function MemberDashboard({
               <span>Recognition Level</span>
               <ShieldCheck className="w-4 h-4 text-amber-300" />
             </div>
-            <div className="text-2xl font-extrabold text-white truncate">{recognitionInfo.title}</div>
+            <div className={`text-2xl font-extrabold truncate ${hasMemberData ? 'text-white' : 'text-slate-400'}`}>
+              {hasMemberData ? recognitionInfo.title : '—'}
+            </div>
             <div className="text-xs text-slate-400">
-              Since {memberSince} • Issued: {issueDate}
+              {!hasMemberData
+                ? '—'
+                : memberSince && issueDate
+                  ? `Since ${memberSince} • Issued: ${issueDate}`
+                  : memberSince
+                    ? `Since ${memberSince}`
+                    : issueDate
+                      ? `Issued: ${issueDate}`
+                      : '—'}
             </div>
           </div>
         </section>
@@ -745,7 +776,9 @@ export default function MemberDashboard({
                   <span>Helmet Skill Passport Preview</span>
                 </h2>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Official field helmet displaying your {earnedCount} earned safety stickers ({completionPct}% complete).
+                  {hasMemberData
+                    ? `Official field helmet displaying your ${earnedCount} earned safety stickers (${completionPct}% complete).`
+                    : 'Sign in or enter a Member ID above to preview earned safety stickers.'}
                 </p>
               </div>
               <button
@@ -966,14 +999,18 @@ export default function MemberDashboard({
                 <div className="flex items-center justify-between py-2 border-b border-slate-800/80">
                   <span className="text-slate-400">Sticker Passport (stickers)</span>
                   <span className="font-bold text-amber-300">
-                    {stickersLoaded
-                      ? `${earnedCount} / ${totalStickers} Verified`
-                      : 'Loading...'}
+                    {!cleanMemberId
+                      ? '—'
+                      : stickersLoaded
+                        ? `${earnedCount} / ${totalStickers} Verified`
+                        : 'Loading...'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between py-2">
                   <span className="text-slate-400">Certificates Linked</span>
-                  <span className="font-bold text-white">{certificatesCount} Records</span>
+                  <span className="font-bold text-white">
+                    {hasMemberData ? `${certificatesCount} Records` : '—'}
+                  </span>
                 </div>
               </div>
 
@@ -1040,9 +1077,9 @@ export default function MemberDashboard({
                     data={{
                       member_name: memberName,
                       member_id: cleanMemberId,
-                      member_since: memberSince,
-                      membership_level: membershipLevel,
-                      status: memberStatus,
+                      member_since: memberSince ?? '—',
+                      membership_level: hasMemberData ? membershipLevel : '—',
+                      status: memberStatus ?? '—',
                       photo_url: profilePhoto,
                     }}
                   />
@@ -1051,9 +1088,9 @@ export default function MemberDashboard({
                     fitContainer
                     data={{
                       member_id: cleanMemberId,
-                      membership_level: membershipLevel,
-                      issue_date: issueDate,
-                      status: memberStatus,
+                      membership_level: hasMemberData ? membershipLevel : '—',
+                      issue_date: issueDate ?? '—',
+                      status: memberStatus ?? '—',
                     }}
                   />
                 )}
@@ -1076,7 +1113,7 @@ export default function MemberDashboard({
               </p>
             </div>
             <span className="px-3 py-1 rounded-full bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200">
-              {unifiedCertificates.length} Listed ({certificatesCount} Total)
+              {hasMemberData ? `${unifiedCertificates.length} Listed (${certificatesCount} Total)` : '—'}
             </span>
           </div>
 

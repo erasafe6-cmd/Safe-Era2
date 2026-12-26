@@ -452,7 +452,7 @@ export default function CvBuilderPage({
       byId.set(cid, {
         certificateId: cid,
         courseName: c.courseName || 'Safe Era Accredited Program',
-        completionDate: c.completionDate || memberRecord?.issueDate || formatMemberIssueDate(),
+        completionDate: c.completionDate || memberRecord?.issueDate || '—',
         assessmentScore: c.assessmentScore,
         certificateLevel: c.certificateLevel,
         verificationStatus: status,
@@ -466,7 +466,7 @@ export default function CvBuilderPage({
         byId.set(cid, {
           certificateId: cid,
           courseName: entry.courseName || 'Safe Era Course Certificate',
-          completionDate: entry.issueDate || memberRecord?.issueDate || formatMemberIssueDate(),
+          completionDate: entry.issueDate || memberRecord?.issueDate || '—',
           verificationStatus: 'Verified',
         });
       }
@@ -1445,9 +1445,11 @@ export default function CvBuilderPage({
                         Synced automatically from platform registries (read-only).
                       </p>
                     </div>
-                    <span className="text-xs font-bold text-emerald-400 whitespace-nowrap">
-                      Verified By Safe Era
-                    </span>
+                    {verifiedCertificates.length > 0 && (
+                      <span className="text-xs font-bold text-emerald-400 whitespace-nowrap">
+                        Verified By Safe Era
+                      </span>
+                    )}
                   </div>
 
                   {loadingRecord ? (

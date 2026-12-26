@@ -42,6 +42,9 @@ function getMembershipBadgeStyle(level: string) {
 function resolveStatusColor(status: string): string {
   const normalized = status.trim().toLowerCase();
   const cfg = IDCARD_BACK_CONFIG.fields.status;
+  if (!normalized || normalized === '—' || normalized === '-' || normalized === 'not verified') {
+    return '#64748B';
+  }
   if (normalized === 'suspended') return cfg.suspendedColor;
   if (normalized === 'inactive') return cfg.inactiveColor;
   return cfg.activeColor;

@@ -389,6 +389,7 @@ export default function TalentPoolPage({ user, onNavigate }: TalentPoolPageProps
         </section>
 
         {/* Multi-Filter Bar */}
+        {!loading && mergedProfiles.length > 0 && (
         <section
           data-testid="talent-filter-bar"
           className="rounded-xl bg-[#0F172A] border border-slate-800 p-5 space-y-4"
@@ -511,6 +512,7 @@ export default function TalentPoolPage({ user, onNavigate }: TalentPoolPageProps
             </button>
           </div>
         </section>
+        )}
 
         {/* Talent Directory Cards */}
         {loading && mergedProfiles.length === 0 ? (
@@ -520,9 +522,15 @@ export default function TalentPoolPage({ user, onNavigate }: TalentPoolPageProps
         ) : filteredProfiles.length === 0 ? (
           <div className="rounded-xl bg-[#0F172A] border border-slate-800 p-12 text-center space-y-2">
             <Users className="w-8 h-8 text-slate-500 mx-auto" />
-            <div className="text-sm font-bold text-white">No matching talent profiles found</div>
+            <div className="text-sm font-bold text-white">
+              {mergedProfiles.length === 0
+                ? 'No public talent profiles available yet'
+                : 'No matching talent profiles found'}
+            </div>
             <p className="text-xs text-slate-400">
-              Try clearing some filters or invite members to set their Career Privacy visibility to Public.
+              {mergedProfiles.length === 0
+                ? 'Check back soon as verified HSE professionals publish their profiles.'
+                : 'Try clearing or adjusting your filters to see more public profiles.'}
             </p>
           </div>
         ) : (

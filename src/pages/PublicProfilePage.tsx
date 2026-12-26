@@ -643,7 +643,7 @@ export default function PublicProfilePage({ memberId: propMemberId, onNavigate }
                         </h3>
 
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400">
-                          <span>Issued: {cert.completionDate || formatMemberIssueDate()}</span>
+                          <span>Issued: {cert.completionDate || '—'}</span>
                           {cert.trainingHours && <span>• {cert.trainingHours}</span>}
                           {cert.assessmentScore && <span>• Score: {cert.assessmentScore}</span>}
                         </div>

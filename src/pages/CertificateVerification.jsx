@@ -428,22 +428,28 @@ export default function CertificateVerification({ certificateId: propCertId, onN
                 <div className="cert-meta-cell">
                   <div className="cert-meta-cell-label">Training Hours</div>
                   <div className="cert-meta-cell-value highlight">
-                    {cert.trainingHours || '12 Hours'}
+                    {cert.trainingHours || '—'}
                   </div>
                 </div>
 
                 <div className="cert-meta-cell">
                   <div className="cert-meta-cell-label">Assessment Score</div>
                   <div className="cert-meta-cell-value score">
-                    <span>⭐</span>
-                    <span>{cert.assessmentScore || '95%'}</span>
+                    {cert.assessmentScore ? (
+                      <>
+                        <span>⭐</span>
+                        <span>{cert.assessmentScore}</span>
+                      </>
+                    ) : (
+                      <span>—</span>
+                    )}
                   </div>
                 </div>
 
                 <div className="cert-meta-cell">
                   <div className="cert-meta-cell-label">Certificate Level</div>
                   <div className="cert-meta-cell-value highlight">
-                    {cert.certificateLevel || 'Professional'}
+                    {cert.certificateLevel || '—'}
                   </div>
                 </div>
 
@@ -460,7 +466,7 @@ export default function CertificateVerification({ certificateId: propCertId, onN
                 <div className="cert-meta-cell">
                   <div className="cert-meta-cell-label">Completion Date</div>
                   <div className="cert-meta-cell-value">
-                    {cert.completionDate || '07 December 2026'}
+                    {cert.completionDate || '—'}
                   </div>
                 </div>
 

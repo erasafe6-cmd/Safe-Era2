@@ -661,7 +661,7 @@ export default function EmployerPortalPage({ user, onNavigate }: EmployerPortalP
               )}
             </div>
             <p className="text-xs text-slate-300">
-              Review Safe Era Verified By Safe Era credentials (Membership, Stickers, Certificates) while respecting candidate contact privacy.
+              Review verified Safe Era credentials (Membership, Stickers, Certificates) while respecting candidate contact privacy.
             </p>
           </div>
 
@@ -1416,7 +1416,7 @@ export default function EmployerPortalPage({ user, onNavigate }: EmployerPortalP
               </h2>
               {analytics.topStickers.length === 0 ? (
                 <p className="text-xs text-slate-400">
-                  Sticker analytics populate automatically as Safe Era members apply to roles.
+                  Sticker analytics will appear here once candidates apply to your posted roles.
                 </p>
               ) : (
                 <div className="space-y-2.5">

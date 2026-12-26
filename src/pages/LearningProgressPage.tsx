@@ -486,7 +486,7 @@ export default function LearningProgressPage({
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="px-2 py-0.5 rounded bg-sky-500/15 border border-sky-500/30 text-[10px] font-bold text-sky-300">
-                        {it.durationLabel || '12 Hours'}
+                        {it.durationLabel || '—'}
                       </span>
                       {stickerMeta && (
                         <span className="text-[11px] font-bold text-amber-300 flex items-center gap-1">

@@ -147,7 +147,7 @@ export default function CareerProfilePage({
   const [respondingReqId, setRespondingReqId] = useState<string | null>(null);
   const [loadingRecord, setLoadingRecord] = useState<boolean>(true);
 
-  const [openToWork, setOpenToWork] = useState<boolean>(true);
+  const [openToWork, setOpenToWork] = useState<boolean>(false);
   const [preferredCountries, setPreferredCountries] = useState<string[]>([]);
   const [targetRole, setTargetRole] = useState<string>('');
   const [targetIndustry, setTargetIndustry] = useState<string>('Oil, Gas & Petrochemicals');
@@ -439,7 +439,7 @@ export default function CareerProfilePage({
           ? memberRecord.openToWork
           : typeof cachedPrefs?.openToWork === 'boolean'
             ? cachedPrefs.openToWork
-            : true;
+            : false;
 
     const nextCountries = Array.isArray(careerProfileDoc?.preferredCountries)
       ? careerProfileDoc.preferredCountries
@@ -457,7 +457,7 @@ export default function CareerProfilePage({
       careerProfileDoc?.targetRole ??
         cachedPrefs?.targetRole ??
         memberRecord?.jobTitle ??
-        'Senior HSE Engineer',
+        '',
     );
     setTargetIndustry(
       careerProfileDoc?.targetIndustry ??
@@ -538,7 +538,7 @@ export default function CareerProfilePage({
       byId.set(cid, {
         certificateId: cid,
         courseName: c.courseName || 'Safe Era Accredited Program',
-        completionDate: c.completionDate || memberRecord?.issueDate || formatMemberIssueDate(),
+        completionDate: c.completionDate || memberRecord?.issueDate || '—',
         assessmentScore: c.assessmentScore,
         certificateLevel: c.certificateLevel,
       });
@@ -551,7 +551,7 @@ export default function CareerProfilePage({
         byId.set(cid, {
           certificateId: cid,
           courseName: entry.courseName || 'Safe Era Course Certificate',
-          completionDate: entry.issueDate || memberRecord?.issueDate || formatMemberIssueDate(),
+          completionDate: entry.issueDate || memberRecord?.issueDate || '—',
         });
       }
     }
@@ -832,6 +832,15 @@ export default function CareerProfilePage({
     }
   }
 
+  const hasProfileData = Boolean(
+    memberRecord || careerProfileDoc || isViewingOwnAccount || localCvDraft,
+  );
+  const isMemberVerified = Boolean(memberRecord && memberRecord.status === 'Active');
+  const hasOpenToWorkSetting =
+    typeof careerProfileDoc?.openToWork === 'boolean' ||
+    typeof memberRecord?.openToWork === 'boolean' ||
+    Boolean(user);
+
   const readinessTone =
     readiness.careerReadiness === 'Deployment Ready'
       ? 'text-emerald-300 border-emerald-500/40 bg-emerald-500/10'
@@ -949,10 +958,12 @@ export default function CareerProfilePage({
                 <h1 className="text-lg sm:text-xl font-extrabold text-white truncate">
                   {fullName}
                 </h1>
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-300">
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>Verified By Safe Era</span>
-                </span>
+                {isMemberVerified && (
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-300">
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    <span>Verified By Safe Era</span>
+                  </span>
+                )}
               </div>
 
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-400">
@@ -961,7 +972,7 @@ export default function CareerProfilePage({
                 </span>
                 <span aria-hidden="true">·</span>
                 <span className="font-mono tabular-nums">
-                  Member ID: {previewFallbackMemberId || 'Pending Sync'}
+                  Member ID: {previewFallbackMemberId || '—'}
                 </span>
                 {cvCountry && (
                   <>
@@ -977,14 +988,20 @@ export default function CareerProfilePage({
             <div
               data-testid="open-to-work-badge"
               className={`px-3.5 py-2 rounded-lg border text-xs font-bold flex items-center gap-2 whitespace-nowrap ${
-                openToWork
-                  ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                  : 'border-slate-700 bg-slate-800/70 text-slate-300'
+                !hasProfileData && !hasOpenToWorkSetting
+                  ? 'border-slate-700 bg-slate-800/70 text-slate-300'
+                  : openToWork
+                    ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+                    : 'border-slate-700 bg-slate-800/70 text-slate-300'
               }`}
             >
               <Briefcase className="w-3.5 h-3.5" />
               <span>
-                {openToWork ? 'Open to Work: Active' : 'Open to Work: Off'}
+                {!hasProfileData && !hasOpenToWorkSetting
+                  ? 'Open to Work: —'
+                  : openToWork
+                    ? 'Open to Work: Active'
+                    : 'Open to Work: Off'}
               </span>
             </div>
 
@@ -1018,20 +1035,22 @@ export default function CareerProfilePage({
               <TrendingUp className="w-4 h-4 text-emerald-400 shrink-0" />
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-extrabold font-mono tabular-nums text-white">
-                {readiness.resumeScore}
+              <span className={`text-3xl font-extrabold font-mono tabular-nums ${hasProfileData ? 'text-white' : 'text-slate-400'}`}>
+                {hasProfileData ? readiness.resumeScore : '—'}
               </span>
-              <span className="text-sm font-bold text-slate-400 font-mono">/ 100</span>
+              {hasProfileData && (
+                <span className="text-sm font-bold text-slate-400 font-mono">/ 100</span>
+              )}
             </div>
             <div className="space-y-1.5">
               <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
                 <div
                   className={`h-full rounded-full transition-all duration-300 ${scoreBarColor}`}
-                  style={{ width: `${readiness.resumeScore}%` }}
+                  style={{ width: `${hasProfileData ? readiness.resumeScore : 0}%` }}
                 />
               </div>
               <div className="text-[11px] font-semibold text-slate-300">
-                {readiness.scoreBandLabel}
+                {hasProfileData ? readiness.scoreBandLabel : 'Sign in to calculate your resume score'}
               </div>
             </div>
           </div>
@@ -1045,12 +1064,13 @@ export default function CareerProfilePage({
               <span className="text-xs font-bold text-slate-400">Membership Level</span>
               <Award className="w-4 h-4 text-amber-400 shrink-0" />
             </div>
-            <div className="text-xl font-extrabold text-white leading-snug">
-              {readiness.membershipLevel}
+            <div className={`text-xl font-extrabold leading-snug ${hasProfileData ? 'text-white' : 'text-slate-400'}`}>
+              {hasProfileData ? readiness.membershipLevel : '—'}
             </div>
             <div className="text-[11px] text-slate-400">
-              {levelInfo.description} · {verifiedCertCount} Verified Certificate
-              {verifiedCertCount === 1 ? '' : 's'}
+              {hasProfileData
+                ? `${levelInfo.description} · ${verifiedCertCount} Verified Certificate${verifiedCertCount === 1 ? '' : 's'}`
+                : 'Sign in to view membership tier'}
             </div>
           </div>
 
@@ -1063,13 +1083,15 @@ export default function CareerProfilePage({
               <span className="text-xs font-bold text-slate-400">Recognition Level</span>
               <HardHat className="w-4 h-4 text-amber-300 shrink-0" />
             </div>
-            <div className="text-lg font-extrabold text-amber-300 leading-snug tabular-nums">
-              {readiness.recognitionLevel}
+            <div className={`text-lg font-extrabold leading-snug tabular-nums ${hasProfileData ? 'text-amber-300' : 'text-slate-400'}`}>
+              {hasProfileData ? readiness.recognitionLevel : '—'}
             </div>
             <div className="text-[11px] text-slate-400 tabular-nums">
-              {readiness.nextMembershipLevel
-                ? `${readiness.stickersToNextLevel} more sticker${readiness.stickersToNextLevel === 1 ? '' : 's'} to ${readiness.nextMembershipLevel.title}`
-                : 'Maximum Safe Era Expert Tier Achieved'}
+              {!hasProfileData
+                ? '—'
+                : readiness.nextMembershipLevel
+                  ? `${readiness.stickersToNextLevel} more sticker${readiness.stickersToNextLevel === 1 ? '' : 's'} to ${readiness.nextMembershipLevel.title}`
+                  : 'Maximum Safe Era Expert Tier Achieved'}
             </div>
           </div>
 
@@ -1084,28 +1106,33 @@ export default function CareerProfilePage({
             </div>
             <div className="flex items-baseline justify-between gap-2">
               <div className="flex items-baseline gap-1.5">
-                <span className="text-3xl font-extrabold font-mono tabular-nums text-white">
-                  {readiness.careerReadinessScore}
+                <span className={`text-3xl font-extrabold font-mono tabular-nums ${hasProfileData ? 'text-white' : 'text-slate-400'}`}>
+                  {hasProfileData ? readiness.careerReadinessScore : '—'}
                 </span>
-                <span className="text-sm font-bold text-slate-400 font-mono">/ 100</span>
+                {hasProfileData && (
+                  <span className="text-sm font-bold text-slate-400 font-mono">/ 100</span>
+                )}
               </div>
-              <span
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-extrabold whitespace-nowrap ${readinessTone}`}
-              >
-                <CheckCircle2 className="w-3 h-3" />
-                <span>{readiness.careerReadiness}</span>
-              </span>
+              {hasProfileData && (
+                <span
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-extrabold whitespace-nowrap ${readinessTone}`}
+                >
+                  <CheckCircle2 className="w-3 h-3" />
+                  <span>{readiness.careerReadiness}</span>
+                </span>
+              )}
             </div>
             <div className="space-y-1.5">
               <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
                 <div
                   className="h-full rounded-full transition-all duration-300 bg-sky-500"
-                  style={{ width: `${readiness.careerReadinessScore}%` }}
+                  style={{ width: `${hasProfileData ? readiness.careerReadinessScore : 0}%` }}
                 />
               </div>
               <div className="text-[11px] text-slate-400">
-                {readiness.earnedStickers.length}/{STICKER_CATALOG.length} stickers ·{' '}
-                {verifiedCertCount} cert{verifiedCertCount === 1 ? '' : 's'}
+                {hasProfileData
+                  ? `${readiness.earnedStickers.length}/${STICKER_CATALOG.length} stickers · ${verifiedCertCount} cert${verifiedCertCount === 1 ? '' : 's'}`
+                  : '—'}
               </div>
             </div>
           </div>
@@ -1127,7 +1154,7 @@ export default function CareerProfilePage({
                   </p>
                 </div>
                 <span className="text-xs font-mono font-bold tabular-nums text-emerald-300">
-                  {readiness.resumeScore} / 100 pts
+                  {hasProfileData ? `${readiness.resumeScore} / 100 pts` : '—'}
                 </span>
               </div>
 
@@ -1286,10 +1313,12 @@ export default function CareerProfilePage({
                     <h2 className="text-base font-extrabold text-white">
                       Verified Certificates
                     </h2>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-300">
-                      <ShieldCheck className="w-3.5 h-3.5" />
-                      <span>Verified By Safe Era</span>
-                    </span>
+                    {verifiedCertificates.length > 0 && (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-300">
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                        <span>Verified By Safe Era</span>
+                      </span>
+                    )}
                   </div>
                   <p className="text-xs text-slate-400 mt-0.5">
                     Platform-issued credentials verified automatically upon assessment completion.
@@ -1866,10 +1895,12 @@ export default function CareerProfilePage({
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-base font-extrabold text-white">Verified Stickers</h2>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-300">
-                      <ShieldCheck className="w-3.5 h-3.5" />
-                      <span>Verified By Safe Era</span>
-                    </span>
+                    {readiness.earnedStickers.length > 0 && (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-300">
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                        <span>Verified By Safe Era</span>
+                      </span>
+                    )}
                   </div>
                   <p className="text-xs text-slate-400 mt-0.5">
                     Competency badges unlocked through Safe Era training &amp; verification.

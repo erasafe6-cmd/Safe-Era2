@@ -186,10 +186,10 @@ export default function CertificateVaultPage({
         courseName: docData.courseName || docData.itemTitle || 'Occupational Safety & Health Program',
         certificateId: cid,
         serialNumber: docData.serialNumber || docData.compositeCode || cid,
-        completionDate: docData.completionDate || formatMemberIssueDate(docData.createdAt),
-        trainingHours: docData.trainingHours || '12 Hours',
-        assessmentScore: docData.assessmentScore || '95%',
-        certificateLevel: docData.certificateLevel || 'Professional',
+        completionDate: docData.completionDate || (docData.createdAt ? formatMemberIssueDate(docData.createdAt) : ''),
+        trainingHours: docData.trainingHours || '',
+        assessmentScore: docData.assessmentScore || '',
+        certificateLevel: docData.certificateLevel || '',
         verificationStatus: status,
         rawDate: rawTime,
       });
@@ -210,10 +210,10 @@ export default function CertificateVaultPage({
         courseName: cred.courseEnglishTitle || cred.itemTitle || 'Safe Era Course Certificate',
         certificateId: cid,
         serialNumber: cred.serialNumber || cred.compositeCode || cid,
-        completionDate: formatMemberIssueDate(cred.createdAt),
-        trainingHours: cred.trainingHours ? `${cred.trainingHours} Hours` : '12 Hours',
-        assessmentScore: cred.assessmentScore ? `${cred.assessmentScore}%` : '95%',
-        certificateLevel: cred.certificateLevel || 'Professional',
+        completionDate: cred.createdAt ? formatMemberIssueDate(cred.createdAt) : '',
+        trainingHours: cred.trainingHours ? `${cred.trainingHours} Hours` : '',
+        assessmentScore: cred.assessmentScore ? `${cred.assessmentScore}%` : '',
+        certificateLevel: cred.certificateLevel || '',
         verificationStatus: 'Verified',
         rawDate: rawTime,
       });
@@ -254,20 +254,19 @@ export default function CertificateVaultPage({
     (c) => c.verificationStatus === 'Verified',
   ).length;
 
-  const totalTrainingHours = allCertificates.reduce((acc, c) => {
-    const num = parseInt(c.trainingHours.replace(/[^0-9]/g, ''), 10);
-    return acc + (isNaN(num) ? 12 : num);
-  }, 0);
+  const hoursValues = allCertificates
+    .map((c) => parseInt(c.trainingHours.replace(/[^0-9]/g, ''), 10))
+    .filter((n) => !isNaN(n) && n > 0);
+  const totalTrainingHours =
+    hoursValues.length > 0 ? hoursValues.reduce((acc, n) => acc + n, 0) : null;
 
+  const scoreValues = allCertificates
+    .map((c) => parseInt(c.assessmentScore.replace(/[^0-9]/g, ''), 10))
+    .filter((n) => !isNaN(n) && n > 0);
   const averageScore =
-    allCertificates.length > 0
-      ? Math.round(
-          allCertificates.reduce((acc, c) => {
-            const num = parseInt(c.assessmentScore.replace(/[^0-9]/g, ''), 10);
-            return acc + (isNaN(num) ? 95 : num);
-          }, 0) / allCertificates.length,
-        )
-      : 95;
+    scoreValues.length > 0
+      ? Math.round(scoreValues.reduce((acc, n) => acc + n, 0) / scoreValues.length)
+      : null;
 
   const getStatusBadgeStyle = (status: string) => {
     switch (status) {
@@ -346,9 +345,13 @@ export default function CertificateVaultPage({
               <div className="text-xs text-slate-400 font-semibold uppercase tracking-wider">
                 Vault Status
               </div>
-              <div className="text-sm font-extrabold text-emerald-400 mt-0.5 flex items-center gap-1.5 justify-center">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span>Synchronized</span>
+              <div className={`text-sm font-extrabold mt-0.5 flex items-center gap-1.5 justify-center ${
+                loading ? 'text-slate-300' : user ? 'text-emerald-400' : 'text-slate-300'
+              }`}>
+                <span className={`w-2 h-2 rounded-full ${
+                  loading ? 'bg-slate-400 animate-pulse' : user ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'
+                }`} />
+                <span>{loading ? 'Loading...' : user ? 'Synchronized' : 'Sign In Required'}</span>
               </div>
             </div>
           </div>
@@ -373,8 +376,12 @@ export default function CertificateVaultPage({
             <div className="text-3xl font-extrabold text-emerald-400">
               {verifiedCertificatesCount}
             </div>
-            <div className="text-xs text-emerald-300 font-semibold">
-              100% Academy Accredited
+            <div className={`text-xs font-semibold ${verifiedCertificatesCount > 0 ? 'text-emerald-300' : 'text-slate-400'}`}>
+              {totalCertificatesCount === 0
+                ? 'No certificates issued yet'
+                : verifiedCertificatesCount === totalCertificatesCount
+                  ? 'All issued records verified'
+                  : `${verifiedCertificatesCount} of ${totalCertificatesCount} verified`}
             </div>
           </div>
 
@@ -383,8 +390,12 @@ export default function CertificateVaultPage({
               <span>Training Hours Completed</span>
               <Clock className="w-4 h-4 text-sky-400" />
             </div>
-            <div className="text-3xl font-extrabold text-white">{totalTrainingHours} Hours</div>
-            <div className="text-xs text-slate-400">Professional HSE hours</div>
+            <div className="text-3xl font-extrabold text-white">
+              {totalTrainingHours !== null ? `${totalTrainingHours} Hours` : '—'}
+            </div>
+            <div className="text-xs text-slate-400">
+              {totalTrainingHours !== null ? 'Professional HSE hours' : 'No training hours recorded yet'}
+            </div>
           </div>
 
           <div className="rounded-xl bg-[#111C2E] border border-slate-800 p-5 flex flex-col justify-between gap-2">
@@ -392,12 +403,21 @@ export default function CertificateVaultPage({
               <span>Average Assessment Score</span>
               <TrendingUp className="w-4 h-4 text-amber-300" />
             </div>
-            <div className="text-3xl font-extrabold text-amber-300">{averageScore}%</div>
-            <div className="text-xs text-slate-400">Excellence threshold achieved</div>
+            <div className={`text-3xl font-extrabold ${averageScore !== null ? 'text-amber-300' : 'text-slate-400'}`}>
+              {averageScore !== null ? `${averageScore}%` : '—'}
+            </div>
+            <div className="text-xs text-slate-400">
+              {averageScore === null
+                ? 'No assessments completed yet'
+                : averageScore >= 90
+                  ? 'Excellence threshold achieved'
+                  : 'Average across completed assessments'}
+            </div>
           </div>
         </section>
 
         {/* Filters, Search & Sort Toolbar */}
+        {!loading && allCertificates.length > 0 && (
         <section className="rounded-2xl bg-[#111C2E] border border-slate-800 p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
           {/* Status Filter Tabs */}
           <div className="flex flex-wrap items-center gap-1.5 bg-slate-900/90 border border-slate-800 p-1 rounded-xl">
@@ -468,6 +488,7 @@ export default function CertificateVaultPage({
             </div>
           </div>
         </section>
+        )}
 
         {/* Certificate Cards Grid */}
         <section className="space-y-4">
@@ -490,7 +511,9 @@ export default function CertificateVaultPage({
               <p className="text-xs text-slate-400 max-w-md mx-auto">
                 {searchQuery || filterStatus !== 'all'
                   ? 'No certificates match your current filter or search criteria.'
-                  : 'Complete training programs and pass assessments to populate your official certificate vault.'}
+                  : !user && !memberId
+                    ? 'Sign in to your Safe Era account to view your issued certificates, or verify a specific certificate code from the verification portal.'
+                    : 'No certificates have been issued yet. Completed accredited assessments will appear here automatically.'}
               </p>
             </div>
           ) : (
@@ -529,15 +552,19 @@ export default function CertificateVaultPage({
                       </div>
                       <div>
                         <span className="text-slate-500 block text-[10px]">Completion Date</span>
-                        <strong className="text-white font-medium">{cert.completionDate}</strong>
+                        <strong className="text-white font-medium">{cert.completionDate || '—'}</strong>
                       </div>
                       <div>
                         <span className="text-slate-500 block text-[10px]">Training Hours</span>
-                        <strong className="text-emerald-300 font-bold">{cert.trainingHours}</strong>
+                        <strong className={cert.trainingHours ? 'text-emerald-300 font-bold' : 'text-slate-400 font-bold'}>
+                          {cert.trainingHours || '—'}
+                        </strong>
                       </div>
                       <div>
                         <span className="text-slate-500 block text-[10px]">Assessment Score</span>
-                        <strong className="text-amber-300 font-bold">⭐ {cert.assessmentScore}</strong>
+                        <strong className={cert.assessmentScore ? 'text-amber-300 font-bold' : 'text-slate-400 font-bold'}>
+                          {cert.assessmentScore ? `⭐ ${cert.assessmentScore}` : '—'}
+                        </strong>
                       </div>
                     </div>
                   </div>

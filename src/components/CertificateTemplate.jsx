@@ -13,12 +13,13 @@ export default function CertificateTemplate({
   const [autoScale, setAutoScale] = useState(1);
   const [qrDataUrl, setQrDataUrl] = useState('');
 
-  const certificateId = certificate?.certificateId || certificate?.id || 'SE-2026-OSH-7742';
-  const studentName = certificate?.studentName || certificate?.student_name || 'Mohamed Ali Zain Alabedin';
-  const courseName = certificate?.courseName || certificate?.course_name || 'Introduction to Occupational Safety & Health';
-  const trainingHours = certificate?.trainingHours || certificate?.training_hours || '12 Hours';
-  const assessmentScore = certificate?.assessmentScore || certificate?.assessment_score || '95%';
-  const certificateLevel = certificate?.certificateLevel || certificate?.certificate_level || 'Professional';
+  const hasCert = Boolean(certificate);
+  const certificateId = certificate?.certificateId || certificate?.id || (hasCert ? '—' : 'SE-2026-OSH-7742');
+  const studentName = certificate?.studentName || certificate?.student_name || (hasCert ? '—' : 'Mohamed Ali Zain Alabedin');
+  const courseName = certificate?.courseName || certificate?.course_name || (hasCert ? '—' : 'Introduction to Occupational Safety & Health');
+  const trainingHours = certificate?.trainingHours || certificate?.training_hours || (hasCert ? '—' : '12 Hours');
+  const assessmentScore = certificate?.assessmentScore || certificate?.assessment_score || (hasCert ? '—' : '95%');
+  const certificateLevel = certificate?.certificateLevel || certificate?.certificate_level || (hasCert ? '—' : 'Professional');
   const serialNumber =
     certificate?.serialNumber ||
     certificate?.serial_number ||
@@ -27,8 +28,8 @@ export default function CertificateTemplate({
     certificate?.completionDate ||
     certificate?.completion_date ||
     certificate?.issueDate ||
-    '07 December 2026';
-  const verificationStatus = certificate?.verificationStatus || certificate?.status || 'Verified';
+    (hasCert ? '—' : '07 December 2026');
+  const verificationStatus = certificate?.verificationStatus || certificate?.status || (hasCert ? '' : 'Verified');
 
   const rawHours = String(trainingHours).trim();
   const hoursDisplay = /^\d+(\.\d+)?$/.test(rawHours)
@@ -156,7 +157,7 @@ export default function CertificateTemplate({
 
         {/* 3. Training Hours */}
         <div className="cert-field-training-hours" title={hoursDisplay}>
-          {hoursDisplay || '12 Hours'}
+          {hoursDisplay || '—'}
         </div>
 
         {/* 4. Assessment Score */}

@@ -777,25 +777,29 @@ export default function HseJobBoardPage({
                 <div className="rounded-xl bg-slate-900/90 border border-slate-800 px-4 py-3">
                   <div className="text-[11px] text-slate-400">Active HSE Jobs</div>
                   <div className="text-2xl font-extrabold font-mono text-white tabular-nums">
-                    {jobs.length}
+                    {jobs.length > 0 ? jobs.length : '—'}
                   </div>
                 </div>
                 <div className="rounded-xl bg-slate-900/90 border border-slate-800 px-4 py-3">
                   <div className="text-[11px] text-slate-400">Countries</div>
                   <div className="text-2xl font-extrabold font-mono text-emerald-400 tabular-nums">
-                    {jobsByCountry.length}
+                    {jobsByCountry.length > 0 ? jobsByCountry.length : '—'}
                   </div>
                 </div>
                 <div className="rounded-xl bg-slate-900/90 border border-slate-800 px-4 py-3">
                   <div className="text-[11px] text-slate-400">Active Feeds</div>
                   <div className="text-2xl font-extrabold font-mono text-amber-300 tabular-nums">
-                    {sourceStatuses.filter((s) => s.status === 'active').length}
+                    {(() => {
+                      const activeFeeds = sourceStatuses.filter((s) => s.status === 'active').length;
+                      return activeFeeds > 0 ? activeFeeds : '—';
+                    })()}
                   </div>
                 </div>
               </div>
             </section>
 
             {/* Phase 9: Career Alerts & Channels Bar */}
+            {(jobs.length > 0 || careerAlerts.length > 0) && (
             <section
               data-testid="career-alerts-section"
               className="rounded-2xl bg-[#0F172A] border border-slate-800 p-5 space-y-4"
@@ -872,6 +876,7 @@ export default function HseJobBoardPage({
                 </div>
               )}
             </section>
+            )}
 
             {/* Phase 7: Featured Jobs Strip */}
             {featuredJobs.length > 0 && (
@@ -921,6 +926,7 @@ export default function HseJobBoardPage({
             )}
 
             {/* Phase 7: Jobs By Country & Jobs By Category Overview */}
+            {(jobsByCountry.length > 0 || jobsByCategory.length > 0) && (
             <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
               <div
                 data-testid="jobs-by-country-section"
@@ -1008,8 +1014,10 @@ export default function HseJobBoardPage({
                 </div>
               </div>
             </section>
+            )}
 
             {/* Phase 7: Board Tabs + Search + Multi-Facet Filters */}
+            {!loading && jobs.length > 0 && (
             <section className="rounded-xl bg-[#0F172A] border border-slate-800 p-4 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2">
@@ -1198,22 +1206,33 @@ export default function HseJobBoardPage({
                 </select>
               </div>
             </section>
+            )}
 
             {/* Jobs Results Grid */}
             {loading && filteredJobs.length === 0 ? (
               <div className="rounded-xl bg-[#0F172A] border border-slate-800 p-12 text-center text-xs text-slate-400">
-                Running automated HSE job classification &amp; matching...
+                Loading open HSE jobs...
               </div>
             ) : filteredJobs.length === 0 ? (
               <div className="rounded-xl bg-[#0F172A] border border-slate-800 p-12 text-center space-y-3">
-                <div className="text-sm font-bold text-white">No HSE jobs match current filters</div>
-                <button
-                  type="button"
-                  onClick={resetAllFilters}
-                  className="px-4 py-2 rounded-lg bg-[#0B5D4B] text-xs font-bold text-white cursor-pointer"
-                >
-                  Show All Classified HSE Jobs
-                </button>
+                <div className="text-sm font-bold text-white">
+                  {jobs.length === 0
+                    ? 'No open HSE jobs are listed right now'
+                    : 'No HSE jobs match current filters'}
+                </div>
+                {jobs.length === 0 ? (
+                  <p className="text-xs text-slate-400 max-w-md mx-auto">
+                    Check back soon — new verified HSE opportunities will appear here as they are published.
+                  </p>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={resetAllFilters}
+                    className="px-4 py-2 rounded-lg bg-[#0B5D4B] text-xs font-bold text-white cursor-pointer"
+                  >
+                    Show All Classified HSE Jobs
+                  </button>
+                )}
               </div>
             ) : (
               <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
